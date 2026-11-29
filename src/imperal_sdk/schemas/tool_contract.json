@@ -457,7 +457,7 @@
     "effect": "read"
   },
   "inspect_page": {
-    "description": "Look at a web page in the local browser (Chrome/Brave with remote debugging on port 9222): its element boxes, roles and colors at each width, and a screenshot you see. The kernel measures them and tells you what is wrong: overlap, layout broken at a width, small touch targets, low contrast, what users see first, what changed since the last look. Use it instead of writing your own browser scripts. url: open or reload this page; tab: an open tab (id, or a part of its url or title); widths: viewport widths (default 375, 768, 1440).",
+    "description": "Look at a web page in the local browser (Chrome/Brave with remote debugging on port 9222): its element boxes, section map, roles and colors at each width, and screenshots you see. The kernel measures them and flags places to inspect on the screenshots. Use it instead of writing your own browser scripts. Overview shows top and bottom plus a section map; inspect the middle with `region` or `selector`. url: open or reload this page; tab: an open tab (id, or a part of its url or title); widths: viewport widths (default 375, 768, 1440); width: single viewport width (used with region/selector, default 1440); region: {\"y\": px_from_top, \"height\": px_height} to inspect only that vertical band; selector: CSS selector to inspect only that element/section.",
     "params": {
       "url": {
         "type": "string"
@@ -470,6 +470,30 @@
         "items": {
           "type": "integer"
         }
+      },
+      "width": {
+        "type": "integer",
+        "description": "Single viewport width in px (handy with region or selector; defaults to 1440 when focused)."
+      },
+      "region": {
+        "type": "object",
+        "description": "Vertical band to inspect: {\"y\": int, \"height\": int} in document px from top.",
+        "properties": {
+          "y": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "y",
+          "height"
+        ]
+      },
+      "selector": {
+        "type": "string",
+        "description": "CSS selector of a specific section/element to inspect (e.g. '#plans-and-pricing' or 'footer')."
       },
       "screenshot": {
         "type": "boolean"

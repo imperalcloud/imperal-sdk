@@ -61,3 +61,15 @@ def test_session_jobs_are_kernel_tools_of_one_shape():
     assert tool("job_start").required == ("command", "title")
     assert "connection_id" in tool("job_start").params
     assert tool("job_cancel").required == ("id",) and tool("job_status").required == ()
+
+
+def test_inspect_page_contract_carries_focused_region_and_selector_params():
+    t = tool("inspect_page")
+    assert {"url", "tab", "widths", "width", "region", "selector", "screenshot"} <= set(t.params)
+    assert "region" in t.description and "selector" in t.description
+
+
+def test_inspect_page_contract_carries_focused_region_and_selector_params():
+    t = tool("inspect_page")
+    assert {"url", "tab", "widths", "width", "region", "selector", "screenshot"} <= set(t.params)
+    assert "region" in t.description and "selector" in t.description
