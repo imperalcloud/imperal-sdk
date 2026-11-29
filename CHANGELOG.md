@@ -2,6 +2,12 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.15.0 - 2026-11-29
+
+### Added
+- Tool contract: `inspect_page` gains focused inspection parameters (`width`, `region`, `selector`) and an overview
+  hint directing callers to inspect middle page sections by vertical band or CSS selector.
+
 ## 6.14.0 - 2026-11-27
 
 ### Changed

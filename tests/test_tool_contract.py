@@ -67,9 +67,3 @@ def test_inspect_page_contract_carries_focused_region_and_selector_params():
     t = tool("inspect_page")
     assert {"url", "tab", "widths", "width", "region", "selector", "screenshot"} <= set(t.params)
     assert "region" in t.description and "selector" in t.description
-
-
-def test_inspect_page_contract_carries_focused_region_and_selector_params():
-    t = tool("inspect_page")
-    assert {"url", "tab", "widths", "width", "region", "selector", "screenshot"} <= set(t.params)
-    assert "region" in t.description and "selector" in t.description
