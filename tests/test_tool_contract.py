@@ -67,3 +67,21 @@ def test_inspect_page_contract_carries_focused_region_and_selector_params():
     t = tool("inspect_page")
     assert {"url", "tab", "widths", "width", "region", "selector", "screenshot"} <= set(t.params)
     assert "region" in t.description and "selector" in t.description
+
+
+def test_message_session_contract_carries_optional_thread_fields():
+    t = tool("message_session")
+    assert t.required == ("conversation", "text")
+    assert t.shells == frozenset({"mcp", "webbee"})
+    for field in ("reply_to", "about", "expects"):
+        assert t.params[field]["type"] == "string"
+        assert t.params[field]["default"] == ""
+    assert '"answer"' in t.params["expects"]["description"]
+    assert '"check"' in t.params["expects"]["description"]
+    fn_props = as_function_schema(t)["input_schema"]["properties"]
+    mcp_props = as_mcp_schema(t)["inputSchema"]["properties"]
+    for props in (fn_props, mcp_props):
+        for field in ("reply_to", "about", "expects"):
+            assert props[field]["type"] == "string"
+            assert props[field]["default"] == ""
+

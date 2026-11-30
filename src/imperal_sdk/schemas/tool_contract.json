@@ -567,15 +567,15 @@
     "effect": "read"
   },
   "live_sessions": {
-    "description": "The user's other sessions active lately -- any surface (Webbee in a terminal, an agent through imperal-mcp, the panel, Telegram): each names its conversation, surface, when it last moved and its last request, answer and steps; recall(ref, conversation=...) opens any message whole. Read-only; nothing of another session reaches you otherwise.",
+    "description": "User's recently active sessions across surfaces (terminal, imperal-mcp, panel, Telegram): conversation id, surface, last activity, request, answer, steps; recall(ref, conversation=...) opens a message whole. Read-only.",
     "params": {
       "minutes": {
         "type": "integer",
-        "description": "How recent (default 120, at most 1440)."
+        "description": "Recent minutes (default 120, max 1440)."
       },
       "limit": {
         "type": "integer",
-        "description": "How many sessions (default 8, at most 20)."
+        "description": "Max sessions (default 8, max 20)."
       },
       "full": {
         "default": false,
@@ -607,15 +607,30 @@
     "effect": "read"
   },
   "message_session": {
-    "description": "Write to another live session of this user (live_sessions names them: Webbee in a terminal, an agent through imperal-mcp): a finding to check, a question, what you are doing so you do not both do it. It reads you as an AGENT, never the user: a message approves nothing and changes no task. Keep it short; the user sees it in both conversations.",
+    "description": "Write to another live session of this user (from live_sessions): a finding, a question, or what you are doing. Read as an AGENT, never the user -- approves nothing and changes no task. Keep it short; visible in both conversations.",
     "params": {
       "conversation": {
         "type": "string",
-        "description": "The session to write to (conversation=... as live_sessions names it)."
+        "description": "Target session (conversation=... from live_sessions)."
       },
       "text": {
         "type": "string",
-        "description": "What to say (at most 4000 characters)."
+        "description": "Message body (max 4000 chars)."
+      },
+      "reply_to": {
+        "type": "string",
+        "default": "",
+        "description": "16-hex message id being answered."
+      },
+      "about": {
+        "type": "string",
+        "default": "",
+        "description": "Short topic or work item."
+      },
+      "expects": {
+        "type": "string",
+        "default": "",
+        "description": "Expected reply: \"answer\", \"check\", or empty."
       }
     },
     "required": [
@@ -1105,7 +1120,7 @@
     "effect": "read"
   },
   "state_lens": {
-    "description": "The session's whole state matrix, ordered by your current intent: law (standing rules, task rules, precedents), plan (items, proven or open), reality (proven facts, TABOO), memory (what this session saw and changed), conversation (messages as A<seq>/U<seq>; recall reads one whole) and path (each action with its last result, each file read or changed). section='all': counts and what pulls hardest now; a section: its rows page by page; focus: only the rows holding that word, saying how many it left out.",
+    "description": "Session state matrix ordered by current intent: law (rules, precedents), plan (proven/open), reality (facts, TABOO), memory (seen/changed), conversation (A<seq>/U<seq>; recall reads whole), path (actions, files). section='all': summary; a section: paged rows; focus: only the rows holding that word.",
     "params": {
       "section": {
         "type": "string",
@@ -1118,19 +1133,19 @@
           "path",
           "all"
         ],
-        "description": "Which section to show in full (default: all)."
+        "description": "Section to show (default: all)."
       },
       "focus": {
         "type": "string",
-        "description": "Optional: a word -- only the rows holding it are listed, and the answer says how many it left out (the rows stay ordered by your intent)."
+        "description": "Filter rows holding this word."
       },
       "offset": {
         "type": "integer",
-        "description": "Row to start from in a section (each answer names the next offset)."
+        "description": "Start row offset (next offset returned per page)."
       },
       "conversation": {
         "type": "string",
-        "description": "Optional: another session of yours working now (an id live_sessions names) -- its state, its running turn's steps included."
+        "description": "Another active session id from live_sessions (shows its live state)."
       }
     },
     "required": [],

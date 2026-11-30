@@ -2,6 +2,14 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.16.0 - 2026-11-30
+
+### Added
+- Tool contract: `message_session` gains optional agent-thread parameters (`reply_to`, `about`, `expects` — strings defaulting to `""`) so agents can link replies, label topics, and declare expected responses (`"answer"`, `"check"`, or empty) consistently across Webbee and `imperal-mcp`.
+
+### Changed
+- Tool contract: tightened `live_sessions`, `message_session`, and `state_lens` descriptions to keep the shared MCP tool listing compact while preserving all contract semantics.
+
 ## 6.15.0 - 2026-11-29
 
 ### Added
