@@ -1,7 +1,7 @@
 """Imperal SDK · Interactive UI Components."""
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 from .base import UINode, UIAction
 
 
@@ -296,14 +296,20 @@ def SlideOver(
     open: bool = True,
     width: str = "md",
     on_close: UIAction | None = None,
+    *,
+    mode: Literal["modal", "docked"] = "modal",
 ) -> UINode:
-    """Side panel sliding in from right. width: sm/md/lg/xl."""
+    """Side panel sliding in from right. width: sm/md/lg/xl, mode: modal/docked."""
+    if mode not in ("modal", "docked"):
+        raise ValueError(f"ui.SlideOver: mode must be 'modal' or 'docked', got {mode!r}")
     props: dict[str, Any] = {
         "title": title,
         "subtitle": subtitle,
         "open": open,
         "width": width,
     }
+    if mode != "modal":
+        props["mode"] = mode
     if children: props["children"] = children
     if on_close: props["on_close"] = on_close
     return UINode(type="SlideOver", props=props)

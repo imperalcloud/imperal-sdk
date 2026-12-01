@@ -243,11 +243,17 @@ def AgentPresence(
     action: str = "",
     progress: int | None = None,
     avatar: str = "🐝",
+    *,
+    need: str | None = None,
+    needs: int | None = None,
 ) -> UINode:
     """Live Agentic Co-Presence indicator for workspace headers and cards.
 
-    status: 'idle' | 'thinking' | 'executing' | 'completed' | 'failed'
+    status: canonical kernel states 'work' | 'wait' | 'fail' | 'idle'
+        (legacy aliases 'active' | 'thinking' | 'executing' | 'completed' | 'failed' still accepted).
     action: Short phrase explaining current agentic intent (e.g. 'Deploying release 5.14')
+    need: Human-facing waiting prompt when status == 'wait'
+    needs: Count of pending items awaiting user attention
     progress: Optional integer percentage (0-100)
     """
     props: dict[str, Any] = {
@@ -257,4 +263,8 @@ def AgentPresence(
     }
     if progress is not None:
         props["progress"] = progress
+    if need is not None:
+        props["need"] = need
+    if needs is not None:
+        props["needs"] = needs
     return UINode(type="AgentPresence", props=props)

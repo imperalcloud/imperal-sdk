@@ -88,6 +88,7 @@ class MorphingState(UINode):
         affordances: Optional[List[Union[Affordance, Dict[str, Any]]]] = None,
         cognitive: Optional[Union[CognitiveContext, Dict[str, Any]]] = None,
         projection_hints: Optional[Dict[str, Any]] = None,
+        confirm_label: Optional[str] = None,
         **kwargs: Any,
     ):
         norm_affordances: List[Dict[str, Any]] = []
@@ -111,6 +112,8 @@ class MorphingState(UINode):
             "cognitive": norm_cognitive,
             "projection_hints": dict(projection_hints or {}),
         }
+        if confirm_label is not None:
+            props["confirm_label"] = confirm_label
         props.update(kwargs)
         super().__init__(type="MorphingState", props=props)
 

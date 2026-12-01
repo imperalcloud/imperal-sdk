@@ -11311,7 +11311,7 @@
     "ui.AgentPresence": {
       "action_vocab_safe": false,
       "declarative_capable": false,
-      "description": "Live Agentic Co-Presence indicator for workspace headers and cards.\n\nstatus: 'idle' | 'thinking' | 'executing' | 'completed' | 'failed'\naction: Short phrase explaining current agentic intent (e.g. 'Deploying release 5.14')\nprogress: Optional integer percentage (0-100)",
+      "description": "Live Agentic Co-Presence indicator for workspace headers and cards.\n\nstatus: canonical kernel states 'work' | 'wait' | 'fail' | 'idle'\n    (legacy aliases 'active' | 'thinking' | 'executing' | 'completed' | 'failed' still accepted).\naction: Short phrase explaining current agentic intent (e.g. 'Deploying release 5.14')\nneed: Human-facing waiting prompt when status == 'wait'\nneeds: Count of pending items awaiting user attention\nprogress: Optional integer percentage (0-100)",
       "enums": {},
       "kind": "ui_component",
       "params": [
@@ -11349,6 +11349,24 @@
           "required": false,
           "type": {
             "ref": "str"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "need",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "int | None",
+          "default": null,
+          "name": "needs",
+          "required": false,
+          "type": {
+            "ref": "int | None"
           }
         }
       ],
@@ -11733,7 +11751,7 @@
     "ui.Canvas": {
       "action_vocab_safe": false,
       "declarative_capable": false,
-      "description": "Create an interactive spatial workspace canvas.",
+      "description": "Create an interactive spatial workspace canvas (v2 Part 1 + legacy edges compat).",
       "enums": {},
       "kind": "ui_component",
       "params": [
@@ -11753,6 +11771,114 @@
           "required": false,
           "type": {
             "ref": "list[CanvasEdge | dict] | None"
+          }
+        },
+        {
+          "annotation": "list[dict[str, Any]] | None",
+          "default": null,
+          "name": "links",
+          "required": false,
+          "type": {
+            "ref": "list[dict[str, Any]] | None"
+          }
+        },
+        {
+          "annotation": "bool",
+          "default": false,
+          "name": "building",
+          "required": false,
+          "type": {
+            "ref": "bool"
+          }
+        },
+        {
+          "annotation": "int | None",
+          "default": null,
+          "name": "version",
+          "required": false,
+          "type": {
+            "ref": "int | None"
+          }
+        },
+        {
+          "annotation": "float | int | None",
+          "default": null,
+          "name": "built_at",
+          "required": false,
+          "type": {
+            "ref": "float | int | None"
+          }
+        },
+        {
+          "annotation": "float | int | None",
+          "default": null,
+          "name": "age_s",
+          "required": false,
+          "type": {
+            "ref": "float | int | None"
+          }
+        },
+        {
+          "annotation": "bool | None",
+          "default": null,
+          "name": "fresh",
+          "required": false,
+          "type": {
+            "ref": "bool | None"
+          }
+        },
+        {
+          "annotation": "dict[str, int] | None",
+          "default": null,
+          "name": "counts",
+          "required": false,
+          "type": {
+            "ref": "dict[str, int] | None"
+          }
+        },
+        {
+          "annotation": "list[str] | None",
+          "default": null,
+          "name": "first",
+          "required": false,
+          "type": {
+            "ref": "list[str] | None"
+          }
+        },
+        {
+          "annotation": "dict[str, Any] | None",
+          "default": null,
+          "name": "board",
+          "required": false,
+          "type": {
+            "ref": "dict[str, Any] | None"
+          }
+        },
+        {
+          "annotation": "int | None",
+          "default": null,
+          "name": "board_version",
+          "required": false,
+          "type": {
+            "ref": "int | None"
+          }
+        },
+        {
+          "annotation": "dict[str, str] | None",
+          "default": null,
+          "name": "board_names",
+          "required": false,
+          "type": {
+            "ref": "dict[str, str] | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "selected_node_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
           }
         },
         {
@@ -11795,6 +11921,42 @@
           "annotation": "UIAction | None",
           "default": null,
           "name": "on_node_click",
+          "required": false,
+          "type": {
+            "ref": "UIAction | None"
+          }
+        },
+        {
+          "annotation": "UIAction | None",
+          "default": null,
+          "name": "on_node_move",
+          "required": false,
+          "type": {
+            "ref": "UIAction | None"
+          }
+        },
+        {
+          "annotation": "UIAction | None",
+          "default": null,
+          "name": "on_pair_upsert",
+          "required": false,
+          "type": {
+            "ref": "UIAction | None"
+          }
+        },
+        {
+          "annotation": "UIAction | None",
+          "default": null,
+          "name": "on_pair_delete",
+          "required": false,
+          "type": {
+            "ref": "UIAction | None"
+          }
+        },
+        {
+          "annotation": "UIAction | None",
+          "default": null,
+          "name": "on_auto_layout",
           "required": false,
           "type": {
             "ref": "UIAction | None"
@@ -12433,6 +12595,70 @@
       ],
       "returns": "UINode"
     },
+    "ui.DiffView": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Presentational unified diff view with optional truncation banner.",
+      "enums": {},
+      "kind": "ui_component",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "path",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "list[dict[str, Any]]",
+          "default": null,
+          "name": "hunks",
+          "required": true,
+          "type": {
+            "ref": "list[dict[str, Any]]"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "language",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "int | None",
+          "default": null,
+          "name": "additions",
+          "required": false,
+          "type": {
+            "ref": "int | None"
+          }
+        },
+        {
+          "annotation": "int | None",
+          "default": null,
+          "name": "deletions",
+          "required": false,
+          "type": {
+            "ref": "int | None"
+          }
+        },
+        {
+          "annotation": "bool",
+          "default": false,
+          "name": "truncated",
+          "required": false,
+          "type": {
+            "ref": "bool"
+          }
+        }
+      ],
+      "returns": "UINode"
+    },
     "ui.Divider": {
       "action_vocab_safe": false,
       "declarative_capable": false,
@@ -12696,6 +12922,133 @@
       ],
       "returns": "UINode"
     },
+    "ui.GateCard": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Confirmation gate card backed by /v1/confirmations/*.",
+      "enums": {},
+      "kind": "ui_component",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "confirmation_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "action",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "user_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "bool",
+          "default": null,
+          "name": "requires_panel_release",
+          "required": true,
+          "type": {
+            "ref": "bool"
+          }
+        },
+        {
+          "annotation": "bool | None",
+          "default": null,
+          "name": "human_only",
+          "required": false,
+          "type": {
+            "ref": "bool | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "app_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "dict[str, Any] | None",
+          "default": null,
+          "name": "params",
+          "required": false,
+          "type": {
+            "ref": "dict[str, Any] | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "status",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "float | int | str | None",
+          "default": null,
+          "name": "created_at",
+          "required": false,
+          "type": {
+            "ref": "float | int | str | None"
+          }
+        },
+        {
+          "annotation": "float | int | None",
+          "default": null,
+          "name": "ttl",
+          "required": false,
+          "type": {
+            "ref": "float | int | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "released_via",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "float | int | str | None",
+          "default": null,
+          "name": "released_at",
+          "required": false,
+          "type": {
+            "ref": "float | int | str | None"
+          }
+        },
+        {
+          "annotation": "UIAction | None",
+          "default": null,
+          "name": "on_decide",
+          "required": false,
+          "type": {
+            "ref": "UIAction | None"
+          }
+        }
+      ],
+      "returns": "UINode"
+    },
     "ui.Ghost": {
       "action_vocab_safe": false,
       "declarative_capable": false,
@@ -12882,7 +13235,7 @@
     "ui.Header": {
       "action_vocab_safe": false,
       "declarative_capable": false,
-      "description": "Heading element h1-h4 with optional subtitle.",
+      "description": "Heading element h1-h4 with optional subtitle, icon, status summary, badges and actions.",
       "enums": {},
       "kind": "ui_component",
       "params": [
@@ -12911,6 +13264,42 @@
           "required": false,
           "type": {
             "ref": "str"
+          }
+        },
+        {
+          "annotation": "str",
+          "default": "",
+          "name": "icon",
+          "required": false,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "dict[str, int] | None",
+          "default": null,
+          "name": "status_summary",
+          "required": false,
+          "type": {
+            "ref": "dict[str, int] | None"
+          }
+        },
+        {
+          "annotation": "list[dict[str, Any]] | None",
+          "default": null,
+          "name": "badges",
+          "required": false,
+          "type": {
+            "ref": "list[dict[str, Any]] | None"
+          }
+        },
+        {
+          "annotation": "list[UINode] | None",
+          "default": null,
+          "name": "actions",
+          "required": false,
+          "type": {
+            "ref": "list[UINode] | None"
           }
         }
       ],
@@ -13632,6 +14021,125 @@
           "required": false,
           "type": {
             "ref": "str"
+          }
+        }
+      ],
+      "returns": "UINode"
+    },
+    "ui.MessageComposer": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Multiline conversation message composer dispatching message.send.",
+      "enums": {},
+      "kind": "ui_component",
+      "params": [
+        {
+          "annotation": "UIAction",
+          "default": null,
+          "name": "on_send",
+          "required": true,
+          "type": {
+            "ref": "UIAction"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "placeholder",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "bool",
+          "default": false,
+          "name": "disabled",
+          "required": false,
+          "type": {
+            "ref": "bool"
+          }
+        },
+        {
+          "annotation": "bool",
+          "default": false,
+          "name": "sending",
+          "required": false,
+          "type": {
+            "ref": "bool"
+          }
+        },
+        {
+          "annotation": "bool",
+          "default": false,
+          "name": "allow_attachments",
+          "required": false,
+          "type": {
+            "ref": "bool"
+          }
+        }
+      ],
+      "returns": "UINode"
+    },
+    "ui.MessageFeed": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Conversation message feed backed by GET /v1/conversations/{id}/messages.",
+      "enums": {},
+      "kind": "ui_component",
+      "params": [
+        {
+          "annotation": "list[dict[str, Any]]",
+          "default": null,
+          "name": "messages",
+          "required": true,
+          "type": {
+            "ref": "list[dict[str, Any]]"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "conversation_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "bool",
+          "default": false,
+          "name": "has_more",
+          "required": false,
+          "type": {
+            "ref": "bool"
+          }
+        },
+        {
+          "annotation": "int | None",
+          "default": null,
+          "name": "next_before_seq",
+          "required": false,
+          "type": {
+            "ref": "int | None"
+          }
+        },
+        {
+          "annotation": "bool",
+          "default": false,
+          "name": "loading_more",
+          "required": false,
+          "type": {
+            "ref": "bool"
+          }
+        },
+        {
+          "annotation": "UIAction | None",
+          "default": null,
+          "name": "on_load_more",
+          "required": false,
+          "type": {
+            "ref": "UIAction | None"
           }
         }
       ],
@@ -14509,8 +15017,13 @@
     "ui.SlideOver": {
       "action_vocab_safe": false,
       "declarative_capable": false,
-      "description": "Side panel sliding in from right. width: sm/md/lg/xl.",
-      "enums": {},
+      "description": "Side panel sliding in from right. width: sm/md/lg/xl, mode: modal/docked.",
+      "enums": {
+        "mode": [
+          "modal",
+          "docked"
+        ]
+      },
       "kind": "ui_component",
       "params": [
         {
@@ -14565,6 +15078,15 @@
           "required": false,
           "type": {
             "ref": "UIAction | None"
+          }
+        },
+        {
+          "annotation": "Literal['modal', 'docked']",
+          "default": "modal",
+          "name": "mode",
+          "required": false,
+          "type": {
+            "ref": "Literal['modal', 'docked']"
           }
         }
       ],
@@ -14829,7 +15351,7 @@
     "ui.Tabs": {
       "action_vocab_safe": false,
       "declarative_capable": false,
-      "description": "Tabbed content. Each tab: {\"label\": str, \"content\": UINode}.",
+      "description": "Tabbed content. Each tab: {\"id\"?, \"label\", \"badge\"?, \"dot_tone\"?, \"content\"?, \"children\"?}.",
       "enums": {},
       "kind": "ui_component",
       "params": [
@@ -14843,12 +15365,48 @@
           }
         },
         {
-          "annotation": "int",
+          "annotation": "int | str",
           "default": 0,
           "name": "default_tab",
           "required": false,
           "type": {
-            "ref": "int"
+            "ref": "int | str"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "active_tab",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "Literal['collapse', 'scroll'] | None",
+          "default": null,
+          "name": "overflow",
+          "required": false,
+          "type": {
+            "ref": "Literal['collapse', 'scroll'] | None"
+          }
+        },
+        {
+          "annotation": "UINode | None",
+          "default": null,
+          "name": "trailing_action",
+          "required": false,
+          "type": {
+            "ref": "UINode | None"
+          }
+        },
+        {
+          "annotation": "UIAction | None",
+          "default": null,
+          "name": "on_change",
+          "required": false,
+          "type": {
+            "ref": "UIAction | None"
           }
         }
       ],
@@ -15139,17 +15697,53 @@
     "ui.Timeline": {
       "action_vocab_safe": false,
       "declarative_capable": false,
-      "description": "Vertical timeline \u2014 the canonical AUDIT TRAIL / history primitive.\n\nEach item: ``{\"title\", \"description\", \"time\", \"icon\", \"color\"}``.\n\n* ``title`` \u2014 what happened (required in practice; the only line always shown)\n* ``description`` \u2014 the detail: who did it, what changed\n* ``time`` \u2014 when, as a preformatted string. The renderer prints it verbatim,\n  so format it for humans (\"13 Aug 2026, 20:39\") and keep the timezone honest.\n* ``icon`` \u2014 Lucide icon name, drawn inside the dot\n* ``color`` \u2014 ``blue`` | ``green`` | ``red`` | ``amber`` | ``purple`` | ``gray``,\n  the dot's tint. Note ``amber`` (not \"yellow\") is the warning tone here.\n\nPrefer this over a List for anything chronological \u2014 review history, revision\nhistory, chain of custody: the rail makes \"one thing after another\" visible,\nwhich a list of rows only implies.",
+      "description": "Vertical timeline \u2014 chronological audit trail and live Ops feed (Part 1).\n\nLegacy ``items``: ``{\"title\", \"description\", \"time\", \"icon\", \"color\"}``.\nOps feed (Part 1): ``turns`` (TimelineTurn[]), ``active_tasks`` (TaskData[]),\n``processes`` (ProcessData[]), and ``on_cancel_task`` (UIAction).",
       "enums": {},
       "kind": "ui_component",
       "params": [
         {
-          "annotation": "list[dict]",
+          "annotation": "list[dict] | None",
           "default": null,
           "name": "items",
-          "required": true,
+          "required": false,
           "type": {
-            "ref": "list[dict]"
+            "ref": "list[dict] | None"
+          }
+        },
+        {
+          "annotation": "list[dict[str, Any]] | None",
+          "default": null,
+          "name": "turns",
+          "required": false,
+          "type": {
+            "ref": "list[dict[str, Any]] | None"
+          }
+        },
+        {
+          "annotation": "list[dict[str, Any]] | None",
+          "default": null,
+          "name": "active_tasks",
+          "required": false,
+          "type": {
+            "ref": "list[dict[str, Any]] | None"
+          }
+        },
+        {
+          "annotation": "list[dict[str, Any]] | None",
+          "default": null,
+          "name": "processes",
+          "required": false,
+          "type": {
+            "ref": "list[dict[str, Any]] | None"
+          }
+        },
+        {
+          "annotation": "UIAction | None",
+          "default": null,
+          "name": "on_cancel_task",
+          "required": false,
+          "type": {
+            "ref": "UIAction | None"
           }
         }
       ],
@@ -15453,6 +16047,106 @@
           "required": false,
           "type": {
             "ref": "str"
+          }
+        }
+      ],
+      "returns": "UINode"
+    },
+    "ui.WorkspaceShell": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Unified workspace shell with view switcher, header, optional left rail and right dock.",
+      "enums": {},
+      "kind": "ui_component",
+      "params": [
+        {
+          "annotation": "WorkspaceViewId | str",
+          "default": null,
+          "name": "active_view",
+          "required": true,
+          "type": {
+            "ref": "WorkspaceViewId | str"
+          }
+        },
+        {
+          "annotation": "list[dict[str, Any]]",
+          "default": null,
+          "name": "views",
+          "required": true,
+          "type": {
+            "ref": "list[dict[str, Any]]"
+          }
+        },
+        {
+          "annotation": "UINode",
+          "default": null,
+          "name": "header",
+          "required": true,
+          "type": {
+            "ref": "UINode"
+          }
+        },
+        {
+          "annotation": "UINode",
+          "default": null,
+          "name": "center",
+          "required": true,
+          "type": {
+            "ref": "UINode"
+          }
+        },
+        {
+          "annotation": "UINode | None",
+          "default": null,
+          "name": "left_rail",
+          "required": false,
+          "type": {
+            "ref": "UINode | None"
+          }
+        },
+        {
+          "annotation": "UINode | None",
+          "default": null,
+          "name": "right_dock",
+          "required": false,
+          "type": {
+            "ref": "UINode | None"
+          }
+        },
+        {
+          "annotation": "bool",
+          "default": true,
+          "name": "right_dock_open",
+          "required": false,
+          "type": {
+            "ref": "bool"
+          }
+        },
+        {
+          "annotation": "dict[str, Any] | None",
+          "default": null,
+          "name": "command_bar",
+          "required": false,
+          "type": {
+            "ref": "dict[str, Any] | None"
+          }
+        },
+        {
+          "annotation": "UIAction | None",
+          "default": null,
+          "name": "on_view_change",
+          "required": false,
+          "type": {
+            "ref": "UIAction | None"
+          }
+        },
+        {
+          "annotation": "UIAction | None",
+          "default": null,
+          "name": "on_toggle_right_dock",
+          "required": false,
+          "type": {
+            "ref": "UIAction | None"
           }
         }
       ],

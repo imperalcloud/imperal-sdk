@@ -1,8 +1,8 @@
 """Imperal SDK · Layout UI Components."""
 from __future__ import annotations
 
-from typing import Any
-from .base import UINode
+from typing import Any, Literal
+from .base import UIAction, UINode
 
 
 #: Accepted ``direction`` spellings for :func:`Stack`, mapped to what the
@@ -70,9 +70,28 @@ def Grid(children: list[UINode], columns: int = 2, gap: int = 3,
     return UINode(type="Grid", props=props)
 
 
-def Tabs(tabs: list[dict], default_tab: int = 0) -> UINode:
-    """Tabbed content. Each tab: {"label": str, "content": UINode}."""
-    return UINode(type="Tabs", props={"tabs": tabs, "default_tab": default_tab})
+def Tabs(
+    tabs: list[dict],
+    default_tab: int | str = 0,
+    *,
+    active_tab: str | None = None,
+    overflow: Literal["collapse", "scroll"] | None = None,
+    trailing_action: UINode | None = None,
+    on_change: UIAction | None = None,
+) -> UINode:
+    """Tabbed content. Each tab: {"id"?, "label", "badge"?, "dot_tone"?, "content"?, "children"?}."""
+    props: dict[str, Any] = {"tabs": tabs, "default_tab": default_tab}
+    if active_tab is not None:
+        props["active_tab"] = active_tab
+    if overflow is not None:
+        if overflow not in ("collapse", "scroll"):
+            raise ValueError(f"ui.Tabs: overflow must be 'collapse' or 'scroll', got {overflow!r}")
+        props["overflow"] = overflow
+    if trailing_action is not None:
+        props["trailing_action"] = trailing_action
+    if on_change is not None:
+        props["on_change"] = on_change
+    return UINode(type="Tabs", props=props)
 
 
 def Page(children: list[UINode], title: str = "", subtitle: str = "") -> UINode:

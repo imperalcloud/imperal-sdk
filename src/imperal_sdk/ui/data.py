@@ -203,24 +203,34 @@ def Stats(children: list[UINode], columns: int = 0) -> UINode:
     return UINode(type="Stats", props=props)
 
 
-def Timeline(items: list[dict]) -> UINode:
-    """Vertical timeline — the canonical AUDIT TRAIL / history primitive.
+def Timeline(
+    items: list[dict] | None = None,
+    *,
+    turns: list[dict[str, Any]] | None = None,
+    active_tasks: list[dict[str, Any]] | None = None,
+    processes: list[dict[str, Any]] | None = None,
+    on_cancel_task: UIAction | None = None,
+) -> UINode:
+    """Vertical timeline — chronological audit trail and live Ops feed (Part 1).
 
-    Each item: ``{"title", "description", "time", "icon", "color"}``.
-
-    * ``title`` — what happened (required in practice; the only line always shown)
-    * ``description`` — the detail: who did it, what changed
-    * ``time`` — when, as a preformatted string. The renderer prints it verbatim,
-      so format it for humans ("13 Aug 2026, 20:39") and keep the timezone honest.
-    * ``icon`` — Lucide icon name, drawn inside the dot
-    * ``color`` — ``blue`` | ``green`` | ``red`` | ``amber`` | ``purple`` | ``gray``,
-      the dot's tint. Note ``amber`` (not "yellow") is the warning tone here.
-
-    Prefer this over a List for anything chronological — review history, revision
-    history, chain of custody: the rail makes "one thing after another" visible,
-    which a list of rows only implies.
+    Legacy ``items``: ``{"title", "description", "time", "icon", "color"}``.
+    Ops feed (Part 1): ``turns`` (TimelineTurn[]), ``active_tasks`` (TaskData[]),
+    ``processes`` (ProcessData[]), and ``on_cancel_task`` (UIAction).
     """
-    return UINode(type="Timeline", props={"items": items})
+    props: dict[str, Any] = {}
+    if items is not None:
+        props["items"] = items
+    elif turns is None and active_tasks is None and processes is None:
+        props["items"] = []
+    if turns is not None:
+        props["turns"] = turns
+    if active_tasks is not None:
+        props["active_tasks"] = active_tasks
+    if processes is not None:
+        props["processes"] = processes
+    if on_cancel_task is not None:
+        props["on_cancel_task"] = on_cancel_task
+    return UINode(type="Timeline", props=props)
 
 
 def Tree(nodes: list[dict], label: str = "") -> UINode:

@@ -37,10 +37,23 @@ def Icon(name: str, size: int = 16, color: str = "", className: str = "") -> UIN
     return UINode(type="Icon", props=props)
 
 
-def Header(text: str, level: int = 2, subtitle: str = "") -> UINode:
-    """Heading element h1-h4 with optional subtitle."""
+def Header(
+    text: str,
+    level: int = 2,
+    subtitle: str = "",
+    *,
+    icon: str = "",
+    status_summary: dict[str, int] | None = None,
+    badges: list[dict[str, Any]] | None = None,
+    actions: list[UINode] | None = None,
+) -> UINode:
+    """Heading element h1-h4 with optional subtitle, icon, status summary, badges and actions."""
     props: dict[str, Any] = {"text": text, "level": level}
     if subtitle: props["subtitle"] = subtitle
+    if icon: props["icon"] = icon
+    if status_summary is not None: props["status_summary"] = status_summary
+    if badges is not None: props["badges"] = badges
+    if actions is not None: props["actions"] = actions
     return UINode(type="Header", props=props)
 
 
