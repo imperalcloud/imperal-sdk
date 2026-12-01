@@ -2,6 +2,13 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.17.0 - 2026-12-01
+
+### Added
+- Declarative UI (`imperal_sdk.ui`): added UI Kit Next Part 1 constructors (`WorkspaceShell`, `MessageFeed`, `MessageComposer`, `GateCard`, `DiffView`, `Stage`, `MorphingCard`/`MorphingState`) in `imperal_sdk.ui.workspace` and `imperal_sdk.ui.liquid`.
+- Declarative UI (`imperal_sdk.ui`): extended `Canvas` (v2 cards, edges, groups, drag events), `Header` (actions, view switcher), `Tabs` (controlled mode, badges), `SlideOver` (docked mode), `Timeline`, `AgentPresence`, `Stat`, and `Button` constructors to match UI Kit contract v2.
+- Added unit and contract tests in `tests/ui/test_part1_workspace.py` and refreshed `sdk-reference.json` / `sdk_claims.json`.
+
 ## 6.16.0 - 2026-11-30
 
 ### Added
