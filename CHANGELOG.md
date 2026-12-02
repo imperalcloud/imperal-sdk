@@ -2,6 +2,11 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.17.1 - 2026-12-02
+
+### Fixed
+- Code index (`imperal_sdk.code_index`): aligned `sftp_list_tree` and `sync_source` with the vault's `indexable()` path filter so secret-named and non-indexable files are excluded before upload, surfaced via `excluded_files`, and recovered cleanly on `422 not indexable` drift instead of retrying the same payload in a loop.
+
 ## 6.17.0 - 2026-12-01
 
 ### Added
