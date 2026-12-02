@@ -599,3 +599,103 @@ def test_a_source_without_a_model_still_sends_its_chunk_texts(monkeypatch):
     assert plans[0].get("embeds") is True
     chunks = applies[0]["chunks"]
     assert chunks and all(c.get("text") and "vector" not in c for c in chunks)
+
+
+def test_sync_source_filters_non_indexable_removed_and_reports_excluded():
+    """Defect 88dbddc2fb85928c: legacy rows in the vault (secrets.py, *password*.py) returned in
+    sync/plan `removed` must be filtered with indexable() before sync/apply, and excluded source
+    files must be surfaced in `excluded` and `partial_reason`."""
+    import asyncio
+    from imperal_sdk import code_index as ci
+    applies = []
+    secret_a = "imperal_kernel/llm/secrets.py"
+    secret_b = "imperal_kernel/tests/federal/test_scrub_command_output_passwords.py"
+
+    async def plan(items, meta):
+        return {
+            "repo_key": "rk-1",
+            "changed": [i["path"] for i in items],
+            "removed": [secret_a, secret_b, "imperal_kernel/old_ok.py"],
+            "have_blobs": [],
+        }
+
+    async def apply(**payload):
+        applies.append(payload)
+        return {"repo_key": "rk-1", "files": len(payload["files"]), "removed": len(payload["removed"])}
+
+    async def read(paths):
+        return {p: b"def ok():\n    return 1\n" for p in paths}
+
+    listing = [
+        {"path": "imperal_kernel/app.py", "size": 24, "mtime": 1.0},
+        {"path": secret_a, "size": 100, "mtime": 1.0},
+        {"path": secret_b, "size": 100, "mtime": 1.0},
+        {"path": ".env", "size": 10, "mtime": 1.0},
+    ]
+    out = asyncio.run(ci.sync_source(plan, apply, {"source": "sftp"}, listing, read, embed_chunks=False))
+    assert len(applies) == 1
+    assert [f["path"] for f in applies[0]["files"]] == ["imperal_kernel/app.py"]
+    assert applies[0]["removed"] == ["imperal_kernel/old_ok.py"]
+    assert secret_a in out["excluded"] and secret_b in out["excluded"]
+    assert ".env" not in out["excluded"]
+    assert "excluded non-indexable:" in (out["partial_reason"] or "")
+    assert secret_a in out["partial_reason"] and secret_b in out["partial_reason"]
+
+
+def test_sync_source_recovers_from_vault_422_not_indexable_drift():
+    """If the vault rejects a path with 422 `not indexable` due to rule-version drift, sync_source
+    drops the rejected path, records it in excluded/partial_reason, and retries apply cleanly."""
+    import asyncio
+    from imperal_sdk import code_index as ci
+    attempts = []
+
+    class _Err422(RuntimeError):
+        def __init__(self, path: str):
+            super().__init__("422 Unprocessable Entity")
+            self.response = type("R", (), {"text": f'{{"detail":"path {path} is not indexable"}}'})()
+
+    async def plan(items, meta):
+        return {"repo_key": "rk-2", "changed": [i["path"] for i in items], "removed": ["legacy_vault_only.py"], "have_blobs": []}
+
+    async def apply(**payload):
+        attempts.append(([f["path"] for f in payload["files"]], list(payload["removed"])))
+        if "legacy_vault_only.py" in payload["removed"]:
+            raise _Err422("legacy_vault_only.py")
+        return {"repo_key": "rk-2", "files": len(payload["files"]), "removed": len(payload["removed"])}
+
+    async def read(paths):
+        return {p: b"def ok():\n    return 2\n" for p in paths}
+
+    out = asyncio.run(ci.sync_source(plan, apply, {"source": "sftp"},
+                                     [{"path": "ok.py", "size": 24, "mtime": 1.0}], read, embed_chunks=False))
+    assert len(attempts) == 2
+    assert attempts[1] == (["ok.py"], [])
+    assert "legacy_vault_only.py" in out["excluded"]
+    assert "legacy_vault_only.py" in (out["partial_reason"] or "")
+
+
+def test_sftp_list_tree_reports_excluded_secret_code_files():
+    import asyncio
+    from imperal_sdk import code_index as ci
+
+    class E:
+        def __init__(self, name, kind, size=10):
+            self.filename = name
+            self.attrs = type("A", (), {"type": kind, "size": size, "mtime": 5})()
+
+    tree = {
+        "/r": [E("app.py", 1), E("secrets.py", 1), E("test_passwords.py", 1), E(".env", 1), E("logo.png", 1)],
+    }
+
+    class S:
+        async def readdir(self, p):
+            return tree[p]
+
+        def open(self, p, mode="rb"):
+            raise OSError(p)
+
+    got = asyncio.run(ci.sftp_list_tree(S(), "/r"))
+    assert [i["path"] for i in got["items"]] == ["app.py"]
+    assert got["excluded"] == ["secrets.py", "test_passwords.py"]
+    assert "secrets.py" in got["partial"] and "test_passwords.py" in got["partial"]
+    assert ".env" not in got["excluded"] and "logo.png" not in got["excluded"]

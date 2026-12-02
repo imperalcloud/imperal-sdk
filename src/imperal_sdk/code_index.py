@@ -893,6 +893,29 @@ def indexable(rel_path: str) -> str | None:
     return "code" if os.path.splitext(low)[1] in INDEXABLE_EXT else None
 
 
+def excluded_code_path(rel_path: str) -> bool:
+    """True when ``rel_path`` is a code or resolution-config file in an indexable directory that
+    ``indexable()`` skips because of its filename (``SECRET_FILES`` or ``setup.py``) -- reported so
+    callers know why those source files are absent from the code map without listing binaries or .env."""
+    if indexable(rel_path) is not None:
+        return False
+    parts = [x for x in _slashes(rel_path).split("/") if x]
+    if not parts or (parts and _DRIVE.match(parts[0])):
+        parts = parts[1:] if parts else parts
+    if not parts:
+        return False
+    dirs, name = parts[:-1], parts[-1]
+    for d in dirs:
+        if d.startswith(".") or d in SKIP_DIRS or d.startswith("Program Files"):
+            return False
+    low = name.lower()
+    if low == "setup.py":
+        return True
+    if low in CONFIG_NAMES or _TSCONFIG.match(low):
+        return True
+    return os.path.splitext(low)[1] in INDEXABLE_EXT
+
+
 # ---- resolution configs: the ONE reader (the vault's stores/repos.py carries a literal copy) ----
 
 def strip_jsonc(text: str) -> str:
@@ -2774,10 +2797,15 @@ async def sync_source(plan, apply, meta: dict, listing: list, read, *, embed_chu
     if embed_chunks:
         meta["embeds"] = True
     partial: list = []
+    excluded: list = []
     items: list = []
     for it in listing or []:
         p = str((it or {}).get("path") or "")
-        if not p or not indexable(p):
+        if not p:
+            continue
+        if not indexable(p):
+            if excluded_code_path(p):
+                excluded.append(p)
             continue
         if int(it.get("size") or 0) > MAX_FILE_BYTES:
             partial.append(f"{p} over {MAX_FILE_BYTES // 1048576} MB")
@@ -2786,11 +2814,19 @@ async def sync_source(plan, apply, meta: dict, listing: list, read, *, embed_chu
     if len(items) > MAX_REPO_FILES:
         partial.append(f"{len(items) - MAX_REPO_FILES} files over the {MAX_REPO_FILES}-file cap")
         items = items[:MAX_REPO_FILES]
-    if meta.get("partial_listing"):
-        partial.append(str(meta.pop("partial_listing")))
+    pl = str(meta.pop("partial_listing", None) or "").strip()
+    if pl:
+        for seg in (s.strip() for s in pl.split(";") if s.strip()):
+            if seg.startswith("excluded non-indexable: "):
+                for ep in seg[len("excluded non-indexable: "):].split(","):
+                    ep = ep.strip()
+                    if ep and not ep.startswith("+"):
+                        excluded.append(ep)
+            else:
+                partial.append(seg)
     stat = {i["path"]: i for i in items}
     planned = await plan(items, meta) or {}
-    changed = [p for p in planned.get("changed") or [] if p in stat]
+    changed = [p for p in planned.get("changed") or [] if p in stat and indexable(p)]
     have = set(planned.get("have_blobs") or [])
     files: list = []
     blobs: list = []
@@ -2848,16 +2884,71 @@ async def sync_source(plan, apply, meta: dict, listing: list, read, *, embed_chu
                 partial.append(f"{p} kept as its size only (too large to index)")
             blobs.append(entry)
             chunks += mine
+    # Filter `removed` with the same indexable() rule before sync/apply: the vault rejects any
+    # non-indexable path in `removed` with 422 "not indexable" (defect 88dbddc2fb85928c, e.g. legacy
+    # rows like secrets.py / *password*.py kept in the vault from before SECRET_FILES tightened).
+    removed: list = []
+    for rp in planned.get("removed") or []:
+        sp = str(rp or "")
+        if not sp:
+            continue
+        if indexable(sp):
+            removed.append(sp)
+        else:
+            excluded.append(sp)
+    excluded = list(dict.fromkeys(excluded))
+    if excluded:
+        partial.append("excluded non-indexable: " + ", ".join(excluded[:20])
+                       + (f" +{len(excluded) - 20}" if len(excluded) > 20 else ""))
     meta["partial_reason"] = ("; ".join(dict.fromkeys(partial)))[:1000] or None
-    removed = list(planned.get("removed") or [])
+
+    async def _call_apply(p_files, p_blobs, p_removed, p_configs, p_chunks, p_meta):
+        for _attempt in range(4):
+            try:
+                return await apply(files=p_files, blobs=p_blobs, removed=p_removed,
+                                   configs=p_configs, chunks=p_chunks, meta=p_meta) or {}
+            except Exception as exc:
+                resp = getattr(exc, "response", None)
+                body = ""
+                if resp is not None:
+                    try:
+                        body = str(getattr(resp, "text", "") or "")
+                    except Exception:
+                        body = ""
+                err_text = f"{exc} {body}"
+                if "not indexable" not in err_text.lower():
+                    raise
+                sent_paths = ([f["path"] for f in p_files] + list(p_removed)
+                              + [c["path"] for c in p_configs])
+                bad = [p for p in sent_paths if p and p in err_text]
+                if not bad:
+                    raise
+                bad_set = set(bad)
+                for bp in bad:
+                    if bp not in excluded:
+                        excluded.append(bp)
+                p_files = [f for f in p_files if f["path"] not in bad_set]
+                p_removed = [p for p in p_removed if p not in bad_set]
+                p_configs = [c for c in p_configs if c["path"] not in bad_set]
+                kept_blobs = {f["blob"] for f in p_files}
+                p_blobs = [b for b in p_blobs if b["hash"] in kept_blobs]
+                p_chunks = [c for c in p_chunks if c["blob"] in kept_blobs]
+                note = ("excluded non-indexable: " + ", ".join(excluded[:20])
+                        + (f" +{len(excluded) - 20}" if len(excluded) > 20 else ""))
+                non_excl = [s for s in partial if not s.startswith("excluded non-indexable: ")]
+                meta["partial_reason"] = ("; ".join(dict.fromkeys([*non_excl, note])))[:1000] or None
+                p_meta = dict(p_meta, partial_reason=meta["partial_reason"])
+        return await apply(files=p_files, blobs=p_blobs, removed=p_removed,
+                           configs=p_configs, chunks=p_chunks, meta=p_meta) or {}
+
     counts: dict = {}
     if files or blobs or removed or configs:
         parts = apply_batches(files, blobs, chunks)
         for i, part in enumerate(parts):
             last = i == len(parts) - 1
             pmeta = dict(meta, **({"relink": "all"} if len(parts) > 1 else {})) if last else dict(meta, defer_links=True)
-            got = await apply(files=part["files"], blobs=part["blobs"], removed=removed if last else [],
-                              configs=configs if last else [], chunks=part["chunks"], meta=pmeta) or {}
+            got = await _call_apply(part["files"], part["blobs"], removed if last else [],
+                                    configs if last else [], part["chunks"], pmeta)
             for k, v in got.items():
                 counts[k] = (counts.get(k, 0) + v if isinstance(v, int) and not isinstance(v, bool)
                              and k not in ("links", "links_removed", "unresolved") else v)
@@ -2870,7 +2961,7 @@ async def sync_source(plan, apply, meta: dict, listing: list, read, *, embed_chu
             "extract_ms": int(extract_ms), "files": counts.get("files", 0), "removed": counts.get("removed", 0),
             "links_added": counts.get("links", 0), "links_removed": counts.get("links_removed", 0),
             "unresolved": counts.get("unresolved", 0), "applied": bool(counts),
-            "partial_reason": meta["partial_reason"]}
+            "partial_reason": meta["partial_reason"], "excluded": excluded}
 
 
 # ---- a repo read over SFTP (no exec channel, nothing written), for every SSH source ----
@@ -3000,6 +3091,7 @@ async def sftp_list_tree(sftp, root: str, max_files: int = MAX_REPO_FILES) -> di
     before its children are filtered, as in a one-by-one walk."""
     import posixpath
     items: list = []
+    excluded: list = []
     partial = ""
     rules: list = []
     level = [""]
@@ -3052,7 +3144,11 @@ async def sftp_list_tree(sftp, root: str, max_files: int = MAX_REPO_FILES) -> di
                     level.append(rel)
                     continue
                 what = indexable(rel)
-                if not what or gitignored(rules, rel, False):
+                if not what:
+                    if excluded_code_path(rel) and not gitignored(rules, rel, False):
+                        excluded.append(rel)
+                    continue
+                if gitignored(rules, rel, False):
                     continue
                 if len(items) >= max_files:
                     partial = f"over {max_files} files"
@@ -3063,7 +3159,12 @@ async def sftp_list_tree(sftp, root: str, max_files: int = MAX_REPO_FILES) -> di
             if partial.startswith("over "):
                 break
     items.sort(key=lambda i: i["path"])
-    return {"items": items, "partial": partial, "os": sftp_os(root)}
+    excluded.sort()
+    if excluded:
+        note = ("excluded non-indexable: " + ", ".join(excluded[:20])
+                + (f" +{len(excluded) - 20}" if len(excluded) > 20 else ""))
+        partial = f"{partial}; {note}" if partial else note
+    return {"items": items, "partial": partial, "excluded": excluded, "os": sftp_os(root)}
 
 
 async def sftp_read_many(sftp, root: str, paths: list, max_bytes: int = MAX_FILE_BYTES,
