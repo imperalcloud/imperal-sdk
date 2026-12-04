@@ -1,93 +1,93 @@
 <div align="center">
 
-# 🐝 Imperal Quantum SDK (`imperal-sdk`)
+# 🐝 Imperal SDK (`imperal-sdk`)
 
-### The Official Foundation AI Cloud OS Framework for Imperal Cloud & Webbee 🐝
+### Part of Imperal - The Ecosystem for AI, Agents, and People
 
-**Write autonomous, context-aware AI tools and extensions in pure, idiomatic Python. Zero manifests. 0 lines of JSON boilerplate. Automatic reactive UI synthesis. Ambient cloud context. Multi-surface liquid morphing across Terminal, Web Panel, Telegram, and Voice. Python 3.6 to 3.14+ universal support.**
+**Build apps and extensions for Imperal Cloud in plain, typed Python: your function signatures become the tool schema, your return values become the UI, and the same app works in the terminal, the web workspace, and Telegram.**
 
 [![PyPI](https://img.shields.io/pypi/v/imperal-sdk?color=FFB800&label=PyPI&logo=pypi&logoColor=white)](https://pypi.org/project/imperal-sdk/)
-[![Python](https://img.shields.io/badge/python-3.6%20--%203.14%2B-blue?logo=python&logoColor=white)](https://pypi.org/project/imperal-sdk/)
-[![Protocol](https://img.shields.io/badge/protocol-ICNLI%20v6.0%20Quantum-00D2FF?style=flat-square)](https://icnli.org)
-[![License](https://img.shields.io/badge/license-AGPL--3.0-blue.svg?style=flat-square)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-1629%20passed%20%7C%20100%25-success?style=flat-square)]()
-[![DX](https://img.shields.io/badge/DX-Zero--Boilerplate%20%E2%9A%A1-orange?style=flat-square)]()
+[![Python](https://img.shields.io/badge/python-3.6%20%7C%203.7%20%7C%203.8%20%7C%203.9%20%7C%203.10%20%7C%203.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-3776ab?logo=python&logoColor=white)](https://pypi.org/project/imperal-sdk/)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![Protocol: ICNLI](https://img.shields.io/badge/protocol-ICNLI-ff6b00)](https://icnli.org)
+[![Imperal Ecosystem](https://img.shields.io/badge/Imperal-Ecosystem-FFB800)](https://imperal.io)
 
-[Documentation](https://docs.imperal.io) · [ICNLI Protocol Spec](https://icnli.org) · [Imperal Cloud Panel](https://panel.imperal.io) · [Marketplace](https://panel.imperal.io/marketplace)
+[Documentation](https://docs.imperal.io) · [ICNLI Protocol](https://icnli.org) · [Imperal Panel](https://panel.imperal.io) · [Marketplace](https://panel.imperal.io/marketplace)
 
 </div>
 
 ---
 
-## 🌌 The Quantum Leap: Forget Legacy AI Agent Tooling
+## 🌐 One ecosystem, one SDK
 
-In early AI agent frameworks and Web2 SDKs, building tools for agents degenerated into bureaucratic overhead:
-- ❌ **Manifest Hell**: Manually maintaining hundreds of lines of fragile `manifest.json` files.
-- ❌ **Redundant Schema Declarations**: Copy-pasting parameters between Python signatures and JSON Schema definitions.
-- ❌ **Frontend Tax**: Needing dedicated UI engineers just to render an agent's structured response in a web dashboard.
-- ❌ **Surface Fragmentation**: What worked in the terminal broke in Telegram and looked horrible on the web.
-- ❌ **Prompt Token Waste**: Leaking internal runtime parameters (`context`, `user_id`, `tokens`) directly into LLM function-calling schemas.
+Imperal is one ecosystem that unites AI, agents, and people. An app you write with `imperal-sdk` is one more piece of it: people reach it from the [web workspace](https://github.com/imperalcloud/imperal-panel), from [Webbee Code](https://github.com/imperalcloud/webbee-code) in the terminal, from Telegram, and AI agents call it through [imperal-mcp](https://github.com/imperalcloud/imperal-mcp). Its results render with [`@imperal/ui-kit`](https://github.com/imperalcloud/imperal-ui-kit) on every surface. [ICNLI](https://icnli.org) is the open protocol that ties these parts together.
 
-### ⚡ Enter ICNLI Quantum SDK v6.0
+What the SDK takes off your hands:
 
-**Imperal Quantum SDK** delivers to autonomous cloud agents what **FastAPI** brought to modern web APIs — elevating cloud application development into an ultra-clean, quantum plane:
-
-1. 🚀 **Zero-Manifest (0 Lines of JSON)**: Manifest definitions, parameter schemas, docstrings for LLM planning, RBAC security scopes, and billing tiers are extracted dynamically from standard Python function signatures and type hints.
-2. 🎨 **Auto-IR (UI-as-Data)**: Simply return standard Python dictionaries, dataclasses, or lists. The Imperal Cloud runtime automatically projects them into reactive Declarative UI components (cards, metric grids, data tables) without writing a single line of CSS or frontend code.
-3. 🔮 **Ambient Context Injection**: Seamlessly access session identity (`Context`), encrypted key-value storage (`Store`), persistent object storage (`Storage`), and the native AI engine (`AI`) without polluting the LLM's function calling schema.
-4. 🔀 **Liquid Multi-Surface Morphing**: One codebase transparently adapts its presentation across **Terminal TUI** (Webbee Code), **Web Console** (Imperal Panel), **Telegram Messenger**, and **Ambient Voice**.
-5. 🛡️ **Universal Python Compatibility (3.6 – 3.14+)**: From legacy MCP environments running Python 3.6 up to cutting-edge Python 3.14 runtimes, the core SDK operates with 100% backward compatibility and zero overhead.
-6. 💎 **100% Backward Compatible**: Full support for classic enterprise extensions built on `imperal_sdk.Extension` (validated by 1,620+ automated tests).
+- **No hand-written manifest.** Tool names, parameter schemas, descriptions and scopes come from your Python signatures, type hints and docstrings.
+- **No frontend code for results.** Return a dict or a list of dicts and it renders as a metric card or a table. Need more control? Return declarative UI.
+- **Platform services in one argument.** `ctx: Context` gives your tool identity, storage, AI completion, notifications, billing and more, and it never appears in the tool schema the model sees.
+- **One app, every surface.** The same tool works in the terminal, the panel and Telegram; `ctx.surface` tells you where it runs.
+- **Runs almost anywhere.** `requires-python >= 3.6`, tested on 3.6 through 3.14.
 
 ---
 
-## 🚀 Quickstart in 60 Seconds
+## 🚀 Quick start
 
-### 1. Installation
+### 1. Install
 
 ```bash
 pip install imperal-sdk
 ```
 
-### 2. Your First Cloud App in 15 Lines (`server_pulse.py`)
+### 2. Your first app (`server_pulse.py`)
 
 ```python
 from imperal_sdk import App, Context
 
-# Instantiate your Quantum App — your manifest is already generated!
 app = App("server-pulse", name="Server Pulse", category="devops")
 
 @app.tool(pricing=5, destructive=False)
 def check_host(host: str, port: int = 443, ctx: Context = None) -> dict:
-    """Check server availability and SSL certificate expiration in real time."""
-    # Pure Python business logic:
-    is_online = True
+    """Check server availability and SSL certificate expiration."""
+    is_online = True   # your real check goes here
     ssl_days = 89
 
-    # Return pure data — Imperal Cloud synthesizes the reactive UI on the fly!
     return {
         "status": "online" if is_online else "down",
         "host": host,
         "ssl_days": ssl_days,
-        "metric": f"{ssl_days} days left"
+        "metric": f"{ssl_days} days left",
     }
 ```
 
-### What happened under the hood?
-- ✅ **Valid ICNLI Manifest v6.0**: Automatically synthesized with zero JSON.
-- ✅ **Type-to-Schema Translation**: `host` and `port` became typed JSON Schema properties with defaults.
-- ✅ **Docstring Extraction**: The docstring was converted into the LLM classifier and planner description.
-- ✅ **Security Scopes**: Granular RBAC scope `server-pulse:check_host` was registered automatically.
-- ✅ **Ambient Context**: `ctx` was hidden from the LLM prompt while remaining injected at execution time.
-- ✅ **Auto-IR Projection**: The returned dictionary automatically renders in `panel.imperal.io` as a styled **Metric Card** with badges and metrics!
+### What you get from those lines
+
+- ✅ **A manifest** - `app.to_manifest()` returns it, built from the code.
+- ✅ **A typed schema** - `host` (required string) and `port` (integer, default `443`).
+- ✅ **A description** - the docstring becomes the tool description.
+- ✅ **A scope** - `server-pulse:check_host` is registered for the tool.
+- ✅ **A hidden context** - `ctx` is injected at run time and left out of the schema.
+- ✅ **A UI** - the returned dict carries a `metric_card` projection under `_ui`, which the panel renders as a card.
+
+### 3. The CLI
+
+```bash
+imperal init my-app          # scaffold a project (--template chat|tool)
+imperal validate .           # check the extension against the SDK rules (--fix fills boilerplate)
+imperal dev                  # local development server with hot reload
+imperal test                 # run the extension tests
+imperal build .              # generate the imperal.json manifest
+imperal deploy               # deploy to your Imperal Cloud account
+imperal logs                 # recent deploy history and how to read the logs
+imperal schedules            # your scheduled jobs and their next runs
+```
 
 ---
 
-## 💎 Core Quantum Superpowers
+## 💎 Core features
 
-### 1. ⚡ Automatic Schema Synthesis (Type-to-Schema Engine)
-
-Write clean, idiomatic Python with standard typing. The SDK extracts complete JSON Schema definitions:
+### 1. ⚡ Schemas from type hints
 
 ```python
 from typing import List, Optional
@@ -97,17 +97,18 @@ async def deploy_services(
     environment: str,
     replicas: int = 3,
     tags: Optional[List[str]] = None,
-    dry_run: bool = False
+    dry_run: bool = False,
 ) -> dict:
-    """Deploy microservice instances to the specified cluster zone with autoscaling."""
+    """Deploy service instances to the given environment."""
     ...
 ```
 
-Synthesized parameter schema:
+Becomes:
+
 ```json
 {
   "name": "deploy_services",
-  "description": "Deploy microservice instances to the specified cluster zone with autoscaling.",
+  "description": "Deploy service instances to the given environment.",
   "parameters": {
     "type": "object",
     "properties": {
@@ -121,129 +122,121 @@ Synthesized parameter schema:
 }
 ```
 
----
+### 2. 🎨 UI as data
 
-### 2. 🎨 Auto-IR: UI-as-Data (Frontend without Frontend Code)
-
-The Imperal Cloud Kernel inspects your return payloads and projects them into Declarative UI:
-
-| Python Return Value | Rendered Appearance in Imperal Panel |
+| Your return value | What people see |
 | :--- | :--- |
-| `{"status": "ok", "metric": "99.98%", ...}` | 🎴 **Metric Card**: Interactive card with status badge, headline metric, and details |
-| `[{"id": 1, "name": "node-a", "cpu": 14}, ...]` | 📊 **Data Table**: Sortable, responsive table with auto-detected columns |
-| `{"_ui": {"type": "custom", ...}}` | 🧩 **Declarative IR**: Full customization using Imperal UI Kit primitives |
+| A dict with `status`, `metric`, `count`, `value` or `state` | 🎴 **Metric card** with a badge, a headline metric and details |
+| A list of dicts | 📊 **Table** with columns taken from the first row |
+| A dict with `_ui` (or `declarative_ui`) | 🧩 **Your own declarative UI**, built from [`@imperal/ui-kit`](https://github.com/imperalcloud/imperal-ui-kit) components |
 
----
-
-### 3. 🔮 Ambient Context: Invisible Access to the Entire Cloud OS
-
-The `ctx: Context` argument is hidden from the LLM schema (saving prompt tokens), but grants full platform access at runtime:
+### 3. 🔮 The context
 
 ```python
 @app.tool()
-async def analyze_anomalies(cluster_id: str, ctx: Context = None) -> dict:
-    # 1. Access high-speed key-value store (Redis):
-    last_run = await ctx.store.get(f"scan:{cluster_id}")
-
-    # 2. Query the native AI brain (LLM cascade):
-    verdict = await ctx.ai.complete(f"Diagnose cluster status: {cluster_id}")
-
-    # 3. Read authenticated identity and enterprise tenant boundaries:
-    actor_email = ctx.user.email
-    tenant_id = ctx.user.tenant_id
-
+async def analyze_cluster(cluster_id: str, ctx: Context = None) -> dict:
+    last_run = await ctx.store.get(f"scan:{cluster_id}")          # per-app storage
+    verdict = await ctx.ai.complete(f"Diagnose cluster {cluster_id}")  # AI completion
     return {
         "status": "analyzed",
         "verdict": verdict.text,
-        "initiated_by": actor_email,
-        "metric": "Clean"
+        "initiated_by": ctx.user.email,
+        "metric": "clean",
     }
 ```
 
----
+`Context` also carries `ctx.notify`, `ctx.billing`, `ctx.storage`, `ctx.http`, `ctx.config`, `ctx.cache`, `ctx.secrets`, `ctx.extensions`, `ctx.time` and `ctx.progress()`. See the [documentation](https://docs.imperal.io) for each.
 
-### 4. 🔀 Multi-Surface Liquid Morphing
+### 4. 🔀 Every surface
 
-Webbee operates natively across all surfaces. The same tool presentation is automatically morphed:
-- **Terminal (Webbee Code TUI)**: High-density formatted output, ASCII tables, and numbered hotkey shortcuts (`[1] Execute`, `[2] Abort`).
-- **Web Console (Imperal Panel)**: Interactive Declarative UI cards, modal dialogs, and real-time streaming widgets.
-- **Telegram Messenger**: Concise mobile cards with inline button callbacks.
-- **Ambient Voice**: Spoken concise executive summaries.
+`ctx.surface` is `"terminal"`, `"panel"`, `"telegram"` or `"ambient"`, so a tool can shape its answer for the place it is used. Declarative UI renders in the panel; the terminal and Telegram get a compact form of the same result.
 
----
+### 5. 🔗 Tools that work together
 
-### 5. 🔗 Cross-Extension Unix Piping
+Tools are chain-callable by default (`chain_callable=True`): a request in plain language can use tools from different apps one after another, each with typed inputs and outputs.
 
-Tools across completely different extensions can be piped together through plain language:
 ```text
-"Webbee, fetch domains from DNS checker, pass them to SSL auditor, and ping me on Telegram if expiring soon."
+"Fetch my domains from the DNS checker, pass them to the SSL auditor, and tell me on Telegram if one expires soon."
 ```
-Every tool declaring typed inputs and outputs participates in deterministic, automated pipeline chaining.
+
+### 6. 🧱 Classic extensions still work
+
+`App` is a subclass of `imperal_sdk.Extension`, so existing extensions built on `Extension` keep working next to new `App` code.
 
 ---
 
-## 🧪 Hermetic Local Testing (Zero Network Required)
-
-Imperal SDK includes a built-in autonomous mock suite (`imperal_sdk.testing.autonomous_mock`):
+## 🧪 Local testing, no network
 
 ```python
-import pytest
-from imperal_sdk.testing.autonomous_mock import MockContext
+from imperal_sdk.testing import MockContext
 from server_pulse import check_host
 
 def test_check_host_locally():
-    mock_ctx = MockContext(user_id="imp_u_test", role="admin")
-    result = check_host(host="imperal.io", port=443, ctx=mock_ctx)
+    ctx = MockContext(user_id="test_user", role="admin")
+    result = check_host(host="imperal.io", port=443, ctx=ctx)
 
     assert result["status"] == "online"
-    assert "_ui" in result
     assert result["_ui"]["type"] == "metric_card"
     assert result["_ui"]["badge"] == "online"
 ```
 
-Run test suite:
 ```bash
 pytest -v
 ```
 
----
-
-## 🏗️ Imperal Cloud OS Architecture
-
-```
-                     ┌───────────────────────────────┐
-                     │          Webbee Brain         │
-                     │    (Agentic AI Reasoning)     │
-                     └───────────────┬───────────────┘
-                                     │ Intent & Tool Calls
-                                     ▼
-                     ┌───────────────────────────────┐
-                     │    ICNLI Quantum SDK v6.0     │
-                     │   imperal_sdk.App / Extension │
-                     └───────────────┬───────────────┘
-                                     │ Declarative IR & Telemetry
-                ┌────────────────────┼────────────────────┐
-                ▼                    ▼                    ▼
-        ┌──────────────┐     ┌──────────────┐     ┌──────────────┐
-        │ Imperal Panel│     │  Webbee Code │     │   Telegram   │
-        │   (Web UI)   │     │ (Terminal)   │     │  (Messenger) │
-        └──────────────┘     └──────────────┘     └──────────────┘
-```
+`MockContext` stands in for the platform: store, AI, billing, notifications, storage, HTTP and config are in-memory mocks.
 
 ---
 
-## 📜 Compatibility & Specifications
+## 🏗️ Where your app lives
 
-- **Python Runtime**: Universal support for **Python 3.6, 3.7, 3.8, 3.9, 3.10, 3.11, 3.12, 3.13, 3.14+**.
-- **Footprint**: Ultra-lightweight core with lazy attribute resolution (PEP 562 with Python 3.6 fallback). Sub-15ms cold start.
-- **Standards**: 100% compliant with the [ICNLI Open Protocol](https://icnli.org) (CC BY-SA 4.0).
-- **License**: [AGPL-3.0](LICENSE).
+```
+                 People and AI agents
+   (web workspace · Webbee Code · Telegram · imperal-mcp)
+                          │  plain-language requests, tool calls
+                          ▼
+                ┌───────────────────┐
+                │   Imperal Cloud   │   accounts, memory, permissions, billing
+                └─────────┬─────────┘
+                          │  typed calls with a Context
+                          ▼
+                ┌───────────────────┐
+                │   your App        │   imperal_sdk.App / Extension
+                └─────────┬─────────┘
+                          │  data + declarative UI
+                          ▼
+            rendered by @imperal/ui-kit on every surface
+```
+
+---
+
+## 🌐 The Imperal Ecosystem
+
+| Part | What it is | License |
+| :--- | :--- | :--- |
+| [Imperal Cloud](https://imperal.io) | The platform: accounts, memory, apps and the marketplace | Service |
+| [imperal-panel](https://github.com/imperalcloud/imperal-panel) | The open web workspace for people and agents | AGPL-3.0 |
+| [Webbee Code](https://github.com/imperalcloud/webbee-code) | The open-source terminal coding agent | GPL-3.0-or-later |
+| [imperal-mcp](https://github.com/imperalcloud/imperal-mcp) | Memory, a code map, undo and a fact check for Claude Code, Cursor, Codex, Gemini CLI and other MCP clients | GPL-3.0-only |
+| **[imperal-sdk](https://github.com/imperalcloud/imperal-sdk)** 📍 you are here | The Python SDK for apps and extensions | AGPL-3.0-only |
+| [@imperal/ui-kit](https://github.com/imperalcloud/imperal-ui-kit) | The React renderer for declarative UI | Apache-2.0 |
+| [@imperal/design-tokens](https://github.com/imperalcloud/imperal-design-tokens) | Shared design tokens and theme presets | Apache-2.0 |
+| [ICNLI](https://icnli.org) | The open protocol of the ecosystem | CC BY-SA 4.0 |
+
+---
+
+## 📜 Compatibility & license
+
+- **Python:** 3.6, 3.7, 3.8, 3.9, 3.10, 3.11, 3.12, 3.13 and 3.14.
+- **Protocol:** [ICNLI](https://icnli.org), an open specification under CC BY-SA 4.0.
+- **License:** [AGPL-3.0-only](LICENSE).
+- **Security:** report vulnerabilities to support@imperal.io.
 
 ---
 
 <div align="center">
 
-**Imperal Cloud — The World's First Decentralized ICNLI AI Cloud OS.**  
-*Crafted with 💛 and 🐝 by Imperal, Valentin Scerbacov, and the open-source community.*
+**Imperal - The Ecosystem for AI, Agents, and People.**
+*Created by Valentin Scerbacov and built at [Imperal](https://imperal.io) with the open-source community.* 🐝
 
 </div>
