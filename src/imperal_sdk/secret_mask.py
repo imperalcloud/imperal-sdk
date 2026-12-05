@@ -121,7 +121,10 @@ _NOT_A_SECRET_NAME = re.compile(
     r"(?i)(?:_(?:NAME|NAMES|ID|IDS|PROVIDER|HEADER|HEADERS|REJECTED|TYPE|KIND|PATH|FILE|"
     r"TTL|EXPIRY|EXPIRES|EXPIRE|COUNT|LIMIT|LEN|LENGTH|MODE|FIELD|PREFIX|ENV|VAR|SCOPE|SCOPES|URL|URI|ENDPOINT|"
     r"ENABLED|REQUIRED|VERSION|ALGORITHM|FORMAT|LABEL|KEY_ID|ROTATION|RE|REGEX|PATTERN)$|^TOKENS$|_TOKENS$)")
-_MEASURE_PREFIX = re.compile(r"(?i)^(?:MAX|MIN|NUM|N)_")
+# a measure of a secret, not the secret: MAX_PASSWORD_LENGTH, MIN_PASSWORD_LEN, NUM_TOKEN_TRIES -- prefix AND unit
+_MEASURE = re.compile(r"(?i)(?:MAX|MIN|NUM|N)_[A-Za-z0-9_]*_(?:LEN|LENGTH|COUNT|SIZE|CHARS|AGE|DAYS|TRIES|ATTEMPTS|"
+                      r"RETRIES|HOURS|MINUTES|SECONDS)")
+_NAME_CHARS = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-")
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 # an environment reference, not a value (``$DB_PASS``, ``${DB_PASS}``); ``$ecret`` is a value
 _ENV_REF = re.compile(r"\$\{?[A-Z_][A-Z0-9_]*\}?")
@@ -167,7 +170,7 @@ _TYPE_WORDS = frozenset({"str", "string", "int", "integer", "bool", "boolean", "
 _CONSTANT = re.compile(r"[A-Z][A-Z0-9_]{2,}")
 
 
-def _keyword_secret(key: str, sep: str, val: str, code: bool) -> bool:
+def _keyword_secret(key: str, sep: str, val: str, code: bool, exempt: bool = True) -> bool:
     """Is a secret-named key's value a secret? The kernel's, imperal-mcp's and the vault's rules as one:
     - a random-looking value: always;
     - a quoted literal: yes (``password="hunter2"``), unless a placeholder or a template;
@@ -193,9 +196,9 @@ def _keyword_secret(key: str, sep: str, val: str, code: bool) -> bool:
         return False
     if _TOKEN_ONLY.search(key) and not _OTHER_SECRET.search(key) and _DECIMAL.match(val):
         return False
-    if _NOT_A_SECRET_NAME.search(key) and not _PRIVATE_KEY_ID.search(key):
+    if exempt and _NOT_A_SECRET_NAME.search(key) and not _PRIVATE_KEY_ID.search(key):
         return False
-    if _MEASURE_PREFIX.search(key) and _NUMBER.fullmatch(val):
+    if exempt and _MEASURE.fullmatch(key) and _NUMBER.fullmatch(val):
         return False          # MAX_PASSWORD_LENGTH = 64: a measure; DEFAULT_PASSWORD = x is a value
     return True       # fail closed outside code: a plain word under a secret name is a secret (``password: hunter``)
 
@@ -234,8 +237,15 @@ class _Masker:
             key, sep, val = m.group(1), m.group(2), m.group(3)
             # the exemptions read the WHOLE name: the match may start after a . _ - inside it (app.default_password,
             # x.MAX_password), and a part of a name is never a setting about a secret (security review 2026-12-05)
-            key = _KEY_RUN_BACK.search(t, max(0, m.start(1) - KEY_SUFFIX_CHARS), m.start(1)).group(0) + key
-            if not _SLOT.search(val) and _keyword_secret(key, sep, val, code):
+            back = _KEY_RUN_BACK.search(t, max(0, m.start(1) - KEY_SUFFIX_CHARS), m.start(1)).group(0)
+            # the exemptions read the segment that holds the secret word (from the last . or - before it to the name's
+            # end), never an earlier segment (MAX_X.password=123456 is a PIN); a name longer than the walk-back is
+            # judged with no exemption at all -- fail closed (security reviews 2026-12-05)
+            capped = len(back) == KEY_SUFFIX_CHARS and m.start(1) - len(back) > 0 \
+                and t[m.start(1) - len(back) - 1] in _NAME_CHARS
+            cut = max(back.rfind("."), back.rfind("-"))
+            key = back[cut + 1:] + key
+            if not _SLOT.search(val) and _keyword_secret(key, sep, val, code, exempt=not capped):
                 stop = m.end(3)
                 if len(val) == VALUE_SCAN_CHARS:      # a longer secret is masked to its end, never cut in two
                     stop = _VALUE_RUN.match(t, stop).end()

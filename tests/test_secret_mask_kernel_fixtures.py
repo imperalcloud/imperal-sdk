@@ -171,3 +171,20 @@ def test_underscore_and_suffix_runs_stay_linear():
         t = time.monotonic()
         s(hostile)
         assert time.monotonic() - t < 1.0, hostile[:12]
+
+
+@pytest.mark.parametrize("text,secret", [
+    ("MAX_X.password=123456", "123456"), ("MAX_X-password=123456", "123456"), ("NUM_A.token=482913", "482913"),
+    ("x" * 120 + "_SECRET_NAME=hunter", "hunter"),
+])
+def test_an_exemption_is_read_from_the_secret_words_own_segment_and_fails_closed_past_the_walk_back(text, secret):
+    """Security review 2026-12-05: a measure prefix in an EARLIER segment frees nothing; a name longer than the
+    walk-back gets no exemption at all."""
+    out = s(text)
+    assert not out.endswith("=" + secret) and "<redacted:" in out, out
+
+
+def test_settings_about_a_secret_in_their_own_segment_still_stay():
+    for text in ("MAX_PASSWORD_LENGTH=64", "MIN_PASSWORD_LEN=8", "MAX_TOKENS=5000", "SECRET_NAME={x}", "a.SECRET_NAME=x",
+                 "input_tokens: 5000"):
+        assert s(text) == text, text
