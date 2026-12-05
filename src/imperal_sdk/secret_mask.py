@@ -105,19 +105,24 @@ _VALUE_RUN = re.compile(r"[^\s\"'`]*")
 # where a secret-named key may start: at the start of a run of name characters, or right after a "." or "-" inside it --
 # the prefix before the secret word is one segment (no "." or "-"), so a long dotted or hyphenated path never hides it
 # (a.b.c...db.password: security review 2026-12-05) and each start stays short (linear on "a." * 50000)
-_KEY_START = r"(?:(?<![A-Za-z0-9_.-])|(?<=[.-]))[A-Za-z0-9_]{0,48}?"
-_KEYWORD = re.compile(r"""(?i)(""" + _KEY_START + _SECRET_NAME + r"""[A-Za-z0-9_.-]{0,48})"""
+_KEY_START = r"(?:(?<![A-Za-z0-9_.-])|(?<=[._-]))[A-Za-z0-9]{0,48}?"
+KEY_SUFFIX_CHARS = 96      # a name after the secret word may run this long (password_for_the_..._service = x); 96 keeps the worst hostile input at 0.21 s
+_KEY_SUFFIX = r"[A-Za-z0-9_.-]{0,%d}" % KEY_SUFFIX_CHARS
+_KEY_RUN_BACK = re.compile(r"[A-Za-z0-9_.-]{0,%d}$" % KEY_SUFFIX_CHARS)
+_KEYWORD = re.compile(r"""(?i)(""" + _KEY_START + _SECRET_NAME + _KEY_SUFFIX + r""")"""
                       r"""(["']?[ \t]*[:=][ \t]*["']?)([^\s"'`]{1,%d})""" % VALUE_SCAN_CHARS)
 # a secret-named key in any case with an unquoted random-looking value (yaml, logs: ``password: Kq7L9x...``)
 # anchored at the START of a name run, like _KEYWORD: with ``\b`` every "." restarted a greedy 48-char prefix against
 # each secret name -- "a." * 50000 took 0.52 s here and > 1 s on CI runners (2026-12-05)
 _ASSIGN_ANY = re.compile(r"(?i)(" + _KEY_START + _SECRET_NAME
-                         + r"[a-z0-9_.-]{0,48})(\s*[=:]\s*)([^\s'\"`,;]{16,})")
+                         + _KEY_SUFFIX + r")(\s*[=:]\s*)([^\s'\"`,;]{16,})")
 # a setting ABOUT a secret, not the secret: SECRET_NAME, TOKEN_ID, MAX_TOKENS, AUTH_TOKEN_TTL ...
 _NOT_A_SECRET_NAME = re.compile(
-    r"(?i)(?:^(?:MAX|MIN|NUM|N|DEFAULT)_|_(?:NAME|NAMES|ID|IDS|PROVIDER|HEADER|HEADERS|REJECTED|TYPE|KIND|PATH|FILE|"
+    r"(?i)(?:_(?:NAME|NAMES|ID|IDS|PROVIDER|HEADER|HEADERS|REJECTED|TYPE|KIND|PATH|FILE|"
     r"TTL|EXPIRY|EXPIRES|EXPIRE|COUNT|LIMIT|LEN|LENGTH|MODE|FIELD|PREFIX|ENV|VAR|SCOPE|SCOPES|URL|URI|ENDPOINT|"
     r"ENABLED|REQUIRED|VERSION|ALGORITHM|FORMAT|LABEL|KEY_ID|ROTATION|RE|REGEX|PATTERN)$|^TOKENS$|_TOKENS$)")
+_MEASURE_PREFIX = re.compile(r"(?i)^(?:MAX|MIN|NUM|N)_")
+_NUMBER = re.compile(r"\d+(?:\.\d+)?")
 # an environment reference, not a value (``$DB_PASS``, ``${DB_PASS}``); ``$ecret`` is a value
 _ENV_REF = re.compile(r"\$\{?[A-Z_][A-Z0-9_]*\}?")
 # a service account's key id is the handle of a secret: masked like the key (brother's review 2026-12-05)
@@ -190,6 +195,8 @@ def _keyword_secret(key: str, sep: str, val: str, code: bool) -> bool:
         return False
     if _NOT_A_SECRET_NAME.search(key) and not _PRIVATE_KEY_ID.search(key):
         return False
+    if _MEASURE_PREFIX.search(key) and _NUMBER.fullmatch(val):
+        return False          # MAX_PASSWORD_LENGTH = 64: a measure; DEFAULT_PASSWORD = x is a value
     return True       # fail closed outside code: a plain word under a secret name is a secret (``password: hunter``)
 
 
@@ -225,6 +232,9 @@ class _Masker:
             if not m:
                 break
             key, sep, val = m.group(1), m.group(2), m.group(3)
+            # the exemptions read the WHOLE name: the match may start after a . _ - inside it (app.default_password,
+            # x.MAX_password), and a part of a name is never a setting about a secret (security review 2026-12-05)
+            key = _KEY_RUN_BACK.search(t, max(0, m.start(1) - KEY_SUFFIX_CHARS), m.start(1)).group(0) + key
             if not _SLOT.search(val) and _keyword_secret(key, sep, val, code):
                 stop = m.end(3)
                 if len(val) == VALUE_SCAN_CHARS:      # a longer secret is masked to its end, never cut in two

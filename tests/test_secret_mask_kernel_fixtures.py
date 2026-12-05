@@ -145,3 +145,29 @@ def test_dots_and_hyphens_stay_linear():
         t = time.monotonic()
         s(hostile)
         assert time.monotonic() - t < 1.0, hostile[:12]
+
+
+@pytest.mark.parametrize("text,secret", [
+    ("app.default_password=hunter", "hunter"),
+    ("x.MAX_password=hunter", "hunter"),
+    ("DEFAULT_PASSWORD=hunter", "hunter"),
+    ("a_" * 30 + "password=hunter", "hunter"),
+    ("password_" + "x" * 60 + "=hunter", "hunter"),
+])
+def test_exemptions_read_the_whole_name_and_no_prefix_or_suffix_hides_the_secret_word(text, secret):
+    """Security review 2026-12-05: a match starting inside a name (after . _ -) is judged by the whole name; an
+    underscore prefix or a long suffix never hides the secret word; DEFAULT_ is no exemption."""
+    out = s(text)
+    assert not out.endswith("=" + secret) and "<redacted:" in out, out
+
+
+@pytest.mark.parametrize("text", ["MAX_TOKENS=5000", "MAX_PASSWORD_LENGTH=64", "MIN_PASSWORD_LEN=8"])
+def test_a_measure_prefix_keeps_only_a_number(text):
+    assert s(text) == text
+
+
+def test_underscore_and_suffix_runs_stay_linear():
+    for hostile in ["a_" * 50000 + "x", "password_" * 20000]:
+        t = time.monotonic()
+        s(hostile)
+        assert time.monotonic() - t < 1.0, hostile[:12]
