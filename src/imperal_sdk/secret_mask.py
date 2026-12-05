@@ -105,7 +105,10 @@ _VALUE_RUN = re.compile(r"[^\s\"'`]*")
 _KEYWORD = re.compile(r"""(?i)(?<![A-Za-z0-9_.-])([A-Za-z0-9_.-]{0,48}?""" + _SECRET_NAME + r"""[A-Za-z0-9_.-]{0,48})"""
                       r"""(["']?[ \t]*[:=][ \t]*["']?)([^\s"'`]{1,%d})""" % VALUE_SCAN_CHARS)
 # a secret-named key in any case with an unquoted random-looking value (yaml, logs: ``password: Kq7L9x...``)
-_ASSIGN_ANY = re.compile(r"(?i)\b([a-z0-9_.-]{0,48}" + _SECRET_NAME + r"[a-z0-9_.-]{0,48})(\s*[=:]\s*)([^\s'\"`,;]{16,})")
+# anchored at the START of a name run, like _KEYWORD: with ``\b`` every "." restarted a greedy 48-char prefix against
+# each secret name -- "a." * 50000 took 0.52 s here and > 1 s on CI runners (2026-12-05)
+_ASSIGN_ANY = re.compile(r"(?i)(?<![a-z0-9_.-])([a-z0-9_.-]{0,48}?" + _SECRET_NAME
+                         + r"[a-z0-9_.-]{0,48})(\s*[=:]\s*)([^\s'\"`,;]{16,})")
 # a setting ABOUT a secret, not the secret: SECRET_NAME, TOKEN_ID, MAX_TOKENS, AUTH_TOKEN_TTL ...
 _NOT_A_SECRET_NAME = re.compile(
     r"(?i)(?:^(?:MAX|MIN|NUM|N|DEFAULT)_|_(?:NAME|NAMES|ID|IDS|PROVIDER|HEADER|HEADERS|REJECTED|TYPE|KIND|PATH|FILE|"
