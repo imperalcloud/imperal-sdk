@@ -2,6 +2,12 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.18.1 - 2026-12-05
+
+### Fixed
+- Secret mask: the any-case assignment rule starts only at the beginning of a name run (or right after `.`, `-`, `_` inside it) instead of at every word boundary. Hostile input such as `a.` repeated 50 000 times is masked in 0.04 s instead of 0.5 s.
+- Secret mask: a long dotted, hyphenated or underscored prefix or suffix no longer hides a secret word in a key name. The exemptions (`_ID`, `MAX_` and the like) read the whole name; `DEFAULT_PASSWORD=x` is masked, and `MAX_PASSWORD_LENGTH=64` keeps its number.
+
 ## 6.18.0 - 2026-12-05
 
 ### Changed
