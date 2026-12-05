@@ -81,3 +81,22 @@ def test_a_text_is_masked_the_same_twice_and_empty_stays_empty():
     secret = "token = 'sk-live-ABCDEFGHIJKLMNOPQRSTUVWX1234567890'"
     assert s(secret) == s(secret) and "ABCDEFGHIJKLMNOPQRSTUVWX" not in s(secret)
     assert s("") == "" and s(None) == ""
+
+
+@pytest.mark.parametrize("text,secret", [
+    ("token={x};password=hunter", "hunter"),
+    ("token=<tpl>&api_key=hunter2", "hunter2"),
+    ("token=%(t)s,secret=plainword", "plainword"),
+    ("token=$TOKEN;password=hunter", "hunter"),
+    ("DB_PASS=db", "db"), ("API_KEY=string", "string"), ("SECRET=files", "files"),
+])
+def test_a_kept_value_never_hides_a_later_pair_and_a_type_word_is_no_shield_for_an_env_key(text, secret):
+    """Security review 2026-12-05: a value judged not secret stops at , ; & so the next pair is read; a type word is
+    kept only after ':' under a non-env key."""
+    out = s(text)
+    assert "<redacted:" in out and not out.endswith(secret) and f"={secret}" not in out, out
+
+
+def test_code_mode_reads_the_pair_after_a_kept_code_value():
+    out = s("token=self.token;api_key='sk1zz'", code=True)
+    assert "sk1zz" not in out and out.startswith("token=self.token;")

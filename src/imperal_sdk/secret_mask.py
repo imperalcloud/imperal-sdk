@@ -107,6 +107,7 @@ _NOT_A_SECRET_NAME = re.compile(
     r"(?i)(?:^(?:MAX|MIN|NUM|N|DEFAULT)_|_(?:NAME|NAMES|ID|IDS|PROVIDER|HEADER|HEADERS|REJECTED|TYPE|KIND|PATH|FILE|"
     r"TTL|EXPIRY|EXPIRES|EXPIRE|COUNT|LIMIT|LEN|LENGTH|MODE|FIELD|PREFIX|ENV|VAR|SCOPE|SCOPES|URL|URI|ENDPOINT|"
     r"ENABLED|REQUIRED|VERSION|ALGORITHM|FORMAT|LABEL|KEY_ID|ROTATION|RE|REGEX|PATTERN)$|^TOKENS$|_TOKENS$)")
+_PAIR_END = re.compile(r"[,;&]")      # where a kept (not secret) value stops, so the next pair is still read
 # an environment reference, not a value (``$DB_PASS``, ``${DB_PASS}``); ``$ecret`` is a value
 _ENV_REF = re.compile(r"\$\{?[A-Z_][A-Z0-9_]*\}?")
 # a service account's key id is the handle of a secret: masked like the key (brother's review 2026-12-05)
@@ -170,7 +171,10 @@ def _keyword_secret(key: str, sep: str, val: str, code: bool) -> bool:
         return True
     if code or _CODE_VALUE.match(val) or _DOTTED.fullmatch(val) or _CONSTANT.fullmatch(val):
         return False
-    if val.lower() in _LITERALS or val.lower() in _TYPE_WORDS or val.lower() == re.split(r"[_.-]", key)[-1].lower():
+    # a type word is kept only where a type stands -- after ``:`` under a non-env key (``password: str``,
+    # ``passwd: files``); under an env-style KEY it is a value (``DB_PASS=db``)
+    type_word = val.lower() in _TYPE_WORDS and not key.isupper() and ":" in sep
+    if val.lower() in _LITERALS or type_word or val.lower() == re.split(r"[_.-]", key)[-1].lower():
         return False
     if _TOKEN_ONLY.search(key) and not _OTHER_SECRET.search(key) and _DECIMAL.match(val):
         return False
@@ -202,12 +206,25 @@ class _Masker:
         self.text = rx.sub(repl, self.text)
 
     def keyword(self, code: bool) -> None:
-        def repl(m):
+        # An unquoted value runs to the next space or quote (``password=a,b;c`` is one value, as the kernel's masker
+        # had it). A value judged NOT secret is kept only up to its first , ; & -- the scan goes on from there, so a
+        # later pair is still checked (security review 2026-12-05: ``token={x};password=hunter`` must lose hunter)
+        t, out, pos = self.text, [], 0
+        while True:
+            m = _KEYWORD.search(t, pos)
+            if not m:
+                break
             key, sep, val = m.group(1), m.group(2), m.group(3)
-            if _SLOT.search(val) or not _keyword_secret(key, sep, val, code):
-                return m.group(0)
-            return key + sep + self.slot("assigned-secret", val)
-        self.text = _KEYWORD.sub(repl, self.text)
+            if not _SLOT.search(val) and _keyword_secret(key, sep, val, code):
+                out.append(t[pos:m.start(3)] + self.slot("assigned-secret", val))
+                pos = m.end(3)
+                continue
+            cut = _PAIR_END.search(val)
+            end = m.start(3) + cut.start() if cut else m.end(3)
+            out.append(t[pos:end])
+            pos = end
+        out.append(t[pos:])
+        self.text = "".join(out)
         self.text = _ASSIGN_ANY.sub(lambda m: m.group(1) + m.group(2) + self.slot("assigned-secret", m.group(3))
                                     if strong(m.group(3)) else m.group(0), self.text)
 
