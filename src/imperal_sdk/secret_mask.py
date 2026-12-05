@@ -102,12 +102,16 @@ _SECRET_NAME = (r"(?:api[_-]?key|private[_-]?key|access[_-]?key|client[_-]?secre
 # kept values: 22 s on 260 KB unbounded, measured 2026-12-05); a secret that reaches it is masked to the run's end
 VALUE_SCAN_CHARS = 512
 _VALUE_RUN = re.compile(r"[^\s\"'`]*")
-_KEYWORD = re.compile(r"""(?i)(?<![A-Za-z0-9_.-])([A-Za-z0-9_.-]{0,48}?""" + _SECRET_NAME + r"""[A-Za-z0-9_.-]{0,48})"""
+# where a secret-named key may start: at the start of a run of name characters, or right after a "." or "-" inside it --
+# the prefix before the secret word is one segment (no "." or "-"), so a long dotted or hyphenated path never hides it
+# (a.b.c...db.password: security review 2026-12-05) and each start stays short (linear on "a." * 50000)
+_KEY_START = r"(?:(?<![A-Za-z0-9_.-])|(?<=[.-]))[A-Za-z0-9_]{0,48}?"
+_KEYWORD = re.compile(r"""(?i)(""" + _KEY_START + _SECRET_NAME + r"""[A-Za-z0-9_.-]{0,48})"""
                       r"""(["']?[ \t]*[:=][ \t]*["']?)([^\s"'`]{1,%d})""" % VALUE_SCAN_CHARS)
 # a secret-named key in any case with an unquoted random-looking value (yaml, logs: ``password: Kq7L9x...``)
 # anchored at the START of a name run, like _KEYWORD: with ``\b`` every "." restarted a greedy 48-char prefix against
 # each secret name -- "a." * 50000 took 0.52 s here and > 1 s on CI runners (2026-12-05)
-_ASSIGN_ANY = re.compile(r"(?i)(?<![a-z0-9_.-])([a-z0-9_.-]{0,48}?" + _SECRET_NAME
+_ASSIGN_ANY = re.compile(r"(?i)(" + _KEY_START + _SECRET_NAME
                          + r"[a-z0-9_.-]{0,48})(\s*[=:]\s*)([^\s'\"`,;]{16,})")
 # a setting ABOUT a secret, not the secret: SECRET_NAME, TOKEN_ID, MAX_TOKENS, AUTH_TOKEN_TTL ...
 _NOT_A_SECRET_NAME = re.compile(

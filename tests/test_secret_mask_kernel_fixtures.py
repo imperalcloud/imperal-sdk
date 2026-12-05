@@ -125,3 +125,23 @@ def test_runs_of_kept_values_stay_linear():
         t = time.monotonic()
         s(hostile)
         assert time.monotonic() - t < 1.0, hostile[:14]
+
+
+@pytest.mark.parametrize("text,secret", [
+    ("a.very.long.config.path.with.many.segments.here.and.more.db.password: Kq7L9xZ2mN8pQ4rT5vW", "Kq7L9xZ2mN8pQ4rT5vW"),
+    ("x-" * 30 + "password=Kq7L9xZ2mN8pQ4rT5vW", "Kq7L9xZ2mN8pQ4rT5vW"),
+    ("a.very.long.config.path.with.many.segments.here.and.more.db.password=hunter", "hunter"),
+    ("SPRING.DATASOURCE.VERY.LONG.PREFIX.FOR.THE.TEST.ONLY.HERE.API_KEY = sk1zz", "sk1zz"),
+])
+def test_a_secret_name_after_a_long_dotted_or_hyphenated_prefix_is_still_read(text, secret):
+    """Security review 2026-12-05: anchoring a key at the start of a name run must not let a prefix of more than 48
+    characters hide the secret word."""
+    out = s(text)
+    assert secret not in out and "<redacted:" in out, out
+
+
+def test_dots_and_hyphens_stay_linear():
+    for hostile in ["a." * 50000 + "x", "a-" * 50000 + "x", "a.b-" * 25000 + "password=x" * 3]:
+        t = time.monotonic()
+        s(hostile)
+        assert time.monotonic() - t < 1.0, hostile[:12]
