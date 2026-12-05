@@ -100,3 +100,28 @@ def test_a_kept_value_never_hides_a_later_pair_and_a_type_word_is_no_shield_for_
 def test_code_mode_reads_the_pair_after_a_kept_code_value():
     out = s("token=self.token;api_key='sk1zz'", code=True)
     assert "sk1zz" not in out and out.startswith("token=self.token;")
+
+
+@pytest.mark.parametrize("text", [
+    "SECRET_NAME={x}|password=hunter", "token={x}+secret=hunter", "token={x}/api_key=hunter",
+    "token=<t>:secret=hunter", "token={x})password=hunter", "token={x}secret=hunter", "MAX_TOKENS=<t>|token=hunter",
+])
+def test_a_pair_inside_a_kept_value_is_read_after_any_separator(text):
+    """Security review of 6.18.0: a kept value (template, a setting about a secret) is read on from its next character,
+    so a pair after | / + : ) or none is still masked."""
+    out = s(text)
+    assert "hunter" not in out and "<redacted:" in out, out
+
+
+def test_a_secret_longer_than_the_scan_window_is_masked_to_its_end():
+    from imperal_sdk.secret_mask import VALUE_SCAN_CHARS
+    long = "A1b2" * (VALUE_SCAN_CHARS // 2)
+    out = s(f"password={long} tail")
+    assert long[-24:] not in out and long[:24] not in out and out.endswith(" tail")
+
+
+def test_runs_of_kept_values_stay_linear():
+    for hostile in ["SECRET_NAME={" * 20000, "token={x}" * 20000, "token=<" * 20000, "MAX_TOKENS=" * 20000]:
+        t = time.monotonic()
+        s(hostile)
+        assert time.monotonic() - t < 1.0, hostile[:14]

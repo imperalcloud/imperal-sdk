@@ -98,8 +98,12 @@ _IPSEC_KEY_PASS = re.compile(r"""(?im)^([^\n#]*?:[ \t]*(?:RSA|ECDSA|BLISS|P12|PK
 _SECRET_NAME = (r"(?:api[_-]?key|private[_-]?key|access[_-]?key|client[_-]?secret|secret|token(?![a-z])|"
                 r"passw(?:or)?d|passphrase|authorization|bearer|credentials?|dsn|hmac|salt|pre[_ -]?shared[_ -]?key|(?<![a-z])psk(?![a-z])|"
                 r"(?<![a-z])pass(?![a-z])|(?<![a-z])pwd(?![a-z]))")
+# a value is read at most this far per match, so re-reading a kept value from its next character stays linear (a run of
+# kept values: 22 s on 260 KB unbounded, measured 2026-12-05); a secret that reaches it is masked to the run's end
+VALUE_SCAN_CHARS = 512
+_VALUE_RUN = re.compile(r"[^\s\"'`]*")
 _KEYWORD = re.compile(r"""(?i)(?<![A-Za-z0-9_.-])([A-Za-z0-9_.-]{0,48}?""" + _SECRET_NAME + r"""[A-Za-z0-9_.-]{0,48})"""
-                      r"""(["']?[ \t]*[:=][ \t]*["']?)([^\s"'`]+)""")
+                      r"""(["']?[ \t]*[:=][ \t]*["']?)([^\s"'`]{1,%d})""" % VALUE_SCAN_CHARS)
 # a secret-named key in any case with an unquoted random-looking value (yaml, logs: ``password: Kq7L9x...``)
 _ASSIGN_ANY = re.compile(r"(?i)\b([a-z0-9_.-]{0,48}" + _SECRET_NAME + r"[a-z0-9_.-]{0,48})(\s*[=:]\s*)([^\s'\"`,;]{16,})")
 # a setting ABOUT a secret, not the secret: SECRET_NAME, TOKEN_ID, MAX_TOKENS, AUTH_TOKEN_TTL ...
@@ -107,7 +111,6 @@ _NOT_A_SECRET_NAME = re.compile(
     r"(?i)(?:^(?:MAX|MIN|NUM|N|DEFAULT)_|_(?:NAME|NAMES|ID|IDS|PROVIDER|HEADER|HEADERS|REJECTED|TYPE|KIND|PATH|FILE|"
     r"TTL|EXPIRY|EXPIRES|EXPIRE|COUNT|LIMIT|LEN|LENGTH|MODE|FIELD|PREFIX|ENV|VAR|SCOPE|SCOPES|URL|URI|ENDPOINT|"
     r"ENABLED|REQUIRED|VERSION|ALGORITHM|FORMAT|LABEL|KEY_ID|ROTATION|RE|REGEX|PATTERN)$|^TOKENS$|_TOKENS$)")
-_PAIR_END = re.compile(r"[,;&]")      # where a kept (not secret) value stops, so the next pair is still read
 # an environment reference, not a value (``$DB_PASS``, ``${DB_PASS}``); ``$ecret`` is a value
 _ENV_REF = re.compile(r"\$\{?[A-Z_][A-Z0-9_]*\}?")
 # a service account's key id is the handle of a secret: masked like the key (brother's review 2026-12-05)
@@ -207,8 +210,8 @@ class _Masker:
 
     def keyword(self, code: bool) -> None:
         # An unquoted value runs to the next space or quote (``password=a,b;c`` is one value, as the kernel's masker
-        # had it). A value judged NOT secret is kept only up to its first , ; & -- the scan goes on from there, so a
-        # later pair is still checked (security review 2026-12-05: ``token={x};password=hunter`` must lose hunter)
+        # had it). A value judged NOT secret is kept and the scan goes on from its first character, so any pair inside
+        # it is still checked (security reviews 2026-12-05: ``token={x};password=hunter``, ``token={x}+secret=hunter``)
         t, out, pos = self.text, [], 0
         while True:
             m = _KEYWORD.search(t, pos)
@@ -216,11 +219,15 @@ class _Masker:
                 break
             key, sep, val = m.group(1), m.group(2), m.group(3)
             if not _SLOT.search(val) and _keyword_secret(key, sep, val, code):
-                out.append(t[pos:m.start(3)] + self.slot("assigned-secret", val))
-                pos = m.end(3)
+                stop = m.end(3)
+                if len(val) == VALUE_SCAN_CHARS:      # a longer secret is masked to its end, never cut in two
+                    stop = _VALUE_RUN.match(t, stop).end()
+                out.append(t[pos:m.start(3)] + self.slot("assigned-secret", t[m.start(3):stop]))
+                pos = stop
                 continue
-            cut = _PAIR_END.search(val)
-            end = m.start(3) + cut.start() if cut else m.end(3)
+            # a kept value is read on from its first character: a pair inside it after ANY separator (| / + : ) and
+            # none) is still checked -- security review of 6.18.0: ``token={x}+secret=hunter`` left hunter
+            end = m.start(3) + 1
             out.append(t[pos:end])
             pos = end
         out.append(t[pos:])
