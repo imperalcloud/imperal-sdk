@@ -235,3 +235,19 @@ def test_a_psk_named_setting_loses_its_value_like_pass_and_token_do():
     # a setting ABOUT the key (..._MODE, ..._TYPE, ...) keeps its value by the existing rule, as password_mode does
     assert scrub_secrets("psk_mode = aes256") == "psk_mode = aes256"
     assert scrub_secrets("password_mode = aes256") == "password_mode = aes256"
+
+
+def test_ipsec_secrets_with_a_trailing_comment_or_an_unquoted_passphrase():
+    """Security review 2026-12-05: a trailing `# comment` or an unquoted / encoded passphrase must not let a secret by."""
+    from imperal_sdk.secret_mask import scrub_secrets
+    for line, secret in (('%any : PSK "Zx9kQ2mV7pL4" # office tunnel', "Zx9kQ2mV7pL4"),
+                         ("%any : PSK 0sWq3kP9vL2mN8xR4tY7   # rotated 12/04", "0sWq3kP9vL2mN8xR4tY7"),
+                         (": XAUTH bob hunter2x #vpn", "hunter2x"),
+                         (": RSA moon.pem hunter2pass", "hunter2pass"),
+                         (": RSA moon.pem 0x6b65797061737321 # hex", "0x6b65797061737321"),
+                         (': ECDSA sun.key "pass phrase" # laptop', "pass phrase")):
+        out = scrub_secrets(line)
+        assert secret not in out and "ipsec-secret" in out, line
+    assert "# office tunnel" in scrub_secrets('%any : PSK "Zx9kQ2mV7pL4" # office tunnel')
+    for kept in (": RSA moon.pem %prompt", ": RSA moon.pem", ": RSA moon.pem # no passphrase"):
+        assert scrub_secrets(kept) == kept, kept

@@ -90,9 +90,9 @@ _AUTH_HEADER = re.compile(r"(?i)\b((?:proxy-)?authorization[\"']?\s*[:=]\s*[\"']
 # an IPsec secrets line (strongSwan / Libreswan ipsec.secrets): ``%any %any : PSK "x"``, ``: XAUTH user "x"``,
 # ``: RSA key.pem "passphrase"`` -- the selectors and the key file stay, the secret goes
 _IPSEC_SECRET = re.compile(r"""(?im)^([^\n#]*?:[ \t]*(?:PSK|EAP|XAUTH|NTLM|PIN)[ \t]+(?:[^\s"'#]+[ \t]+)??)"""
-                           r"""("[^"\n]*"|'[^'\n]*'|0[xs][^\s#]+|(?!%prompt)[^\s#"']+)[ \t]*$""")
+                           r"""("[^"\n]*"|'[^'\n]*'|0[xs][^\s#]+|(?!%prompt)[^\s#"']+)(?=[ \t]*(?:#|$))""")
 _IPSEC_KEY_PASS = re.compile(r"""(?im)^([^\n#]*?:[ \t]*(?:RSA|ECDSA|BLISS|P12|PKCS12)[ \t]+[^\s#]+[ \t]+)"""
-                             r"""("[^"\n]*"|'[^'\n]*')""")
+                             r"""("[^"\n]*"|'[^'\n]*'|0[xs][^\s#]+|(?!%prompt)[^\s#"']+)(?=[ \t]*(?:#|$))""")
 # a key NAMED like a secret keeps its name and loses its value; ``pass``/``pwd`` only as a whole part of the name
 # a pre-shared key by any of its names (PSK=, WG_PSK, PresharedKey = ...: live 2026-12-04, a grep printed a tunnel PSK)
 _SECRET_NAME = (r"(?:api[_-]?key|private[_-]?key|access[_-]?key|client[_-]?secret|secret|token(?![a-z])|"
