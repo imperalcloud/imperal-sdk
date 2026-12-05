@@ -251,3 +251,17 @@ def test_ipsec_secrets_with_a_trailing_comment_or_an_unquoted_passphrase():
     assert "# office tunnel" in scrub_secrets('%any : PSK "Zx9kQ2mV7pL4" # office tunnel')
     for kept in (": RSA moon.pem %prompt", ": RSA moon.pem", ": RSA moon.pem # no passphrase"):
         assert scrub_secrets(kept) == kept, kept
+
+
+def test_ipsec_secrets_in_a_crlf_file_and_a_quoted_value_with_text_after_it():
+    """Security review 2026-12-05: a CRLF line or text after a quoted value must not let a secret by."""
+    from imperal_sdk.secret_mask import scrub_secrets
+    for line, secret in (('%any : PSK "Zx9kQ2mV7pL4"\r\n', "Zx9kQ2mV7pL4"),
+                         ("%any : PSK 0sWq3kP9vL2mN8xR4tY7\r\n", "0sWq3kP9vL2mN8xR4tY7"),
+                         (": XAUTH bob hunter2x\r\n", "hunter2x"),
+                         (': RSA moon.pem "pass phrase"\r\n', "pass phrase"),
+                         (": RSA moon.pem hunter2pass\r\n", "hunter2pass"),
+                         (': RSA moon.pem "pass phrase" trailing words', "pass phrase")):
+        out = scrub_secrets(line)
+        assert secret not in out and "ipsec-secret" in out, repr(line)
+    assert scrub_secrets(": RSA moon.pem %prompt\r\n") == ": RSA moon.pem %prompt\r\n"
