@@ -2,6 +2,19 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.18.0 - 2026-12-05
+
+### Changed
+- Tool contract: the descriptions of every tool exposed to MCP shells are rewritten to one pattern - when to call it, what it replaces, what it returns and its bounds, what it costs - so models pick the right tool on their own. Webbee reads the same texts.
+
+### Security
+- Secret mask (`imperal_sdk.secret_mask`): one masker for every Imperal component.
+  - Pre-shared keys are masked: `PSK=`, `PresharedKey =`, `pre shared key`, and the `ipsec.secrets` lines (`: PSK|EAP|XAUTH|NTLM|PIN "..."`, `: RSA|ECDSA <file> "passphrase"`), with trailing comments and CRLF lines.
+  - Passwords under a secret name are masked in forms the mask used to leave: a value with `,` or `;`, a single plain word, a value starting with `$` that is not an environment reference, a short placeholder-like value.
+  - A value kept as not secret no longer hides a later pair on the same line.
+  - `private_key_id` is masked.
+  - Masked values read `<redacted:kind>`; a PEM block keeps its line breaks so line numbers do not move.
+
 ## 6.17.1 - 2026-12-02
 
 ### Fixed

@@ -28,7 +28,7 @@ GONE = [
     ("password: hunter", "hunter"), ("secret: plainword", "plainword"), ("DB_PASS=hunter2", "hunter2"),
 ]
 KEEP = ["just a normal note", "pw=a,b;c", "token = get_token()", 'password = os.environ["X"]', "self.token = token",
-        "repo_key: 55d6d1e4dd1f", "input_tokens: 5000", "bypass: true", "HEAD=cc6b3d405646a591", "10.88.0.1:6379",
+        "repo_key: 0a1b2c3d4e5f", "input_tokens: 5000", "bypass: true", "HEAD=0123456789abcdef", "10.0.0.1:6379",
         "DB_PASS=$DB_PASS", "password=${DB_PASSWORD}"]
 CODE_KEEP = ["def login(password: str, token: str):", "  password: string;", '"password": password_hash,',
              "auth_token=self.token"]
