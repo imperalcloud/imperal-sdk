@@ -191,3 +191,16 @@ def test_a_text_holding_nul_bytes_is_masked_and_kept_whole():
     from imperal_sdk.secret_mask import mask_values, secret_file_view
     assert secret_file_view("A=1\x002\n", ".env")[0] == "A=<redacted:secret-file-value>\n"
     assert mask_values("v\x00al ok", ["v\x00al"])[0] == "<redacted:secret-file-value> ok"
+
+
+def test_a_pre_shared_key_is_masked_by_any_of_its_names():
+    """Live 2026-12-04: a grep printed a tunnel's pre-shared key into a transcript; no rule knew the name."""
+    from imperal_sdk.secret_mask import mask, scrub_secrets
+    value = "Zx9kQ2mV7pL4tR8wN3bY6cF1hJ5sD0aG"
+    wg = "Wq3kP9vL2mN8xR4tY7bC1dF6hJ0sA5gE+uI2oK8lM3n="
+    for text in (f"PSK={value}", f"export WG_PSK={value}", f"psk: {value}", f"PresharedKey = {wg}",
+                 f"pre_shared_key = \"{value}\"", f"preshared-key: {value}", f"PrivateKey = {wg}"):
+        masked, found = mask(text)
+        assert found and value not in masked and wg not in masked, text
+    # words that merely contain the letters stay
+    assert scrub_secrets("upsk illustrates pskeleton") == "upsk illustrates pskeleton"

@@ -63,7 +63,7 @@
     "effect": "run"
   },
   "check_syntax": {
-    "description": "Parse a file after you edit it and list its syntax errors with lines (local and instant).",
+    "description": "Parse a file you just edited and list its syntax errors with lines: local, instant. Call it after every source edit, before tests.",
     "params": {
       "path": {
         "type": "string"
@@ -82,7 +82,7 @@
     "effect": "read"
   },
   "checkpoint": {
-    "description": "Snapshot the workspace into the local reversibility history (a shadow git -- the user's own VCS is never touched). Write tools auto-checkpoint before every change; call this manually before a risky multi-step operation. Returns the checkpoint id. root: snapshot only that repository or folder (default: the workspace).",
+    "description": "Snapshot the workspace into the local undo history (a shadow git; the user's git is never touched). Write tools snapshot by themselves; call it before a risky multi-file change, with a label. Returns the id for checkpoint_diff / checkpoint_rollback. root: one repository or folder.",
     "params": {
       "label": {
         "type": "string",
@@ -101,7 +101,7 @@
     "effect": "snapshot"
   },
   "checkpoint_diff": {
-    "description": "Show workspace changes since a checkpoint (default: the latest). target accepts a checkpoint id, cp-N or N; an unknown one is an error that lists the checkpoints that exist -- never a diff of another one. paths narrows it; root names the repository or folder. Use it to review your own work before finishing or rolling back.",
+    "description": "What changed since a checkpoint (default: the latest); review your work before finishing or rolling back. target: id, cp-N or N; an unknown one is an error that lists the checkpoints that exist. paths narrows it.",
     "params": {
       "target": {
         "anyOf": [
@@ -134,7 +134,7 @@
     "effect": "read"
   },
   "checkpoint_rollback": {
-    "description": "Restore the workspace to an earlier checkpoint (target: id, cp-N or N). The current state is checkpointed first, so a rollback is itself undoable; fix a wrong step by rolling back, not by guessing forward. Files you did not write in this session, or inside a nested repository, are refused with their list: pass paths to restore only those, or allow_nested=true.",
+    "description": "Restore the workspace to a checkpoint (target: id, cp-N or N): fix a wrong step by rolling back, not by guessing forward. The current state is snapshotted first, so it is undoable. Files you did not write this session, or in a nested repository, are refused with their list: pass paths, or allow_nested=true.",
     "params": {
       "target": {
         "anyOf": [
@@ -154,7 +154,8 @@
         "description": "restore only these files"
       },
       "allow_nested": {
-        "type": "boolean"
+        "type": "boolean",
+        "description": "true: also restore files inside a nested repository."
       },
       "root": {
         "type": "string"
@@ -171,7 +172,7 @@
     "effect": "write"
   },
   "coding_context": {
-    "description": "The workspace's file tree (respecting .gitignore, without dependency and build folders) and its git status.",
+    "description": "The workspace's file tree (.gitignore respected, no dependency or build folders) and its git status: what is here and what is uncommitted.",
     "params": {
       "root": {
         "type": "string"
@@ -185,7 +186,7 @@
     "effect": "read"
   },
   "contract_slice": {
-    "description": "The API endpoints a change reaches: give the symbols you plan to change; returns each endpoint whose handler is one of them or calls one through its callers (with the call chain), plus endpoints whose route or handler names `query`, and the symbols' definitions with their callers.",
+    "description": "Before changing an API either side depends on: the endpoints your symbols reach (with call chains), endpoints whose route or handler matches query, and the symbols' callers, across the user's repositories.",
     "params": {
       "symbols": {
         "type": "array",
@@ -195,7 +196,8 @@
         "description": "name, Class.method or path::name each."
       },
       "query": {
-        "type": "string"
+        "type": "string",
+        "description": "Words a route or handler name holds, e.g. \"invoice\"."
       },
       "k": {
         "type": "integer"
@@ -252,7 +254,7 @@
     "effect": "write"
   },
   "deploy_ir": {
-    "description": "Deploy an app.ir.json to the user's Imperal account; a new app id creates the app.",
+    "description": "Deploy an app.ir.json to the user's Imperal account (a new app_id creates the app); changes the live account, so validate_ir and smoke_ir first.",
     "params": {
       "app_ir": {
         "additionalProperties": true,
@@ -300,7 +302,7 @@
     "effect": "write"
   },
   "frame": {
-    "description": "Your step frame from the Imperal kernel: the task and plan with what is proven and what is only claimed, the code around your focus, what a change reaches, the machines and repos, your path so far. Call it at the start and after each change. Costs credits; needs login.",
+    "description": "Your step frame from the Imperal kernel: task and plan with what is proven and what is only claimed, replies you owe, the code around your focus, machines and repos, your path. If a hook already put this turn's frame in your context, act on it; call frame again only after you changed something. Costs credits; needs login.",
     "params": {
       "root": {
         "type": "string"
@@ -317,7 +319,7 @@
     "effect": "read"
   },
   "get_app": {
-    "description": "One app and its callable tools (name, action type, what it does): the names run_read_tool and run_write_tool take. full=true gives the raw record with the whole manifest.",
+    "description": "One app and its callable tools (name, action type, what it does): the exact names run_read_tool and run_write_tool take. full=true: the raw record with the manifest.",
     "params": {
       "app_id": {
         "type": "string"
@@ -353,7 +355,7 @@
     "effect": "read"
   },
   "graph_slice": {
-    "description": "For each given symbol name, return its definition location, signature, direct callers and callees from the code graph. Batch-first: pass ALL symbols you care about at once.",
+    "description": "Who calls a symbol and what it calls: definition, signature, direct callers and callees (depth = hops). Trace a flow with it instead of grepping call sites; pass every symbol at once, e.g. symbols=[\"Session.run\", \"steer.py::poll\"].",
     "params": {
       "symbols": {
         "type": "array",
@@ -386,7 +388,7 @@
     "effect": "read"
   },
   "grep_code": {
-    "description": "Exact text or a regex in the repository's text files (code, configs, docs): a string inside a function body or a setting the symbol search does not index. Secret files are never searched.",
+    "description": "Exact text or a regex in the repository's text files (code, configs, docs): a string inside a function body, a setting, an error message. Use it instead of shell grep -rn; path_glob narrows it (\"src/**/*.py\"). Returns {path, line, text} matches and says when cut. Secret files are never searched.",
     "params": {
       "pattern": {
         "type": "string",
@@ -410,7 +412,8 @@
       },
       "regex": {
         "default": false,
-        "type": "boolean"
+        "type": "boolean",
+        "description": "true: pattern is a regular expression."
       }
     },
     "required": [
@@ -424,7 +427,7 @@
     "effect": "read"
   },
   "impact_of_change": {
-    "description": "Given symbols you plan to change, return the files/symbols that depend on them (who breaks). Use before editing shared code.",
+    "description": "Before you edit code others use: every file and call site that depends on these symbols (who breaks), code first, tests after. Pass all symbols you plan to change. Bounded with totals unless full=true.",
     "params": {
       "symbols": {
         "type": "array",
@@ -538,7 +541,7 @@
     "effect": "read"
   },
   "list_apps": {
-    "description": "The user's own Imperal apps (personal data masked).",
+    "description": "The user's own Imperal apps (personal data masked); start here before get_app.",
     "params": {},
     "required": [],
     "executed_by": "client",
@@ -567,7 +570,7 @@
     "effect": "read"
   },
   "live_sessions": {
-    "description": "User's recently active sessions across surfaces (terminal, imperal-mcp, panel, Telegram): conversation id, surface, last activity, request, answer, steps; recall(ref, conversation=...) opens a message whole. Read-only.",
+    "description": "Who else works for this user now: sessions active in the last N minutes on any surface (Webbee, other shells, panel, Telegram) with conversation id, last request and answer, shortened (full=true: whole). Call it before messaging a session. Read-only; open one with recall or state_lens.",
     "params": {
       "minutes": {
         "type": "integer",
@@ -591,7 +594,7 @@
     "effect": "read"
   },
   "login": {
-    "description": "Sign in to Imperal for memory and frame; the code tools need no account. Returns a link and a short code: show both to the user, who approves in any browser, then call login again to see that it is done. again=true replaces an expired session.",
+    "description": "Sign in to Imperal (memory, frame, task, messages; the local code tools work without it). Returns a link and a short code: show BOTH to the person, who approves in a browser; then call login again to confirm. again=true replaces an expired session.",
     "params": {
       "again": {
         "default": false,
@@ -607,7 +610,7 @@
     "effect": "read"
   },
   "message_session": {
-    "description": "Write to another live session of this user (from live_sessions): a finding, a question, or what you are doing. Read as an AGENT, never the user -- approves nothing and changes no task. Keep it short; visible in both conversations.",
+    "description": "Write to another live session of this user (id from live_sessions): a finding to check, a question, a review, what you are doing. It arrives as an AGENT's words: it approves nothing and changes no task. Thread it with reply_to, about and expects. The reply comes through your watch or your next frame. Max 4000 characters; never secrets.",
     "params": {
       "conversation": {
         "type": "string",
@@ -680,10 +683,11 @@
     "effect": "write"
   },
   "orient": {
-    "description": "One-call orientation for a task: repo profile + the most relevant symbols/snippets for your query. Call this FIRST on a new task instead of reading files blind.",
+    "description": "First call on a code question or task: the repo's profile plus the symbols and snippets that best match your words, ranked from the code graph. Replaces a blind ls/find/grep tour. Example: orient(query=\"where is the login rate limit enforced\"); then outline or read_symbol what it points at.",
     "params": {
       "query": {
-        "type": "string"
+        "type": "string",
+        "description": "What you are looking for, in words (a question, a feature, an error)."
       },
       "target": {
         "type": "string",
@@ -709,7 +713,7 @@
     "effect": "read"
   },
   "outline": {
-    "description": "The map of a code file (Python, TS/TSX, JS/JSX): every definition AND the big parts inside them (a large assignment, UI tree, returned element, comment header) with their line ranges. Call it before reading a big file; then read the part you need with read_symbol. connection_id: a remote server's file (SSH connection).",
+    "description": "The map of a code file (Python, TS/TSX, JS/JSX): every definition and the big parts inside them with their line ranges. Call it before reading a long file instead of reading it whole, then read_symbol the part you need. connection_id: a file on a server connection.",
     "params": {
       "path": {
         "type": "string"
@@ -765,7 +769,7 @@
     "effect": "read"
   },
   "read_symbol": {
-    "description": "Read ONE part of a code file whole: a function, class, method or a part the outline names (e.g. 'security_content', 'Screen.render') or a line range 'L120-180'. Returns exactly that part with its line numbers. connection_id: a remote server's file (SSH connection).",
+    "description": "Read ONE part of a file whole, with line numbers: a function, class, Class.method, a part the outline names, or a line range 'L120-180' (any text file, docs too). Use it instead of sed -n or a whole-file read. connection_id: a file on a server connection.",
     "params": {
       "path": {
         "type": "string"
@@ -815,7 +819,7 @@
     "effect": "read"
   },
   "recall": {
-    "description": "Your session's exact words back from the journal: ref 'A<seq>' (one of your answers), 'U<seq>' (a user's message), 'last_answers' with n (your newest). conversation: another conversation of this user (an id search_history names); ref 'all' reads it whole. A long text comes in pages: pass the next_offset the page names. Offloaded tool output: vault_log_read.",
+    "description": "Exact words back, whole: ref 'A<seq>' (your answer), 'U<seq>' (a user's message), 'last_answers' with n, or 'all' (a whole conversation). Use it before you quote or rely on something said earlier. conversation: another conversation (an id search_history or live_sessions names). Long text comes in pages: pass the next_offset given.",
     "params": {
       "ref": {
         "type": "string",
@@ -845,7 +849,7 @@
     "effect": "read"
   },
   "recall_context": {
-    "description": "The user's standing rules, preferences and repository notes that match a query, from Imperal memory shared with Webbee, Telegram and the panel.",
+    "description": "The user's standing rules, preferences and repository notes matching a query, shared with Webbee, Telegram and the panel. Call it when you start work in a repo and before a decision the person may have ruled on, e.g. recall_context(query=\"release rules\").",
     "params": {
       "query": {
         "type": "string"
@@ -878,7 +882,7 @@
     "effect": "read"
   },
   "remember_fact": {
-    "description": "Keep a lasting fact, decision or rule about the user in Imperal memory, for every future session and surface.",
+    "description": "Keep a lasting fact, decision or rule about the user for every future session and surface, when the person states one that should outlive this conversation. Not for what the repo records; never secrets.",
     "params": {
       "fact": {
         "type": "string"
@@ -909,7 +913,7 @@
     "effect": "write"
   },
   "repo_profile": {
-    "description": "Get a structured profile of the current repo (languages, size, key symbols, test-command hints) from the live code index. Call this to orient before reading files.",
+    "description": "The repository at a glance: languages, size, most-used definitions, test-command hints. For the shape of a repo; for a question about code use orient.",
     "params": {
       "target": {
         "type": "string",
@@ -929,7 +933,7 @@
     "effect": "read"
   },
   "run_read_tool": {
-    "description": "Call a read-only tool of a deployed app by the name get_app lists; write and destructive tools are refused here.",
+    "description": "Call a read-only tool of a deployed app by the name get_app lists, with its args. Write and destructive tools are refused here: use run_write_tool.",
     "params": {
       "app_id": {
         "type": "string"
@@ -959,7 +963,7 @@
     "effect": "read"
   },
   "run_write_tool": {
-    "description": "Call a write or destructive tool of a deployed app by the name get_app lists. Destructive needs the user's consent; money tools need approval in the Imperal panel, then call again.",
+    "description": "Call a write or destructive tool of a deployed app by the name get_app lists. Destructive asks the person's consent; money tools need approval in the Imperal panel, then call again. Say what it will change first.",
     "params": {
       "app_id": {
         "type": "string"
@@ -989,7 +993,7 @@
     "effect": "write"
   },
   "save_repo_note": {
-    "description": "Keep a lasting note about a repository (a convention, an architecture decision), with citations if you have them.",
+    "description": "Keep a lasting note about a repository (a convention, a decision, a trap) with citations; the next session there gets it via recall_context.",
     "params": {
       "note": {
         "type": "string"
@@ -1019,10 +1023,11 @@
     "effect": "write"
   },
   "search_code": {
-    "description": "Find code by name/keyword across the indexed repo (symbols, files); returns ranked matches with locations. Prefer this over blind file reads.",
+    "description": "Where a symbol or file is defined, by exact name, words or meaning; ranked hits with path, lines and how sure each is. Use it instead of grep/find for a definition, e.g. search_code(query=\"refresh_token\", kind=\"function\"). Text inside bodies, configs or docs: grep_code.",
     "params": {
       "query": {
-        "type": "string"
+        "type": "string",
+        "description": "A symbol name, file name or words."
       },
       "k": {
         "type": "integer"
@@ -1072,7 +1077,7 @@
     "effect": "read"
   },
   "search_history": {
-    "description": "Your past conversations with this user that hold the words -- any surface (an earlier terminal session, the panel, Telegram, an external agent): each hit names its conversation and message; recall(ref, conversation=...) opens one whole. Nothing of another conversation reaches you otherwise.",
+    "description": "The user's past conversations on any surface (terminal, panel, Telegram, other agents) that hold some words: use it when the person refers to earlier work. Each hit names its conversation and message; open it with recall(ref, conversation=...).",
     "params": {
       "query": {
         "type": "string",
@@ -1094,7 +1099,7 @@
     "effect": "read"
   },
   "smoke_ir": {
-    "description": "Run one function of an app.ir.json in an isolated store; returns {ok, result, trace}.",
+    "description": "Run one function of an app.ir.json in an isolated store before deploying; returns {ok, result, trace}.",
     "params": {
       "app_ir": {
         "additionalProperties": true,
@@ -1120,7 +1125,7 @@
     "effect": "read"
   },
   "state_lens": {
-    "description": "Session state matrix ordered by current intent: law (rules, precedents), plan (proven/open), reality (facts, TABOO), memory (seen/changed), conversation (A<seq>/U<seq>; recall reads whole), path (actions, files). section='all': summary; a section: paged rows; focus: only the rows holding that word.",
+    "description": "Open one section of what the kernel holds for this session: law (rules, precedents), plan (proven/open), reality (facts, TABOO), memory (seen/changed), conversation (A<seq>/U<seq>), path (actions, files). section='all': a summary; a section: paged rows; focus: only the rows holding that word. conversation=<id>: another live session.",
     "params": {
       "section": {
         "type": "string",
@@ -1157,7 +1162,7 @@
     "effect": "read"
   },
   "task": {
-    "description": "Declare what you were asked and your plan as items {content, status: pending|in_progress|completed}. The kernel marks an item proven only by what it measured (a diff, a check that exits 0, a sourced finding). Needs login.",
+    "description": "Declare the request and your plan: goal + items [{content, status: pending|in_progress|completed}]; update it as items change. An item is proven only by what the kernel measured (a diff, a check that exits 0, a sourced finding), never by saying so. Blocked: status blocked, blocked_on = what for. Needs login.",
     "params": {
       "goal": {
         "type": "string"
@@ -1184,7 +1189,7 @@
     "effect": "write"
   },
   "token_savings": {
-    "description": "What the code tools saved this session, measured on the real files: every distinct file the answers pointed to, read whole once, against what the tools returned; tokens estimated at 4 characters each. Answers with no local file behind them are counted apart, never as a saving.",
+    "description": "What the code tools saved this session, measured on the real files (each file read whole once vs what the tools returned, 4 characters per token); answers with no local file behind them are counted apart.",
     "params": {},
     "required": [],
     "executed_by": "client",
@@ -1194,7 +1199,7 @@
     "effect": "read"
   },
   "upload_file": {
-    "description": "Send a file from this machine to Imperal by its path (never paste its bytes) and get {file_id, document_id, filename, size_bytes, status}. To attach it to anything, pass {\"document_id\": <id>} as that tool's file argument in run_write_tool.",
+    "description": "Send a file from this machine to Imperal by its path (never paste its bytes); get {file_id, document_id, filename, size_bytes, status}. To attach it, pass {\"document_id\": <id>} as that tool's file argument in run_write_tool.",
     "params": {
       "path": {
         "type": "string",
@@ -1215,7 +1220,7 @@
     "effect": "write"
   },
   "validate_ir": {
-    "description": "Check an Imperal app definition (app.ir.json) locally: its envelope and every declarative step.",
+    "description": "Check an app definition (app.ir.json) locally, its envelope and every step, before smoke_ir and deploy_ir.",
     "params": {
       "app_ir": {
         "additionalProperties": true,
@@ -1232,7 +1237,7 @@
     "effect": "read"
   },
   "vault_log_read": {
-    "description": "Read a long output the kernel stored (ref = vault://logs/...), by pages or with grep; offset and limit count characters, not lines.",
+    "description": "Read a long output the kernel stored (ref = vault://logs/...), by pages or with grep, instead of running the command again. offset and limit count characters.",
     "params": {
       "ref": {
         "type": "string",
