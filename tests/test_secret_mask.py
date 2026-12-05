@@ -96,9 +96,11 @@ def test_settings_about_secrets_stay():
 
 def test_code_and_config_stay():
     for text in ("API_KEY = settings.api_key", "SECRET_KEY=None", "https://example.com/docs/path?page=2",
-                 "password: str = DEFAULT_PASSWORD_FROM_ENV", "passwd: files systemd",
-                 "token_budget: conversational_max_tokens"):
+                 "password: str = DEFAULT_PASSWORD_FROM_ENV", "passwd: files systemd"):
         assert mask(text)[0] == text, text
+    # one masker since 2026-12-05 (the kernel's rules joined): outside code a secret-named key fails closed -- a
+    # snake_case value is masked too, it may be a passphrase; over-masking is safe
+    assert "conversational_max_tokens" not in scrub_secrets("token_budget: conversational_max_tokens")
     assert "hunter2" not in scrub_secrets("password=hunter2") and "hunter" not in scrub_secrets("DB_PASS=hunter")
 
 

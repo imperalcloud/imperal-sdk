@@ -99,7 +99,7 @@ _SECRET_NAME = (r"(?:api[_-]?key|private[_-]?key|access[_-]?key|client[_-]?secre
                 r"passw(?:or)?d|passphrase|authorization|bearer|credentials?|dsn|hmac|salt|pre[_ -]?shared[_ -]?key|(?<![a-z])psk(?![a-z])|"
                 r"(?<![a-z])pass(?![a-z])|(?<![a-z])pwd(?![a-z]))")
 _KEYWORD = re.compile(r"""(?i)(?<![A-Za-z0-9_.-])([A-Za-z0-9_.-]{0,48}?""" + _SECRET_NAME + r"""[A-Za-z0-9_.-]{0,48})"""
-                      r"""(["']?[ \t]*[:=][ \t]*["']?)([^\s"'`,;]+)""")
+                      r"""(["']?[ \t]*[:=][ \t]*["']?)([^\s"'`]+)""")
 # a secret-named key in any case with an unquoted random-looking value (yaml, logs: ``password: Kq7L9x...``)
 _ASSIGN_ANY = re.compile(r"(?i)\b([a-z0-9_.-]{0,48}" + _SECRET_NAME + r"[a-z0-9_.-]{0,48})(\s*[=:]\s*)([^\s'\"`,;]{16,})")
 # a setting ABOUT a secret, not the secret: SECRET_NAME, TOKEN_ID, MAX_TOKENS, AUTH_TOKEN_TTL ...
@@ -107,6 +107,10 @@ _NOT_A_SECRET_NAME = re.compile(
     r"(?i)(?:^(?:MAX|MIN|NUM|N|DEFAULT)_|_(?:NAME|NAMES|ID|IDS|PROVIDER|HEADER|HEADERS|REJECTED|TYPE|KIND|PATH|FILE|"
     r"TTL|EXPIRY|EXPIRES|EXPIRE|COUNT|LIMIT|LEN|LENGTH|MODE|FIELD|PREFIX|ENV|VAR|SCOPE|SCOPES|URL|URI|ENDPOINT|"
     r"ENABLED|REQUIRED|VERSION|ALGORITHM|FORMAT|LABEL|KEY_ID|ROTATION|RE|REGEX|PATTERN)$|^TOKENS$|_TOKENS$)")
+# an environment reference, not a value (``$DB_PASS``, ``${DB_PASS}``); ``$ecret`` is a value
+_ENV_REF = re.compile(r"\$\{?[A-Z_][A-Z0-9_]*\}?")
+# a service account's key id is the handle of a secret: masked like the key (brother's review 2026-12-05)
+_PRIVATE_KEY_ID = re.compile(r"(?i)private[_-]?key[_-]?id")
 _CODE_VALUE = re.compile(r"^[A-Za-z_][\w.]{0,128}[(\[][^&;=,]*$")      # the WHOLE value is a call/subscript
 _TOKEN_ONLY = re.compile(r"(?i)token(?![a-z])")
 # the same names but "token": a key secret by another word too (secret_token, auth_token_password) is never a measure
@@ -140,6 +144,10 @@ def strong(value: str) -> bool:
 
 
 _LITERALS = frozenset({"none", "null", "nil", "true", "false", "undefined", "''", '""'})
+# the only plain words kept under a secret name outside code: a type in a signature or a doc (``password: str``) and
+# the nsswitch sources (``passwd: files systemd``). Every other plain word is a value -- fail closed (``password: hunter``)
+_TYPE_WORDS = frozenset({"str", "string", "int", "integer", "bool", "boolean", "float", "bytes", "any", "object",
+                         "optional", "text", "secretstr", "files", "systemd", "compat", "db", "nis", "ldap", "sss"})
 _CONSTANT = re.compile(r"[A-Z][A-Z0-9_]{2,}")
 
 
@@ -149,25 +157,26 @@ def _keyword_secret(key: str, sep: str, val: str, code: bool) -> bool:
     - a quoted literal: yes (``password="hunter2"``), unless a placeholder or a template;
     - unquoted: not in source code (``code``), not code itself (a call, a subscript, a dotted name, a CONSTANT, a
       literal like None), not the key's own name, not a measure under "token" (seconds to the first token), not a
-      setting ABOUT a secret (SECRET_NAME, TOKEN_TTL, MAX_TOKENS); an env-style KEY's value yes; under any other key a
-      value with a digit or a symbol yes, a plain word no (``passwd: files``, ``password: str``)."""
+      setting ABOUT a secret (SECRET_NAME, TOKEN_TTL, MAX_TOKENS), not an environment reference (``$DB_PASS``);
+      everything else YES -- fail closed, as the kernel's masker was (one masker since 2026-12-05): a plain word under
+      a secret name outside code is masked (``password: hunter``); over-masking is safe, under-masking stores a key."""
     if strong(val):
         return True
-    if val.lower() in _PLACEHOLDERS or set(val) <= {"x", "X", "*"} or val.startswith(("<", "{", "$", "%(")):
+    if val.lower() in _PLACEHOLDERS or (len(val) >= 4 and set(val) <= {"x", "X", "*"}) \
+            or val.startswith(("<", "{", "%(")) \
+            or _ENV_REF.fullmatch(val):
         return False
     if sep.rstrip().endswith(("'", '"')):
         return True
     if code or _CODE_VALUE.match(val) or _DOTTED.fullmatch(val) or _CONSTANT.fullmatch(val):
         return False
-    if val.lower() in _LITERALS or val.lower() == re.split(r"[_.-]", key)[-1].lower():
+    if val.lower() in _LITERALS or val.lower() in _TYPE_WORDS or val.lower() == re.split(r"[_.-]", key)[-1].lower():
         return False
     if _TOKEN_ONLY.search(key) and not _OTHER_SECRET.search(key) and _DECIMAL.match(val):
         return False
-    if _NOT_A_SECRET_NAME.search(key):
+    if _NOT_A_SECRET_NAME.search(key) and not _PRIVATE_KEY_ID.search(key):
         return False
-    if key.isupper():
-        return True
-    return any(c.isdigit() or (not c.isalnum() and c not in "_-.") for c in val)
+    return True       # fail closed outside code: a plain word under a secret name is a secret (``password: hunter``)
 
 
 class _Masker:
