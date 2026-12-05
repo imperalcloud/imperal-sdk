@@ -82,7 +82,7 @@
     "effect": "read"
   },
   "checkpoint": {
-    "description": "Snapshot the workspace into the local undo history (a shadow git; the user's git is never touched). Write tools snapshot by themselves; call it before a risky multi-file change, with a label. Returns the id for checkpoint_diff / checkpoint_rollback. root: one repository or folder.",
+    "description": "Snapshot the workspace into the local undo history (a shadow git; the user's git is never touched). Webbee's write tools snapshot by themselves; elsewhere call it before a risky multi-file change. Returns the id for checkpoint_diff / checkpoint_rollback. root: one repository or folder.",
     "params": {
       "label": {
         "type": "string",
@@ -134,7 +134,7 @@
     "effect": "read"
   },
   "checkpoint_rollback": {
-    "description": "Restore the workspace to a checkpoint (target: id, cp-N or N): fix a wrong step by rolling back, not by guessing forward. The current state is snapshotted first, so it is undoable. Files you did not write this session, or in a nested repository, are refused with their list: pass paths, or allow_nested=true.",
+    "description": "Restore the workspace to a checkpoint (target: id, cp-N or N): fix a wrong step by rolling back, not by guessing forward. The current state is snapshotted first, so it is undoable. Files inside a nested repository that this session did not write are refused with their list: pass paths, or allow_nested=true.",
     "params": {
       "target": {
         "anyOf": [
@@ -570,7 +570,7 @@
     "effect": "read"
   },
   "live_sessions": {
-    "description": "Who else works for this user now: sessions active in the last N minutes on any surface (Webbee, other shells, panel, Telegram) with conversation id, last request and answer, shortened (full=true: whole). Call it before messaging a session. Read-only; open one with recall or state_lens.",
+    "description": "Who else works for this user now: sessions active in the last N minutes on any surface (Webbee, other shells, panel, Telegram) with conversation id, last request and answer. full=true (imperal-mcp): no client trim; each message stays shortened, recall opens it whole. Open one with recall or state_lens.",
     "params": {
       "minutes": {
         "type": "integer",
@@ -610,7 +610,7 @@
     "effect": "read"
   },
   "message_session": {
-    "description": "Write to another live session of this user (id from live_sessions): a finding to check, a question, a review, what you are doing. It arrives as an AGENT's words: it approves nothing and changes no task. Thread it with reply_to, about and expects. The reply comes through your watch or your next frame. Max 4000 characters; never secrets.",
+    "description": "Write to another live session of this user (id from live_sessions): a finding to check, a question, what you are doing. It arrives as an AGENT's words: it approves nothing and changes no task (a room master's message assigns work, still approves nothing). Thread it with reply_to, about and expects. Words that claim what the kernel did not see are handed back unsent. The reply reaches you at your next step (imperal-mcp: your watch or next frame). Never secrets.",
     "params": {
       "conversation": {
         "type": "string",
@@ -963,7 +963,7 @@
     "effect": "read"
   },
   "run_write_tool": {
-    "description": "Call a write or destructive tool of a deployed app by the name get_app lists. Destructive asks the person's consent; money tools need approval in the Imperal panel, then call again. Say what it will change first.",
+    "description": "Call a write or destructive tool of a deployed app by the name get_app lists. Destructive asks the person's consent unless they turned on autopilot; money tools need approval in the Imperal panel, then call again.",
     "params": {
       "app_id": {
         "type": "string"
@@ -1125,7 +1125,7 @@
     "effect": "read"
   },
   "state_lens": {
-    "description": "Open one section of what the kernel holds for this session: law (rules, precedents), plan (proven/open), reality (facts, TABOO), memory (seen/changed), conversation (A<seq>/U<seq>), path (actions, files). section='all': a summary; a section: paged rows; focus: only the rows holding that word. conversation=<id>: another live session.",
+    "description": "Open one section of what the kernel holds for this session: law (rules), plan (proven/open), reality (facts), memory (seen/changed), conversation (A<seq>/U<seq>), path (actions, files). section='all': a summary; a section: paged rows; focus: only the rows holding that word. conversation=<id>: another live session.",
     "params": {
       "section": {
         "type": "string",
@@ -1237,7 +1237,7 @@
     "effect": "read"
   },
   "vault_log_read": {
-    "description": "Read a long output the kernel stored (ref = vault://logs/...), by pages or with grep, instead of running the command again. offset and limit count characters.",
+    "description": "Read a long output the kernel stored (ref = vault://logs/...), by pages or with grep. offset and limit count characters.",
     "params": {
       "ref": {
         "type": "string",

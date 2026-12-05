@@ -87,10 +87,16 @@ _URL_TOKEN = re.compile(r"(?i)(?<![a-z0-9+.-])([a-z][a-z0-9+.-]{0,31}://)([^\s/@
 # the credential after an auth scheme or in a token header
 _AUTH_HEADER = re.compile(r"(?i)\b((?:proxy-)?authorization[\"']?\s*[:=]\s*[\"']?(?:(?:basic|bearer|token|digest|"
                           r"negotiate)\s+)?|x-(?:service|api|vault|auth|access)-(?:token|key)\s*:\s*)([^\s\"',;]+)")
+# an IPsec secrets line (strongSwan / Libreswan ipsec.secrets): ``%any %any : PSK "x"``, ``: XAUTH user "x"``,
+# ``: RSA key.pem "passphrase"`` -- the selectors and the key file stay, the secret goes
+_IPSEC_SECRET = re.compile(r"""(?im)^([^\n#]*?:[ \t]*(?:PSK|EAP|XAUTH|NTLM|PIN)[ \t]+(?:[^\s"'#]+[ \t]+)??)"""
+                           r"""("[^"\n]*"|'[^'\n]*'|0[xs][^\s#]+|(?!%prompt)[^\s#"']+)[ \t]*$""")
+_IPSEC_KEY_PASS = re.compile(r"""(?im)^([^\n#]*?:[ \t]*(?:RSA|ECDSA|BLISS|P12|PKCS12)[ \t]+[^\s#]+[ \t]+)"""
+                             r"""("[^"\n]*"|'[^'\n]*')""")
 # a key NAMED like a secret keeps its name and loses its value; ``pass``/``pwd`` only as a whole part of the name
 # a pre-shared key by any of its names (PSK=, WG_PSK, PresharedKey = ...: live 2026-12-04, a grep printed a tunnel PSK)
 _SECRET_NAME = (r"(?:api[_-]?key|private[_-]?key|access[_-]?key|client[_-]?secret|secret|token(?![a-z])|"
-                r"passw(?:or)?d|passphrase|authorization|bearer|credentials?|dsn|hmac|salt|pre[_-]?shared[_-]?key|(?<![a-z])psk(?![a-z])|"
+                r"passw(?:or)?d|passphrase|authorization|bearer|credentials?|dsn|hmac|salt|pre[_ -]?shared[_ -]?key|(?<![a-z])psk(?![a-z])|"
                 r"(?<![a-z])pass(?![a-z])|(?<![a-z])pwd(?![a-z]))")
 _KEYWORD = re.compile(r"""(?i)(?<![A-Za-z0-9_.-])([A-Za-z0-9_.-]{0,48}?""" + _SECRET_NAME + r"""[A-Za-z0-9_.-]{0,48})"""
                       r"""(["']?[ \t]*[:=][ \t]*["']?)([^\s"'`,;]+)""")
@@ -229,6 +235,8 @@ def _rules(m: "_Masker", code: bool) -> tuple:
     m.sub("url-password", _URL_PASSWORD, keep=1, value=2, tail=3)
     m.sub("url-token", _URL_TOKEN, keep=1, value=2, tail=3)
     m.sub("auth-header", _AUTH_HEADER, keep=1, value=2)
+    m.sub("ipsec-secret", _IPSEC_SECRET, keep=1, value=2)
+    m.sub("ipsec-secret", _IPSEC_KEY_PASS, keep=1, value=2)
     for kind, rx in _TOKENS:
         m.sub(kind, rx)
     m.keyword(code)

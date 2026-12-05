@@ -204,3 +204,34 @@ def test_a_pre_shared_key_is_masked_by_any_of_its_names():
         assert found and value not in masked and wg not in masked, text
     # words that merely contain the letters stay
     assert scrub_secrets("upsk illustrates pskeleton") == "upsk illustrates pskeleton"
+
+
+def test_a_spaced_pre_shared_key_name_and_ipsec_secrets_lines():
+    from imperal_sdk.secret_mask import mask, scrub_secrets
+    value = "Zx9kQ2mV7pL4tR8wN3bY6cF1hJ5sD0aG"
+    assert value not in scrub_secrets(f"pre shared key = {value}")
+    # strongSwan / Libreswan ipsec.secrets: selectors and key files stay, the secret goes
+    for line, secret in (('%any %any : PSK "Zx9kQ2mV7pL4"', "Zx9kQ2mV7pL4"),
+                         ("10.0.0.1 10.0.0.2 : PSK 0sWq3kP9vL2mN8xR4tY7", "0sWq3kP9vL2mN8xR4tY7"),
+                         (': XAUTH bob "hunter2x"', "hunter2x"),
+                         (': RSA moon.pem "pass phrase"', "pass phrase")):
+        masked, found = mask(line)
+        assert found and secret not in masked and "ipsec-secret" in masked, line
+    assert "moon.pem" in scrub_secrets(': RSA moon.pem "pass phrase"')
+    for kept in (": RSA moon.pem %prompt", ": RSA moon.pem", "time: 12:30 PSK", "url: http://x:8080/a"):
+        assert scrub_secrets(kept) == kept, kept
+    # a bare base64 line (`wg show` prints keys with no name) carries nothing to tell a key from any other base64:
+    # it is left as it is, on purpose -- guessing would mask hashes and ids everywhere
+    assert scrub_secrets("  Wq3kP9vL2mN8xR4tY7bC1dF6hJ0sA5gE+uI2oK8lM3n=") == "  Wq3kP9vL2mN8xR4tY7bC1dF6hJ0sA5gE+uI2oK8lM3n="
+
+
+def test_a_psk_named_setting_loses_its_value_like_pass_and_token_do():
+    """Accepted side effect (brother's review 2026-12-05): a setting merely NAMED after a pre-shared key loses its
+    value, the same as password_rotation_days / secret_rotation_days already do -- the name rule cannot tell them apart."""
+    from imperal_sdk.secret_mask import scrub_secrets
+    for text in ("psk_rotation_days = 30", "use_psk = yes1", "self.psk = 'k9Zx2mQ7'"):
+        assert "redacted" in scrub_secrets(text), text
+    assert "redacted" in scrub_secrets("password_rotation_days = 30")
+    # a setting ABOUT the key (..._MODE, ..._TYPE, ...) keeps its value by the existing rule, as password_mode does
+    assert scrub_secrets("psk_mode = aes256") == "psk_mode = aes256"
+    assert scrub_secrets("password_mode = aes256") == "password_mode = aes256"
