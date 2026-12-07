@@ -1,5 +1,5 @@
 {
-  "_sdk_version": "6.18.1",
+  "_sdk_version": "6.18.2",
   "constants": {
     "max_call_depth": {
       "counts_root": true,

@@ -92,7 +92,10 @@ class BOMExtractor:
 
             for f in files:
                 file_path = Path(current_path) / f
-                rel_path = str(file_path.relative_to(root))
+                from imperal_sdk.paths import rel_within
+                rel_path = rel_within(str(file_path), str(root))
+                if rel_path is None:
+                    continue
                 ext = file_path.suffix.lower()
 
                 # Check for Screen

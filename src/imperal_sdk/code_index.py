@@ -2402,13 +2402,14 @@ def _with_scope_defs(fi: "FileIndex", path: str, text: str) -> None:
 
 
 def build_index(root: str, files: list[str]) -> ProjectIndex:
+    from imperal_sdk.paths import is_within
     idx = ProjectIndex()
     base = os.path.realpath(root)
     for rel in files:
         path = os.path.join(base, rel)
         real = os.path.realpath(path)
-        # stay inside the root: no absolute or ``..`` escapes, no symlink leaving it
-        if os.path.isabs(rel) or os.path.islink(path) or os.path.commonpath([base, real]) != base:
+        # stay inside the root: no absolute or ``..`` escapes, no symlink leaving it (or crossing drives on Windows)
+        if os.path.isabs(rel) or os.path.islink(path) or not is_within(real, base):
             continue
         from imperal_sdk.universal.index import RAW_CAP, is_placeholder, readable_file
         from imperal_sdk.universal.kinds import kind_of, never_read_at

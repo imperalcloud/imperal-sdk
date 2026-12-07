@@ -2,6 +2,12 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.18.2 - 2026-12-07
+
+### Fixed
+- Windows cross-drive / UNC path safety: added `imperal_sdk.paths` (`rel_within`, `is_within`) so cross-mount paths (e.g. `D:\...` vs `C:\...` or UNC shares) return `None`/`False` cleanly instead of raising `ValueError: path is on mount ...` during code indexing (`code_index`, `universal.index`), `bom_extractor`, and `adversarial_oracle`.
+- Secret mask: exemption checks evaluate the secret word's own segment so prefixes/suffixes cannot bypass masking.
+
 ## 6.18.1 - 2026-12-05
 
 ### Fixed

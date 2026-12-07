@@ -44,10 +44,11 @@ def read_view(root: str, rel: str) -> View | None:
     kind = kind_of(rel)
     if kind is None:
         return None
+    from imperal_sdk.paths import is_within
     base = os.path.realpath(root)
     path = os.path.join(base, rel)
     real = os.path.realpath(path)
-    if os.path.isabs(rel) or os.path.islink(path) or os.path.commonpath([base, real]) != base:
+    if os.path.isabs(rel) or os.path.islink(path) or not is_within(real, base):
         return View(kind, "", skipped="outside the folder")
     if never_read_at(base, rel):
         return None                        # a secret store by its real path: the root itself, or where a link leads

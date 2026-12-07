@@ -133,15 +133,19 @@ class AdversarialOracle:
         matched_file = None
         has_content = False
 
+        from imperal_sdk.paths import rel_within
         for p in root.glob("**/*"):
             if p.is_file() and p.suffix in {".py", ".tsx", ".jsx", ".ts", ".js", ".vue", ".svelte"}:
-                p_str = str(p.relative_to(root)).lower().replace("-", "_")
+                rel_p = rel_within(str(p), str(root))
+                if rel_p is None:
+                    continue
+                p_str = rel_p.lower().replace("-", "_")
                 # Match path or filename with entity id/name
                 if eid_norm in p_str or name_norm in p_str:
                     try:
                         content = p.read_text(errors="ignore")
                         if len(content.strip()) > 10:
-                            matched_file = str(p.relative_to(root))
+                            matched_file = rel_p
                             has_content = True
                             break
                     except Exception:
@@ -178,13 +182,17 @@ class AdversarialOracle:
         matched = False
         matching_file = ""
 
+        from imperal_sdk.paths import rel_within
         for p in root.glob("**/*"):
             if p.is_file() and p.suffix in {".py", ".ts", ".js"} and "node_modules" not in str(p):
                 try:
                     c = p.read_text(errors="ignore")
                     if path_str in c or eid in c:
+                        rel_p = rel_within(str(p), str(root))
+                        if rel_p is None:
+                            continue
                         matched = True
-                        matching_file = str(p.relative_to(root))
+                        matching_file = rel_p
                         break
                 except Exception:
                     pass
@@ -208,13 +216,17 @@ class AdversarialOracle:
     def _verify_model(self, root: Path, eid: str, name: str, spec: Dict[str, Any]) -> AuditFinding:
         matched = False
         matching_file = ""
+        from imperal_sdk.paths import rel_within
         for p in root.glob("**/*"):
             if p.is_file() and p.suffix in {".py", ".ts", ".js", ".sql", ".prisma"} and "node_modules" not in str(p):
                 try:
                     c = p.read_text(errors="ignore")
                     if eid in c or name in c:
+                        rel_p = rel_within(str(p), str(root))
+                        if rel_p is None:
+                            continue
                         matched = True
-                        matching_file = str(p.relative_to(root))
+                        matching_file = rel_p
                         break
                 except Exception:
                     pass
