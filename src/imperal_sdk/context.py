@@ -18,6 +18,7 @@ if TYPE_CHECKING:
         SetupIntentResult, ChangePlanResult, TopupResult, AutoTopupSettings,
     )
     from imperal_sdk.types.pagination import Page
+    from imperal_sdk.files import FilesProtocol
 
 
 @runtime_checkable
@@ -171,6 +172,10 @@ class Context:
     http: HTTPProtocol | None = None
     config: ConfigProtocol | None = None
     extensions: ExtensionsProtocol | None = None
+    # The user's files (imperal_sdk.files.FilesProtocol): one handle per file,
+    # passed between extensions as a FileRef. Bound to one user, so as_user()
+    # does not carry it over.
+    files: "FilesProtocol | None" = None
     time: TimeContext = field(default_factory=TimeContext)
     # Agency tenancy + white-label theming (2026-04-19). agency_id is the
     # data-isolation boundary; agency_theme is the raw dict form of the

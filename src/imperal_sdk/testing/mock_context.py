@@ -372,6 +372,64 @@ class MockStorage:
         return Page(data=files)
 
 
+class MockFiles:
+    """Mock ``ctx.files``: an in-memory store of one user's files.
+
+    ``ingest`` is content-addressed like the real one (same bytes, same id).
+    ``originals`` maps document_id -> (bytes, filename, mime_type).
+    """
+
+    def __init__(self):
+        self.originals: dict[int, tuple[bytes, str, str]] = {}
+        self._by_hash: dict[str, int] = {}
+        self._next = 1
+
+    async def ingest(self, content: bytes, filename: str, mime_type: str | None = None) -> dict:
+        import hashlib
+        h = hashlib.sha256(content).hexdigest()
+        did = self._by_hash.get(h)
+        status = "cached"
+        if did is None:
+            did, self._next, status = self._next, self._next + 1, "processed"
+            self._by_hash[h] = did
+            self.originals[did] = (bytes(content), filename, mime_type or "application/octet-stream")
+        _, name, mime = self.originals[did]
+        return {"document_id": did, "filename": name, "mime_type": mime,
+                "size": len(content), "sha256": h, "status": status}
+
+    def _get(self, document_id: int) -> tuple[bytes, str, str]:
+        if document_id not in self.originals:
+            raise FileNotFoundError(f"Mock document not found: {document_id}")
+        return self.originals[document_id]
+
+    async def read(self, document_id: int, offset: int = 0, limit: int = 40_000) -> dict:
+        text = self._get(document_id)[0].decode("utf-8", "replace")
+        part = text[offset:offset + limit]
+        return {"document_id": document_id, "text": part, "offset": offset, "limit": limit,
+                "total_chars": len(text), "truncated": offset + limit < len(text)}
+
+    async def search(self, query: str, k: int = 6) -> list[dict]:
+        q = query.lower()
+        hits = [{"document_id": d, "filename": n}
+                for d, (b, n, _m) in self.originals.items()
+                if q in b.decode("utf-8", "replace").lower() or q in n.lower()]
+        return hits[:k]
+
+    async def overview(self, document_id: int) -> dict:
+        data, name, mime = self._get(document_id)
+        return {"document_id": document_id, "filename": name, "mime_type": mime, "size": len(data)}
+
+    async def extract(self, content: bytes, filename: str, view: str = "clean") -> dict:
+        return {"filename": filename, "view": view, "text": content.decode("utf-8", "replace")}
+
+    async def delete(self, document_id: int) -> bool:
+        item = self.originals.pop(document_id, None)
+        if item is None:
+            return False
+        self._by_hash = {h: d for h, d in self._by_hash.items() if d != document_id}
+        return True
+
+
 class MockHTTP:
     """Mock HTTP client. Register responses per URL pattern."""
 
@@ -505,6 +563,7 @@ def MockContext(
         billing=MockBilling(),
         notify=MockNotify(),
         storage=MockStorage(),
+        files=MockFiles(),
         http=MockHTTP(),
         config=MockConfig(config or {}),
         extensions=MockExtensions(),
