@@ -46,6 +46,8 @@ BYTE_KEYS = ("data_base64", "content", "data", "base64")
 # reader that looks for only one of them never falls back to "file" silently.
 NAME_KEYS = ("name", "filename")
 MIME_KEYS = ("mime_type", "content_type")
+# Read (never written): a browser File object names its mime type ``type``.
+_MIME_READ = MIME_KEYS + ("type",)
 
 DEFAULT_MIME = "application/octet-stream"
 
@@ -172,7 +174,7 @@ class FileRef:
             document_id=did,
             file_id=fid,
             name=str(_first(item, NAME_KEYS) or ""),
-            mime_type=str(_first(item, MIME_KEYS) or ""),
+            mime_type=str(_first(item, _MIME_READ) or ""),
             size=_int_or_none(_first(item, ("size", "size_bytes"))),
             sha256=str(_first(item, ("sha256", "content_hash")) or ""),
         )
@@ -235,21 +237,23 @@ def read_file_param(item: Any, *, max_bytes: Optional[int] = None) -> IncomingFi
         if is_file_ref(item):
             raise FileRefError("file reference was not resolved to a file")
         raise FileRefError("file argument carries no data")
+    url_mime = ""
     if isinstance(raw, (bytes, bytearray)):
         data = bytes(raw)
     else:
         s = str(raw)
-        if s.startswith("data:") and "," in s:      # data URL
-            s = s.split(",", 1)[1]
+        if s.startswith("data:") and "," in s:      # data URL: data:<mime>;base64,<data>
+            head, s = s.split(",", 1)
+            url_mime = head[5:].split(";", 1)[0]
         try:
-            data = base64.b64decode(s, validate=True)
+            data = base64.b64decode("".join(s.split()), validate=True)   # line breaks allowed
         except (binascii.Error, ValueError) as e:
             raise FileRefError("file data is not valid base64") from e
     if max_bytes is not None and len(data) > max_bytes:
         raise FileRefError(f"file is {len(data)} bytes, over the {max_bytes} byte limit")
     return IncomingFile(
         name=str(_first(item, NAME_KEYS) or "file"),
-        mime_type=str(_first(item, MIME_KEYS) or DEFAULT_MIME),
+        mime_type=str(_first(item, _MIME_READ) or url_mime or DEFAULT_MIME),
         data=data,
         document_id=_doc_id(item.get("document_id")),
     )

@@ -119,7 +119,16 @@ def test_read_inline_file():
 
 def test_read_defaults_and_data_url():
     f = read_file_param({"content": "data:text/plain;base64," + _b64(b"x")})
-    assert (f.name, f.mime_type, f.data) == ("file", "application/octet-stream", b"x")
+    assert (f.name, f.mime_type, f.data) == ("file", "text/plain", b"x")
+    assert read_file_param({"content": _b64(b"x")}).mime_type == "application/octet-stream"
+
+
+def test_read_mime_from_data_url_and_type_key_and_wrapped_base64():
+    f = read_file_param({"data_base64": "data:image/png;base64," + _b64(b"png")})
+    assert f.mime_type == "image/png"
+    assert read_file_param({"type": "text/csv", "data": _b64(b"a,b")}).mime_type == "text/csv"
+    wrapped = _b64(b"x" * 90)
+    assert read_file_param({"data_base64": wrapped[:60] + "\n" + wrapped[60:]}).data == b"x" * 90
 
 
 def test_unresolved_reference_is_refused_not_empty():
