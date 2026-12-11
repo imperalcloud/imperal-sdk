@@ -21,15 +21,43 @@ def test_document_id_zero_is_a_reference():
 
 @pytest.mark.parametrize("item", [
     {"document_id": 7, "data_base64": "aGk="},   # inline file, leave alone
-    {"document_id": ""}, {"file_id": None}, {"document_id": "x"},
+    {"document_id": ""}, {"file_id": None}, {"file_id": True}, {"document_id": " "},
     {"document_id": True}, {"document_id": -1}, {}, "7", 7, None, [{"document_id": 1}],
 ])
 def test_not_a_reference(item):
     assert not is_file_ref(item)
 
 
-def test_file_id_alias_and_string_id():
-    assert FileRef.from_param({"file_id": "12"}).document_id == 12
+def test_string_document_id_is_read_as_int():
+    assert FileRef.from_param({"document_id": "12"}).document_id == 12
+
+
+def test_file_id_is_its_own_key_space():
+    # a file manager record id is never read as a document_id, numeric or not
+    for fid in ("12", "5f1c-uuid"):
+        ref = FileRef.from_param({"file_id": fid, "name": "a.txt"})
+        assert ref.document_id is None and ref.file_id == fid
+        assert ref.to_param() == {"file_id": fid, "name": "a.txt", "filename": "a.txt"}
+    assert is_file_ref({"file_id": "abc"})
+    assert not is_file_ref({"file_id": "  "})
+
+
+def test_document_id_wins_over_file_id():
+    ref = FileRef.from_param({"document_id": 4, "file_id": "abc"})
+    assert (ref.document_id, ref.file_id) == (4, "")
+
+
+def test_text_written_as_document_id_is_resolved_as_file_id():
+    # the platform resolves a record id put under document_id; so does the SDK
+    ref = FileRef.from_param({"document_id": "5f1c-uuid"})
+    assert (ref.document_id, ref.file_id) == (None, "5f1c-uuid")
+    assert not is_file_ref({"document_id": "-3"})
+
+
+@pytest.mark.parametrize("kw", [{}, {"file_id": ""}, {"document_id": 1, "file_id": "a"}])
+def test_exactly_one_handle(kw):
+    with pytest.raises(FileRefError):
+        FileRef(**kw)
 
 
 def test_round_trip_emits_both_spellings():
@@ -69,9 +97,9 @@ def test_from_record_needs_an_id():
 
 
 def test_iter_and_count_refs_in_call_params():
-    params = {"file": {"document_id": 1}, "files": [{"document_id": 2}, {"x": 1}, {"file_id": 3}],
+    params = {"file": {"document_id": 1}, "files": [{"document_id": 2}, {"x": 1}, {"file_id": "3"}],
               "title": "t", "inline": {"document_id": 4, "data_base64": "aGk="}}
-    assert [r.get("document_id", r.get("file_id")) for r in iter_file_refs(params)] == [1, 2, 3]
+    assert [r.get("document_id", r.get("file_id")) for r in iter_file_refs(params)] == [1, 2, "3"]
     assert count_file_refs(params) == 3
     assert count_file_refs(None) == 0
 

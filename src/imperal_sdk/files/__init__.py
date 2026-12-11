@@ -2,7 +2,9 @@
 # Licensed under the AGPL-3.0 License. See LICENSE file for details.
 """One way to hand a user's file from anywhere to any extension.
 
-A file a user owns has ONE handle: its ``document_id``. A tool never carries the
+A file a user owns has ONE handle: its ``document_id``. A file the user keeps in
+the file manager also has a ``file_id`` (that app's record); the platform resolves
+a ``file_id`` to its ``document_id``, so either names the file. A tool never carries the
 file's bytes through a conversation; it carries a :class:`FileRef`. When that
 reference is passed as a tool argument, the platform turns it back into the file
 before the receiving handler runs, so the handler gets an inline file
@@ -33,7 +35,10 @@ __all__ = [
     "is_file_ref", "iter_file_refs", "count_file_refs", "read_file_param",
 ]
 
-# The keys a reference may name its document under (first wins).
+# The keys a reference may name its file under, in the order the platform reads
+# them: ``document_id`` (an int, the file itself) wins; else ``file_id`` (a
+# string, the file manager's record -- a different key space, never an int
+# document_id).
 ID_KEYS = ("document_id", "file_id")
 # The keys an inline file may carry its bytes under (first non-empty wins).
 BYTE_KEYS = ("data_base64", "content", "data", "base64")
@@ -57,24 +62,52 @@ def _first(item: Mapping[str, Any], keys: Iterable[str]) -> Any:
     return None
 
 
-def _id_raw(item: Mapping[str, Any]) -> Any:
-    # An ABSENT test, not a truthy one: document_id 0 is a real id.
-    return _first(item, ID_KEYS)
+def _doc_id(v: Any) -> Optional[int]:
+    if v is None or v == "" or isinstance(v, bool):
+        return None
+    try:
+        n = int(v)
+    except (TypeError, ValueError):
+        return None
+    return n if n >= 0 else None
 
 
 def is_file_ref(item: Any) -> bool:
-    """True for a mapping that names a document and carries no bytes of its own."""
+    """True for a mapping that names a file (a usable ``document_id``, else a
+    non-empty ``file_id``) and carries no bytes of its own."""
     if not isinstance(item, Mapping):
         return False
     if any(item.get(k) for k in BYTE_KEYS):
         return False
-    raw = _id_raw(item)
-    if raw is None or isinstance(raw, bool):
-        return False
+    return _handle(item) is not None
+
+
+def _handle(item: Mapping[str, Any]) -> Optional[tuple[Optional[int], str]]:
+    """(document_id, file_id) a reference names, exactly one set; None if none.
+
+    The first present id key wins. Under ``file_id`` the value is always a
+    record id. Under ``document_id`` an int-like value is the file, a negative
+    one names nothing, and other text (a record id written where a document_id
+    belongs) is resolved as a file_id.
+    """
+    key = next((k for k in ID_KEYS if item.get(k) is not None and item.get(k) != ""), None)
+    raw = item.get(key) if key else None
+    if raw is None or isinstance(raw, bool) or not isinstance(raw, (str, int)):
+        return None
+    if key == "file_id":              # a record id, even when it looks like a number
+        text = str(raw).strip()
+        return (None, text) if text else None
+    did = _doc_id(raw)
+    if did is not None:
+        return did, ""
+    text = str(raw).strip()
+    if not text:
+        return None
     try:
-        return int(raw) >= 0
-    except (TypeError, ValueError):
-        return False
+        int(text)
+        return None                   # a negative number names nothing
+    except ValueError:
+        return None, text
 
 
 def iter_file_refs(params: Mapping[str, Any] | None):
@@ -103,19 +136,29 @@ def _int_or_none(v: Any) -> Optional[int]:
 
 @dataclass(frozen=True)
 class FileRef:
-    """A user's file by handle. Pass ``to_param()`` as a tool's file argument."""
+    """A user's file by handle. Pass ``to_param()`` as a tool's file argument.
 
-    document_id: int
+    Exactly one of ``document_id`` (the file) or ``file_id`` (the file
+    manager's record, resolved by the platform) is set.
+    """
+
+    document_id: Optional[int] = None
     name: str = ""
     mime_type: str = ""
     size: Optional[int] = None
     sha256: str = ""
+    file_id: str = ""
 
     def __post_init__(self) -> None:
-        if isinstance(self.document_id, bool) or not isinstance(self.document_id, int):
-            raise FileRefError(f"document_id must be an int, got {self.document_id!r}")
-        if self.document_id < 0:
-            raise FileRefError(f"document_id must be >= 0, got {self.document_id}")
+        if self.document_id is not None:
+            if isinstance(self.document_id, bool) or not isinstance(self.document_id, int):
+                raise FileRefError(f"document_id must be an int, got {self.document_id!r}")
+            if self.document_id < 0:
+                raise FileRefError(f"document_id must be >= 0, got {self.document_id}")
+            if self.file_id:
+                raise FileRefError("give document_id or file_id, not both")
+        elif not (isinstance(self.file_id, str) and self.file_id.strip()):
+            raise FileRefError("a file reference needs a document_id or a file_id")
         if self.size is not None and self.size < 0:
             raise FileRefError(f"size must be >= 0, got {self.size}")
 
@@ -123,9 +166,11 @@ class FileRef:
     def from_param(cls, item: Any) -> "FileRef":
         """Parse a reference as a tool receives or a model writes it."""
         if not is_file_ref(item):
-            raise FileRefError("not a file reference (needs document_id and no bytes)")
+            raise FileRefError("not a file reference (needs document_id or file_id, and no bytes)")
+        did, fid = _handle(item)
         return cls(
-            document_id=int(_id_raw(item)),
+            document_id=did,
+            file_id=fid,
             name=str(_first(item, NAME_KEYS) or ""),
             mime_type=str(_first(item, MIME_KEYS) or ""),
             size=_int_or_none(_first(item, ("size", "size_bytes"))),
@@ -135,7 +180,7 @@ class FileRef:
     @classmethod
     def from_record(cls, rec: Mapping[str, Any]) -> "FileRef":
         """From what ``ctx.files.ingest`` / ``overview`` returns."""
-        did = _int_or_none(_first(rec, ID_KEYS))
+        did = _doc_id(rec.get("document_id"))
         if did is None:
             raise FileRefError("record has no document_id")
         return cls(
@@ -148,7 +193,8 @@ class FileRef:
 
     def to_param(self) -> dict:
         """The wire form: both name and both mime spellings, no bytes."""
-        out: dict[str, Any] = {"document_id": self.document_id}
+        out: dict[str, Any] = ({"document_id": self.document_id} if self.document_id is not None
+                               else {"file_id": self.file_id})
         if self.name:
             out["name"] = out["filename"] = self.name
         if self.mime_type:
@@ -205,7 +251,7 @@ def read_file_param(item: Any, *, max_bytes: Optional[int] = None) -> IncomingFi
         name=str(_first(item, NAME_KEYS) or "file"),
         mime_type=str(_first(item, MIME_KEYS) or DEFAULT_MIME),
         data=data,
-        document_id=_int_or_none(_id_raw(item)),
+        document_id=_doc_id(item.get("document_id")),
     )
 
 
