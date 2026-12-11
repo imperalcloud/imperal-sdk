@@ -172,6 +172,8 @@ async def test_mock_files_hand_over_between_extensions():
     ov = await ctx.files.overview(param["document_id"])
     assert ov["size"] == 6
     assert (await ctx.files.read(param["document_id"], limit=3))["text"] == "%PD"
+    assert await ctx.files.fetch_original(param["document_id"]) == (
+        b"%PDF-1", "report.pdf", "application/pdf")
     assert await ctx.files.delete(param["document_id"]) is True
     assert await ctx.files.delete(param["document_id"]) is False
     with pytest.raises(FileNotFoundError):

@@ -422,6 +422,9 @@ class MockFiles:
     async def extract(self, content: bytes, filename: str, view: str = "clean") -> dict:
         return {"filename": filename, "view": view, "text": content.decode("utf-8", "replace")}
 
+    async def fetch_original(self, document_id: int) -> tuple[bytes, str, str]:
+        return self._get(document_id)
+
     async def delete(self, document_id: int) -> bool:
         item = self.originals.pop(document_id, None)
         if item is None:
