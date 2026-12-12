@@ -108,3 +108,23 @@ def test_as_user_without_secrets_does_not_crash():
     assert not hasattr(ctx, "secrets")
     scoped = ctx.as_user("user-42")  # must not raise
     assert scoped.user.imperal_id == "user-42"
+
+
+def test_as_user_rebinds_ai_client_acting_user():
+    """H.2: AIClient is rebound to the target user via acting_user so AI usage
+    is attributed to the acting user rather than the platform."""
+    from imperal_sdk.ai.client import AIClient
+
+    ctx = _make_ctx(ext_id="mail")
+    ctx.ai = AIClient(
+        gateway_url="http://gw",
+        service_token="svc-tok",
+        extension_id="mail",
+        acting_user="__system__",
+    )
+
+    scoped = ctx.as_user("user-42")
+    assert scoped.ai is not ctx.ai
+    assert scoped.ai._acting_user == "user-42"
+    assert scoped.ai._extension_id == "mail"
+    assert ctx.ai._acting_user == "__system__"

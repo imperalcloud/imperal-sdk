@@ -618,6 +618,7 @@ class Context:
         )
 
         new_store = self._rebuild_store_for(user_id) if self.store else None
+        new_ai = self._rebuild_ai_for(user_id) if self.ai else None
         new_skeleton = self._rebuild_skeleton_for(user_id) if self.skeleton else None
         new_notify = self._rebuild_notify_for(user_id) if self.notify else None
         new_billing = self._rebuild_billing_for(user_id) if self.billing else None
@@ -626,11 +627,11 @@ class Context:
             user=new_user,
             tenant=self.tenant,
             store=new_store,
+            ai=new_ai,
             skeleton=new_skeleton,
             notify=new_notify,
             billing=new_billing,
             # Reused — not user-scoped
-            ai=self.ai,
             storage=self.storage,
             http=self.http,
             config=self.config,
@@ -672,6 +673,11 @@ class Context:
             user_id=user_id,
             tenant_id=self.user.tenant_id,
         )
+
+    def _rebuild_ai_for(self, user_id: str):
+        if hasattr(self.ai, "for_user"):
+            return self.ai.for_user(user_id)
+        return self.ai
 
     def _rebuild_skeleton_for(self, user_id: str):
         from imperal_sdk.skeleton.client import SkeletonClient

@@ -20,11 +20,26 @@ class CompletionResult:
 class AIClient:
     """AI completion client. Usage auto-metered by platform."""
 
-    def __init__(self, gateway_url: str, auth_token: str = "", extension_id: str = "", service_token: str = ""):
+    def __init__(
+        self,
+        gateway_url: str,
+        auth_token: str = "",
+        extension_id: str = "",
+        service_token: str = "",
+        acting_user: str = "",
+    ):
         self._gateway_url = gateway_url.rstrip("/")
         self._service_token = service_token
         self._auth_token = auth_token
         self._extension_id = extension_id
+        self._acting_user = acting_user
+
+    def for_user(self, user_id: str) -> "AIClient":
+        """Return a copy of this client bound to a different acting-user."""
+        import copy
+        clone = copy.copy(self)
+        clone._acting_user = user_id
+        return clone
 
     async def complete(self, prompt: str, model: str = "claude-sonnet-4-6", **kwargs) -> CompletionResult:
         headers = {}
@@ -32,6 +47,8 @@ class AIClient:
             headers["X-Service-Token"] = self._service_token
         elif self._auth_token:
             headers["Authorization"] = f"Bearer {self._auth_token}"
+        if self._acting_user:
+            headers["X-Acting-User"] = self._acting_user
 
         async with shared_http() as client:
             resp = await client.post(

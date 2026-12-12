@@ -1,5 +1,5 @@
 {
-  "sdk_version": "6.18.2",
+  "sdk_version": "6.18.3",
   "symbols": {
     "ActionResult": {
       "action_vocab_safe": false,
@@ -1561,6 +1561,25 @@
         }
       ],
       "returns": "CompletionResult"
+    },
+    "ctx.ai.for_user": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Return a copy of this client bound to a different acting-user.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "user_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        }
+      ],
+      "returns": "'AIClient'"
     },
     "ctx.apps.approve": {
       "action_vocab_safe": false,

@@ -2,6 +2,11 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.18.3 - 2026-12-12
+
+### Fixed
+- `ctx.ai` names the acting user: `AIClient` accepts `acting_user` and sends it as `X-Acting-User`, so an extension's AI completions are attributed to the user they run for. New `AIClient.for_user(user_id)`; `ctx.as_user(...)` now rebinds `ctx.ai` to the target user like the other user-scoped clients.
+
 ## 6.18.2 - 2026-12-07
 
 ### Fixed
