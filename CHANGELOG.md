@@ -2,6 +2,12 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.19.1 - 2026-12-21
+
+### Added
+- Canonical Zero-Trust Session & Token Manager (`imperal_sdk.auth.session`): single-owner `TokenManager`, `TokenStore`, `FileTokenStore`, `MemoryTokenStore`, `AuthConfig`, cross-process machine file lock (`machine_lock` / `machine_unlock`), single-flight refresh with 409 conflict backoff and sibling-rotation adoption (`stale_access_token`), and canonical `client_meta_headers(...)` (`X-Imperal-Device-Id`, `X-Imperal-Device-Name`, `X-Imperal-Surface`, `X-Imperal-Client`, `X-Imperal-Platform`, `X-Imperal-Auth-Protocol`, plus legacy compatibility headers).
+- Structured refresh-refusal exceptions and gateway auth-config discovery in `imperal_sdk.auth.refresh`: `AuthError`, `TransientAuthError`, `TerminalAuthError`, `NotLoggedInError`, `AuthDiscovery`, `discover_auth_config`, `extract_refusal_code`, `is_terminal_refresh_code`, `is_retryable_refresh_code`, and `AUTH_PROTOCOL_VERSION`.
+
 ## 6.19.0 - 2026-12-21
 
 ### Added

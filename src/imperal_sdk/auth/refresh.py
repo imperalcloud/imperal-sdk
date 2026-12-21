@@ -16,10 +16,11 @@ and Mobile (iOS/watchOS):
 from __future__ import annotations
 
 import json
+import secrets
 from typing import Any
 
 RETRYABLE_REFRESH_CODE = "refresh_in_progress"
-RETRYABLE_REFRESH_CODES: frozenset[str] = frozenset({RETRYABLE_REFRESH_CODE})
+RETRYABLE_REFRESH_CODES: frozenset[str] = frozenset({RETRYABLE_REFRESH_CODE, "claim_race_lost"})
 
 REFRESH_REFUSAL_REASON_TO_CODE: dict[str, str] = {
     "token_revoked": "token_revoked",
@@ -40,6 +41,76 @@ DEFAULT_TERMINAL_REFRESH_CODE = "invalid_refresh_token"
 TERMINAL_REFRESH_CODES: frozenset[str] = frozenset(
     set(REFRESH_REFUSAL_REASON_TO_CODE.values()) | {DEFAULT_TERMINAL_REFRESH_CODE}
 )
+
+_EXTRA_TERMINAL_CODES: frozenset[str] = frozenset(
+    {"invalid_grant", "revoked", "refresh_token_invalid"}
+)
+
+MAX_REFRESH_CONFLICT_RETRIES = 3
+
+
+class AuthRefreshError(RuntimeError):
+    """Base error for ``POST /v1/auth/refresh`` failures."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        status_code: int | None = None,
+        code: str = "",
+        retryable: bool = False,
+        is_conflict: bool = False,
+    ) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.code = code
+        self.retryable = retryable
+        self.is_conflict = is_conflict
+
+
+class TerminalAuthError(AuthRefreshError):
+    """Confirmed terminal session rejection (revoked/expired/missing session).
+
+    Callers must treat this as logged-out and stop retrying the refused token.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        status_code: int | None = 401,
+        code: str = DEFAULT_TERMINAL_REFRESH_CODE,
+    ) -> None:
+        super().__init__(
+            message,
+            status_code=status_code,
+            code=code,
+            retryable=False,
+            is_conflict=False,
+        )
+
+
+class TransientAuthError(AuthRefreshError):
+    """Non-verdict / temporary failure (network, 5xx, 429, 409 conflict, proxy 401).
+
+    Callers must retry and NEVER treat this as logged-out.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        status_code: int | None = None,
+        code: str = "",
+        is_conflict: bool = False,
+    ) -> None:
+        super().__init__(
+            message,
+            status_code=status_code,
+            code=code,
+            retryable=True,
+            is_conflict=is_conflict,
+        )
 
 
 def classify_refresh_refusal(reason: str | None) -> tuple[int, dict[str, Any]]:
@@ -87,12 +158,49 @@ def _parse_body(body: dict[str, Any] | str | bytes | None) -> dict[str, Any] | N
     return None
 
 
-def _extract_code(payload: dict[str, Any]) -> str:
-    for key in ("code", "error", "reason"):
-        val = payload.get(key)
+def _extract_bool(payload: dict[str, Any], key: str) -> bool | None:
+    val = payload.get(key)
+    if isinstance(val, bool):
+        return val
+    detail = payload.get("detail")
+    if isinstance(detail, dict):
+        nested = detail.get(key)
+        if isinstance(nested, bool):
+            return nested
+    return None
+
+
+def _extract_codes(payload: dict[str, Any]) -> list[str]:
+    out: list[str] = []
+    detail = payload.get("detail")
+    candidates = [
+        payload.get("code"),
+        payload.get("error_code"),
+        payload.get("error"),
+        payload.get("reason"),
+    ]
+    if isinstance(detail, dict):
+        candidates.extend(
+            [
+                detail.get("code"),
+                detail.get("error_code"),
+                detail.get("error"),
+                detail.get("reason"),
+            ]
+        )
+    elif isinstance(detail, str):
+        candidates.append(detail)
+    for val in candidates:
         if isinstance(val, str) and val.strip():
-            return val.strip().lower()
-    return ""
+            norm = val.strip().lower()
+            if norm not in out:
+                out.append(norm)
+    return out
+
+
+def _extract_code(payload: dict[str, Any]) -> str:
+    codes = _extract_codes(payload)
+    return codes[0] if codes else ""
 
 
 def is_retryable_refresh_response(
@@ -106,13 +214,42 @@ def is_retryable_refresh_response(
     if status_code == 409:
         if payload is None:
             return True
-        if payload.get("retryable") is True or payload.get("terminal") is False:
+        if _extract_bool(payload, "retryable") is True or _extract_bool(payload, "terminal") is False:
             return True
-        if _extract_code(payload) in RETRYABLE_REFRESH_CODES:
+        if any(c in RETRYABLE_REFRESH_CODES for c in _extract_codes(payload)):
             return True
-    if payload is not None and payload.get("retryable") is True and payload.get("terminal") is False:
+    if payload is not None and _extract_bool(payload, "retryable") is True and _extract_bool(payload, "terminal") is False:
         return True
     return False
+
+
+def is_refresh_conflict_retryable(
+    status_code: int,
+    body: dict[str, Any] | str | bytes | None = None,
+) -> bool:
+    """Return True when the gateway signaled a concurrent refresh conflict to retry with jitter."""
+    if status_code == 409 and is_retryable_refresh_response(status_code, body):
+        return True
+    payload = _parse_body(body)
+    if payload is None:
+        return False
+    if _extract_bool(payload, "retryable") is True and _extract_bool(payload, "terminal") is False:
+        return True
+    if _extract_bool(payload, "terminal") is not True:
+        if any(c in RETRYABLE_REFRESH_CODES for c in _extract_codes(payload)):
+            return True
+    return False
+
+
+def refresh_conflict_backoff_ms(attempt: int, jitter_seed: int | None = None) -> int:
+    """Canonical jittered backoff (ms) for ``409 refresh_in_progress`` conflict retries.
+
+    Matches Desktop/iOS ``refresh_conflict_backoff_ms`` 1:1:
+    attempt 0 -> 180..330ms, attempt 1 -> 420..570ms, attempt 2+ -> 850..1000ms.
+    """
+    base = 180 if attempt <= 0 else (420 if attempt == 1 else 850)
+    seed = secrets.randbelow(151) if jitter_seed is None else (abs(int(jitter_seed)) % 151)
+    return base + seed
 
 
 def is_terminal_refresh_response(
@@ -133,9 +270,15 @@ def is_terminal_refresh_response(
     payload = _parse_body(body)
     if payload is None:
         return False
-    if payload.get("terminal") is False or payload.get("retryable") is True:
+    if _extract_bool(payload, "terminal") is False or _extract_bool(payload, "retryable") is True:
         return False
-    if payload.get("terminal") is True:
+    if _extract_bool(payload, "terminal") is True:
         return True
-    code = _extract_code(payload)
-    return code in TERMINAL_REFRESH_CODES or code in REFRESH_REFUSAL_REASON_TO_CODE
+    for code in _extract_codes(payload):
+        if (
+            code in TERMINAL_REFRESH_CODES
+            or code in REFRESH_REFUSAL_REASON_TO_CODE
+            or code in _EXTRA_TERMINAL_CODES
+        ):
+            return True
+    return False
