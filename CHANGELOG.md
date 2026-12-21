@@ -2,6 +2,16 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.19.0 - 2026-12-21
+
+### Added
+- Canonical Zero-Trust Proof-of-Possession and Hybrid Post-Quantum KEM client (`imperal_sdk.auth.pop`): single owner for persistent `~/.imperal/pop.json` device identity, `X-Imperal-Proof` signing (`ES256` and hybrid `ES256+ML-DSA-65`), dynamic `X25519-MLKEM768` / `X25519` KEM binding from `/.well-known/auth-config`, `auth_headers(...)`, and `async_pop_request_hook(...)`. Added optional `imperal-sdk[pq]` extra (`dilithium-py`, `kyber-py`).
+- Canonical refresh-token refusal taxonomy (`imperal_sdk.auth.refresh`): single source of truth (`TERMINAL_REFRESH_CODES`, `RETRYABLE_REFRESH_CODES`, `classify_refresh_refusal`, `is_terminal_refresh_response`, `is_retryable_refresh_response`) matching gateway `/v1/auth/refresh` and Desktop/Mobile clients (409 `refresh_in_progress` retryable vs structured 401 terminal codes).
+- Unified agent steering, live inventory, wake/poke, and push-device wire contracts (`imperal_sdk.steering`): `pending_steer_path`, `pending_steer_ack`, `events_path`, `control_request`, `live_agents_path` (`AGENT_CATEGORIES`: `mcp`, `terminal`, `desktop`, `cloud`, `shared`), `poke_agent_request`, `wake_session_request`, `push_devices_path`, `push_device_register_request`, and `push_device_delete_path`.
+
+### Security
+- Secret mask (`imperal_sdk.secret_mask`): masks Imperal zero-trust artifacts — WebSocket tickets (`imperal.ticket.*`), opaque API keys (`imp_k_*`, `imp_sk_*`, `imp_ak_*`), prefixed refresh tokens (`cli_*`, `desktop_*`, `ios_*`, `watch_*`, `android_*`, `app_*`), `X-Imperal-Proof` / `X-Device-Proof` headers, `Cookie` / `Set-Cookie` session headers, and sensitive URL query parameters (`?ticket=`, `&access_token=`, etc.).
+
 ## 6.18.3 - 2026-12-12
 
 ### Fixed

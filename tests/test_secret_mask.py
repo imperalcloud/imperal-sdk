@@ -267,3 +267,36 @@ def test_ipsec_secrets_in_a_crlf_file_and_a_quoted_value_with_text_after_it():
         out = scrub_secrets(line)
         assert secret not in out and "ipsec-secret" in out, repr(line)
     assert scrub_secrets(": RSA moon.pem %prompt\r\n") == ": RSA moon.pem %prompt\r\n"
+
+
+def test_imperal_zero_trust_tokens_proof_cookies_and_query_secrets_are_masked():
+    """Tenant Vault & SDK single masker: opaque Imperal keys, WS tickets, PoP headers, cookies, and query secrets."""
+    cases = [
+        ("wss://auth.imperal.io/v1/voice/live?ticket=Tk9aBcDeFgHiJkLmNoPqRsTuVwXy01", "url-query-secret",
+         "Tk9aBcDeFgHiJkLmNoPqRsTuVwXy01"),
+        ("https://auth.imperal.io/cb?access_token=AbCdEfGh1234567890&state=ok", "url-query-secret",
+         "AbCdEfGh1234567890"),
+        ("Sec-WebSocket-Protocol: imperal.voice.v1, imperal.ticket.AbCdEfGh1234567890XyZ", "imperal-ticket",
+         "AbCdEfGh1234567890XyZ"),
+        ("X-Imperal-Proof: eyJhbGciOiJQM04tTUxEU0E2NSJ9.payload.sig12345", "auth-header",
+         "eyJhbGciOiJQM04tTUxEU0E2NSJ9.payload.sig12345"),
+        ("Cookie: imperal_session=AbCdEfGh1234567890XyZ; Path=/", "cookie-header",
+         "AbCdEfGh1234567890XyZ"),
+        ("key imp_k_AbCdEfGh1234567890XyZ ok", "imperal-api-key",
+         "imp_k_AbCdEfGh1234567890XyZ"),
+        ("refresh desktop_AbCdEfGh1234567890IjKlMnOpQrStUvWxYz012345 ok", "imperal-refresh-token",
+         "desktop_AbCdEfGh1234567890IjKlMnOpQrStUvWxYz012345"),
+        ("refresh cli_AbCdEfGh1234567890IjKlMnOpQrStUvWxYz012345 ok", "imperal-refresh-token",
+         "cli_AbCdEfGh1234567890IjKlMnOpQrStUvWxYz012345"),
+        ("refresh ios_AbCdEfGh1234567890IjKlMnOpQrStUvWxYz012345 ok", "imperal-refresh-token",
+         "ios_AbCdEfGh1234567890IjKlMnOpQrStUvWxYz012345"),
+        ("refresh watch_AbCdEfGh1234567890IjKlMnOpQrStUvWxYz012345 ok", "imperal-refresh-token",
+         "watch_AbCdEfGh1234567890IjKlMnOpQrStUvWxYz012345"),
+    ]
+    for text, kind, secret in cases:
+        out, masked = mask(text)
+        assert secret not in out, (text, out)
+        assert any(m.rule == kind for m in masked), (text, out, masked)
+    # non-secret query params, snake_case identifiers, and plain prose stay untouched
+    assert scrub_secrets("https://example.com/docs/path?page=2&limit=50") == "https://example.com/docs/path?page=2&limit=50"
+    assert scrub_secrets("app_configuration_manager_default_service_name_handler") == "app_configuration_manager_default_service_name_handler"

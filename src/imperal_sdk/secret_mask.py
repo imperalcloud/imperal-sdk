@@ -74,6 +74,9 @@ _TOKENS = (
     ("telegram-bot-token", re.compile(r"\b\d{8,10}:AA[A-Za-z0-9_\-]{33}\b")),
     ("jwt", re.compile(r"\beyJ[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+")),
     ("vault-token", re.compile(r"\bhv[sbr]\.[A-Za-z0-9_\-]{20,}")),
+    ("imperal-ticket", re.compile(r"\bimperal\.ticket\.[A-Za-z0-9_\-]{16,}")),
+    ("imperal-api-key", re.compile(r"\bimp_(?:k|sk|ak)_[A-Za-z0-9_\-]{16,}")),
+    ("imperal-refresh-token", re.compile(r"\b(?:cli|desktop|ios|watch|android|app)_(?=[A-Za-z0-9_\-]*[A-Z0-9\-])[A-Za-z0-9_\-]{40,}\b")),
     ("bearer", re.compile(r"(?i)(?<=bearer )[A-Za-z0-9._\-]{10,}")),
 )
 # a password on a command line: the MySQL clients take it glued to ``-p``, sshpass after ``-p``; ``mkdir -p`` stays
@@ -84,9 +87,17 @@ _CLI_SSHPASS = re.compile(r"(\bsshpass\s+-p\s*)('[^'\n]*'|\"[^\"\n]*\"|\S+)")
 _URL_PASSWORD = re.compile(r"(?i)(?<![a-z0-9+.-])([a-z][a-z0-9+.\-]{0,31}://[^\s:/@'\"<>]*:)([^\s@/'\"<>]+)(@)")
 # a token alone as URL user-info (``https://ghp_x@github.com``): a user name before ``@`` with no password
 _URL_TOKEN = re.compile(r"(?i)(?<![a-z0-9+.-])([a-z][a-z0-9+.-]{0,31}://)([^\s/@:]{8,})(@)")
-# the credential after an auth scheme or in a token header
+# a credential carried in a URL query string (``?ticket=...``, ``&access_token=...``): parameter name stays, value goes
+_URL_QUERY_SECRET = re.compile(
+    r"(?i)([?&](?:access_token|refresh_token|id_token|auth_token|token|ticket|api_key|apikey|secret|"
+    r"session_token|sig|signature)=)([^\s&'\"#<>]{8,})"
+)
+# the credential after an auth scheme or in a token / proof header
 _AUTH_HEADER = re.compile(r"(?i)\b((?:proxy-)?authorization[\"']?\s*[:=]\s*[\"']?(?:(?:basic|bearer|token|digest|"
-                          r"negotiate)\s+)?|x-(?:service|api|vault|auth|access)-(?:token|key)\s*:\s*)([^\s\"',;]+)")
+                          r"negotiate)\s+)?|x-(?:service|api|vault|auth|access)-(?:token|key)\s*:\s*|"
+                          r"x-(?:imperal|device)-proof\s*:\s*)([^\s\"',;]+)")
+# HTTP Cookie / Set-Cookie header carrying session credentials (key=value pairs)
+_COOKIE_HEADER = re.compile(r"(?i)\b((?:set-)?cookie\s*:\s*)([A-Za-z0-9_.\-]+=[A-Za-z0-9_.~+/=%\-]{8,}[^\r\n\"']*)")
 # an IPsec secrets line (strongSwan / Libreswan ipsec.secrets): ``%any %any : PSK "x"``, ``: XAUTH user "x"``,
 # ``: RSA key.pem "passphrase"`` -- the selectors and the key file stay, the secret goes
 _IPSEC_SECRET = re.compile(r"""(?im)^([^\n#]*?:[ \t]*(?:PSK|EAP|XAUTH|NTLM|PIN)[ \t]+(?:[^\s"'#]+[ \t]+)??)"""
@@ -294,7 +305,9 @@ def _rules(m: "_Masker", code: bool) -> tuple:
     m.sub("cli-password", _CLI_SSHPASS, keep=1, value=2)
     m.sub("url-password", _URL_PASSWORD, keep=1, value=2, tail=3)
     m.sub("url-token", _URL_TOKEN, keep=1, value=2, tail=3)
+    m.sub("url-query-secret", _URL_QUERY_SECRET, keep=1, value=2)
     m.sub("auth-header", _AUTH_HEADER, keep=1, value=2)
+    m.sub("cookie-header", _COOKIE_HEADER, keep=1, value=2)
     m.sub("ipsec-secret", _IPSEC_SECRET, keep=1, value=2)
     m.sub("ipsec-secret", _IPSEC_KEY_PASS, keep=1, value=2)
     for kind, rx in _TOKENS:

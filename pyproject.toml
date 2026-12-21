@@ -82,6 +82,11 @@ code-index-embed = [
     'model2vec>=0.8.2; sys_platform != "darwin" or platform_machine != "x86_64" or python_version < "3.13"',
     'numpy>=2; sys_platform != "darwin" or platform_machine != "x86_64" or python_version < "3.13"',
 ]
+# imperal_sdk.auth.pop: hybrid Post-Quantum signatures (ML-DSA-65) and KEM (ML-KEM-768).
+pq = [
+    'dilithium-py>=1.5.1; python_version >= "3.10"',
+    'kyber-py>=1.2.0; python_version >= "3.10"',
+]
 
 [project.scripts]
 imperal = "imperal_sdk.cli.main:cli"
