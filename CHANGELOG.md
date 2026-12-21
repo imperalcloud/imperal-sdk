@@ -2,6 +2,12 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.19.2 - 2026-12-21
+
+### Fixed
+- Zero-trust refresh resilience (`imperal_sdk.auth.session`, `imperal_sdk.auth.refresh`): empty HTTP 401 responses from proxies/edges are now treated as `TransientAuthError` instead of writing a terminal `refresh-refused` poison pill; `TokenManager` releases the cross-process machine file lock before backing off and retrying on `429` / `5xx` (honoring `Retry-After`) in addition to `409 refresh_in_progress`.
+- Refresh & auth headers (`imperal_sdk.auth.session`, `imperal_sdk.auth.pop`): `refresh_token_pair` now sends an explicit client `User-Agent` (matching `client_name`, falling back to `imperal-sdk/<version>`) instead of `python-httpx`, and exposes `retry_after_s` on `TransientAuthError`.
+
 ## 6.19.1 - 2026-12-21
 
 ### Added

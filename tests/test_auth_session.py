@@ -291,3 +291,73 @@ def test_cross_event_loop_safety_and_make_token_provider(tmp_path):
     # Run force_refresh on a BRAND-NEW loop 2: must adopt t2 cleanly without loop error or refresh call
     assert asyncio.run(provider.force_refresh()) == t2
     assert calls == 0
+
+
+@respx.mock
+@pytest.mark.asyncio
+async def test_empty_401_is_transient_and_sets_client_user_agent(tmp_path):
+    """Empty 401 (proxy/edge drop) must NEVER write refresh-refused poison pill;
+    refresh requests must also carry an explicit client User-Agent (never python-httpx)."""
+    store = _make_store(tmp_path)
+    now = time.time()
+    store.save({"access_token": _fake_jwt(now - 5), "refresh_token": "rt_empty401", "access_expires_at": now - 5})
+    respx.get("https://auth.test/v1/auth/.well-known/auth-config").mock(return_value=httpx.Response(404))
+
+    seen_ua: list[str] = []
+
+    def _empty_401(req: httpx.Request) -> httpx.Response:
+        seen_ua.append(req.headers.get("user-agent", ""))
+        return httpx.Response(401, content=b"")
+
+    respx.post("https://auth.test/v1/auth/refresh").mock(side_effect=_empty_401)
+    mgr = TokenManager(store=store, client_name="webbee/0.7.61", sibling_retry_delay_s=0.0)
+    with pytest.raises(TransientAuthError):
+        await mgr.ensure_access_token("https://auth.test")
+    assert store.is_refused("rt_empty401") is False
+    assert seen_ua == ["webbee/0.7.61"]
+
+
+@respx.mock
+@pytest.mark.asyncio
+async def test_429_and_503_release_lock_and_honor_retry_after(tmp_path):
+    store = _make_store(tmp_path)
+    now = time.time()
+    new_at = _fake_jwt(now + 900)
+    store.save({"access_token": _fake_jwt(now - 10), "refresh_token": "rt_429", "access_expires_at": now - 10})
+    respx.get("https://auth.test/v1/auth/.well-known/auth-config").mock(return_value=httpx.Response(404))
+    respx.post("https://auth.test/v1/auth/refresh").mock(
+        side_effect=[
+            httpx.Response(429, headers={"Retry-After": "1.5"}, text="slow down"),
+            httpx.Response(503, headers={"Retry-After": "0.5"}, text="restarting"),
+            httpx.Response(200, json={"access_token": new_at, "refresh_token": "rt_429_next", "expires_in": 900}),
+        ]
+    )
+
+    lock_held = False
+    slept: list[float] = []
+
+    def _acq(_p: Path, _w: float):
+        nonlocal lock_held
+        lock_held = True
+        return 1
+
+    def _rel(_fd):
+        nonlocal lock_held
+        lock_held = False
+
+    async def _sleep(sec: float):
+        assert lock_held is False, "Cross-process lock must be released during 429/503 Retry-After sleep!"
+        slept.append(sec)
+
+    mgr = TokenManager(
+        store=store,
+        client_name="imperal-mcp/0.9.38",
+        lock_acquire=_acq,
+        lock_release=_rel,
+        sleep_fn=_sleep,
+    )
+    tok = await mgr.ensure_access_token("https://auth.test")
+    assert tok == new_at
+    assert slept == [1.5, 0.5]
+    assert store.load()["refresh_token"] == "rt_429_next"
+

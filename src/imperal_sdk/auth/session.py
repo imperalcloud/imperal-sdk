@@ -334,6 +334,20 @@ def client_meta_headers(
     return hdrs
 
 
+def _parse_retry_after_s(header_value: str | None) -> float | None:
+    """Parse HTTP ``Retry-After`` delta-seconds (clamped to 0.1..5.0s for responsive CLI retry)."""
+    raw = (header_value or "").strip()
+    if not raw:
+        return None
+    try:
+        secs = float(raw)
+    except ValueError:
+        return None
+    if secs <= 0:
+        return None
+    return max(0.1, min(secs, 5.0))
+
+
 async def refresh_token_pair(
     api_url: str,
     refresh_token: str,
@@ -357,6 +371,7 @@ async def refresh_token_pair(
 
     device_id = get_device_id(state_path=pop_state_path)
     clean_surface = (surface or "cli").strip() or "cli"
+    user_agent = (os.getenv("IMPERAL_CLIENT_NAME") or client_name or "imperal-sdk").strip()[:80] or "imperal-sdk"
 
     async def _send(cli: httpx.AsyncClient) -> httpx.Response:
         payload: dict[str, Any] = {
@@ -370,6 +385,7 @@ async def refresh_token_pair(
         headers: dict[str, str] = {
             "Content-Type": "application/json",
             "Accept": "application/json",
+            "User-Agent": user_agent,
             **client_meta_headers(
                 surface=clean_surface,
                 client_name=client_name,
@@ -388,7 +404,7 @@ async def refresh_token_pair(
         if client is not None:
             resp = await _send(client)
         else:
-            async with httpx.AsyncClient(timeout=timeout) as cli:
+            async with httpx.AsyncClient(timeout=timeout, headers={"User-Agent": user_agent}) as cli:
                 resp = await _send(cli)
     except httpx.HTTPError as exc:
         raise TransientAuthError(f"refresh transport error: {type(exc).__name__}") from exc
@@ -399,6 +415,7 @@ async def refresh_token_pair(
             raise TransientAuthError("refresh response missing access_token", status_code=200)
         return body
 
+    retry_after_s = _parse_retry_after_s(resp.headers.get("retry-after") if hasattr(resp, "headers") else None)
     code = _extract_code(body) if isinstance(body, dict) else ""
     if is_refresh_conflict_retryable(resp.status_code, body):
         raise TransientAuthError(
@@ -406,6 +423,7 @@ async def refresh_token_pair(
             status_code=resp.status_code,
             code=code or "refresh_in_progress",
             is_conflict=True,
+            retry_after_s=retry_after_s,
         )
     if is_retryable_refresh_response(resp.status_code, body):
         raise TransientAuthError(
@@ -413,6 +431,7 @@ async def refresh_token_pair(
             status_code=resp.status_code,
             code=code,
             is_conflict=False,
+            retry_after_s=retry_after_s,
         )
     if is_terminal_refresh_response(resp.status_code, body):
         raise TerminalAuthError(
@@ -421,10 +440,10 @@ async def refresh_token_pair(
             code=code or DEFAULT_TERMINAL_REFRESH_CODE,
         )
     if resp.status_code == 401:
-        # Backward-compat for legacy FastAPI detail-only ({"detail": "..."}) or empty 401
-        # from /v1/auth/refresh, while NEVER treating proxy error JSON (e.g. {"error": "upstream_timeout"}),
-        # explicit non-terminal flags, or non-JSON HTML error pages as a logout verdict.
-        raw_trimmed = (resp.content or b"").strip()
+        # Backward-compat for legacy FastAPI detail-only ({"detail": "..."}) 401
+        # from /v1/auth/refresh, while NEVER treating empty proxy/gateway 401s,
+        # proxy error JSON (e.g. {"error": "upstream_timeout"}), explicit
+        # non-terminal flags, or non-JSON HTML error pages as a logout verdict.
         has_structured_code = isinstance(body, dict) and bool(
             str(body.get("code") or "").strip() or str(body.get("error") or "").strip()
         )
@@ -434,8 +453,9 @@ async def refresh_token_pair(
             and body.get("retryable") is not True
             and not has_structured_code
             and isinstance(body.get("detail"), str)
+            and bool(body["detail"].strip())
         )
-        if not raw_trimmed or is_legacy_detail_only:
+        if is_legacy_detail_only:
             raise TerminalAuthError(
                 f"session expired ({DEFAULT_TERMINAL_REFRESH_CODE})",
                 status_code=401,
@@ -446,6 +466,7 @@ async def refresh_token_pair(
         status_code=resp.status_code,
         code=code,
         is_conflict=False,
+        retry_after_s=retry_after_s,
     )
 
 
@@ -604,14 +625,19 @@ class TokenManager:
                     try:
                         tok = await self._do_refresh(api_url, fresh_rt)
                     except TransientAuthError as exc:
-                        if not exc.is_conflict:
+                        can_retry = exc.is_conflict or exc.status_code in (429, 503)
+                        if not can_retry:
                             raise
                         # Release cross-process lock BEFORE backing off so a racing sibling
                         # can finish persisting its rotated pair to disk.
                         self._release_file_lock_sync(file_lock)
                         lock_held = False
                         if attempt < self.max_conflict_retries:
-                            delay_s = refresh_conflict_backoff_ms(attempt) / 1000.0
+                            delay_s = (
+                                exc.retry_after_s
+                                if exc.retry_after_s is not None
+                                else refresh_conflict_backoff_ms(attempt) / 1000.0
+                            )
                             await self._sleep(delay_s)
                             continue
                         raise

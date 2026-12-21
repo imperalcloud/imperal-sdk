@@ -427,7 +427,7 @@ async def fetch_kem_binding(
             if client is not None:
                 resp = await client.get(url, timeout=5.0)
             else:
-                async with httpx.AsyncClient(timeout=5.0) as cli:
+                async with httpx.AsyncClient(timeout=5.0, headers={"User-Agent": "imperal-sdk"}) as cli:
                     resp = await cli.get(url)
             if resp.status_code == 200:
                 data = resp.json()

@@ -60,12 +60,14 @@ class AuthRefreshError(RuntimeError):
         code: str = "",
         retryable: bool = False,
         is_conflict: bool = False,
+        retry_after_s: float | None = None,
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.code = code
         self.retryable = retryable
         self.is_conflict = is_conflict
+        self.retry_after_s = retry_after_s
 
 
 class TerminalAuthError(AuthRefreshError):
@@ -103,6 +105,7 @@ class TransientAuthError(AuthRefreshError):
         status_code: int | None = None,
         code: str = "",
         is_conflict: bool = False,
+        retry_after_s: float | None = None,
     ) -> None:
         super().__init__(
             message,
@@ -110,6 +113,7 @@ class TransientAuthError(AuthRefreshError):
             code=code,
             retryable=True,
             is_conflict=is_conflict,
+            retry_after_s=retry_after_s,
         )
 
 
