@@ -1,0 +1,3892 @@
+{
+  "http_path_count": 443,
+  "openapi_sha256": "b86bbba4df8e4bdc9f8b6670637028ebf96a3d19edbacdf732e7aec32b24ae7b",
+  "routes": {
+    "/api/v1/signals/emit": {
+      "POST": {
+        "body": {
+          "properties": [
+            "key",
+            "metadata",
+            "value"
+          ],
+          "required": [
+            "key",
+            "value"
+          ]
+        }
+      }
+    },
+    "/healthz": {
+      "GET": {}
+    },
+    "/readyz": {
+      "GET": {}
+    },
+    "/v1/actions": {
+      "GET": {},
+      "POST": {
+        "body": {
+          "properties": [
+            "action_price",
+            "action_type",
+            "app_id",
+            "chain_id",
+            "completed_at",
+            "duration_ms",
+            "error",
+            "extension_price",
+            "heartbeat_count",
+            "intent_type",
+            "is_byollm_chain",
+            "kernel_local_at",
+            "llm_model",
+            "llm_per_purpose",
+            "llm_provider",
+            "llm_steps",
+            "llm_total_calls",
+            "llm_total_cost_usd",
+            "llm_total_tokens",
+            "message_preview",
+            "parent_task_id",
+            "pii_redaction_level",
+            "platform_fee",
+            "result_preview",
+            "retention_class",
+            "severity",
+            "status",
+            "tenant_id",
+            "tokens_used",
+            "tool_name",
+            "trace_id",
+            "user_id",
+            "worker_id"
+          ],
+          "required": [
+            "action_type",
+            "status",
+            "trace_id",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/actions/stats": {
+      "GET": {}
+    },
+    "/v1/actions/stats/extension/{app_id}": {
+      "GET": {}
+    },
+    "/v1/actions/stats/marketplace/{app_id}": {
+      "GET": {}
+    },
+    "/v1/actions/{trace_id}": {
+      "GET": {}
+    },
+    "/v1/activity/recent": {
+      "GET": {}
+    },
+    "/v1/activity/steps/{ref}": {
+      "GET": {}
+    },
+    "/v1/activity/turns/{turn_ref}": {
+      "GET": {}
+    },
+    "/v1/admin/apps": {
+      "GET": {}
+    },
+    "/v1/admin/apps/pending": {
+      "GET": {}
+    },
+    "/v1/admin/apps/sync-names": {
+      "POST": {}
+    },
+    "/v1/admin/apps/sync-pricing": {
+      "POST": {}
+    },
+    "/v1/admin/apps/{app_id}": {
+      "DELETE": {
+        "body": {
+          "properties": [
+            "confirm_name",
+            "force"
+          ],
+          "required": [
+            "confirm_name"
+          ]
+        }
+      }
+    },
+    "/v1/admin/apps/{app_id}/approve": {
+      "POST": {}
+    },
+    "/v1/admin/apps/{app_id}/deploy-source": {
+      "GET": {}
+    },
+    "/v1/admin/apps/{app_id}/deploys": {
+      "POST": {
+        "body": {
+          "properties": [
+            "commit_sha",
+            "error_message",
+            "status"
+          ],
+          "required": [
+            "commit_sha"
+          ]
+        }
+      }
+    },
+    "/v1/admin/apps/{app_id}/metadata": {
+      "POST": {
+        "body": {
+          "properties": [
+            "display_name",
+            "short_description"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/admin/apps/{app_id}/reject": {
+      "POST": {
+        "body": {
+          "properties": [
+            "reason"
+          ],
+          "required": [
+            "reason"
+          ]
+        }
+      }
+    },
+    "/v1/admin/apps/{app_id}/status": {
+      "POST": {
+        "body": {
+          "properties": [
+            "status"
+          ],
+          "required": [
+            "status"
+          ]
+        }
+      }
+    },
+    "/v1/admin/apps/{app_id}/sync-pricing": {
+      "POST": {}
+    },
+    "/v1/admin/developer/config": {
+      "GET": {}
+    },
+    "/v1/admin/developer/tier": {
+      "POST": {
+        "body": {
+          "properties": [
+            "tier",
+            "user_id"
+          ],
+          "required": [
+            "tier",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/admin/payouts/pending": {
+      "GET": {}
+    },
+    "/v1/admin/payouts/{payout_id}/approve": {
+      "POST": {
+        "body": {
+          "properties": [
+            "note"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/admin/payouts/{payout_id}/reject": {
+      "POST": {
+        "body": {
+          "properties": [
+            "note"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/admin/tenant-defaults": {
+      "GET": {},
+      "PATCH": {
+        "body": {
+          "properties": [
+            "action_narrator_max_tokens",
+            "automation_condition_max_tokens",
+            "automation_main_max_tokens",
+            "chain_arg_refs_max_tokens",
+            "chain_max_refs_per_args",
+            "chain_narrative_max_tokens",
+            "chain_prior_step_max_chars",
+            "chain_prior_total_max_chars",
+            "chat_max_input_chars",
+            "classifier_fact_ledger_window",
+            "coding_remote",
+            "confirmation_actions",
+            "confirmation_card_tokens",
+            "confirmation_enabled",
+            "confirmation_overrides",
+            "confirmation_ttl",
+            "conversational_max_tokens",
+            "cross_turn_max_refs",
+            "default_max_result_tokens",
+            "execution_max_tokens",
+            "history_ttl_days",
+            "hub_dispatch_max_depth",
+            "intent_classifier_planner_max_tokens",
+            "judge_digest_chars",
+            "judge_max_tokens",
+            "kav_max_retries",
+            "language",
+            "list_truncate_items",
+            "max_micro_context_bytes",
+            "max_response_tokens",
+            "max_tool_rounds",
+            "narration_history_limit",
+            "narrator_structured_data_chars",
+            "navigate_max_tokens",
+            "notifications",
+            "planner_max_tokens",
+            "proactivity_enabled",
+            "proactivity_lock",
+            "prose_judge_max_tokens",
+            "quality_ceiling_tokens",
+            "responses_judge_max_tokens",
+            "routing_context",
+            "routing_max_tokens",
+            "rule_engine_max_tokens",
+            "security",
+            "semantic_verifier_max_tokens",
+            "spend_limits",
+            "spend_limits_ceiling",
+            "step_reclassify_max_tokens",
+            "string_truncate_chars",
+            "structured_gen_max_tokens",
+            "system_handlers_max_tokens",
+            "tool_picker_max_tokens",
+            "voice",
+            "voice_reply_mode",
+            "voice_speed"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/agencies": {
+      "GET": {},
+      "POST": {
+        "body": {
+          "properties": [
+            "agency_id",
+            "display_name",
+            "domain",
+            "settings"
+          ],
+          "required": [
+            "agency_id",
+            "display_name"
+          ]
+        }
+      }
+    },
+    "/v1/agencies/me": {
+      "GET": {}
+    },
+    "/v1/agencies/{agency_id}": {
+      "GET": {}
+    },
+    "/v1/agencies/{agency_id}/settings": {
+      "PUT": {
+        "body": {
+          "properties": [
+            "compliance_tier",
+            "extra",
+            "logo_dark_url",
+            "logo_url",
+            "retention_days"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/agencies/{agency_id}/theme": {
+      "DELETE": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "colors",
+            "density",
+            "radius"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/agent/sessions": {
+      "POST": {
+        "body": {
+          "properties": [
+            "attachments",
+            "coding_context",
+            "goal",
+            "marathon",
+            "slot",
+            "start_now",
+            "steer_iid",
+            "surface",
+            "task",
+            "user_id"
+          ],
+          "required": [
+            "task",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/agent/sessions/active": {
+      "GET": {}
+    },
+    "/v1/agent/sessions/{session_id}/cancel": {
+      "POST": {}
+    },
+    "/v1/agent/sessions/{session_id}/drop": {
+      "POST": {
+        "body": {
+          "properties": [
+            "steer_iid"
+          ],
+          "required": [
+            "steer_iid"
+          ]
+        }
+      }
+    },
+    "/v1/agent/sessions/{session_id}/inbox/reader": {
+      "DELETE": {},
+      "POST": {
+        "body": {
+          "properties": [
+            "reader",
+            "ttl_s"
+          ],
+          "required": [
+            "reader"
+          ]
+        }
+      }
+    },
+    "/v1/agent/sessions/{session_id}/inject": {
+      "POST": {
+        "body": {
+          "properties": [
+            "attachments",
+            "steer_iid",
+            "text"
+          ],
+          "required": [
+            "text"
+          ]
+        }
+      }
+    },
+    "/v1/agent/sessions/{session_id}/jobs/adopt": {
+      "POST": {}
+    },
+    "/v1/agent/sessions/{session_id}/jobs/{n}/report": {
+      "POST": {}
+    },
+    "/v1/agent/sessions/{session_id}/mode": {
+      "POST": {
+        "body": {
+          "properties": [
+            "mode"
+          ],
+          "required": [
+            "mode"
+          ]
+        }
+      }
+    },
+    "/v1/agent/sessions/{session_id}/pending-steer": {
+      "GET": {}
+    },
+    "/v1/agent/sessions/{session_id}/pending-steer/ack": {
+      "POST": {
+        "body": {
+          "properties": [
+            "iid",
+            "reader",
+            "shown"
+          ],
+          "required": [
+            "iid"
+          ]
+        }
+      }
+    },
+    "/v1/agent/sessions/{session_id}/remote": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "enabled",
+            "mirror",
+            "steer"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/agent/sessions/{session_id}/result": {
+      "POST": {
+        "body": {
+          "properties": [
+            "req_id",
+            "result"
+          ],
+          "required": [
+            "req_id"
+          ]
+        }
+      }
+    },
+    "/v1/agent/sessions/{session_id}/stream": {
+      "GET": {}
+    },
+    "/v1/agent/sessions/{session_id}/thread": {
+      "GET": {}
+    },
+    "/v1/agent/sessions/{session_id}/tier": {
+      "POST": {
+        "body": {
+          "properties": [
+            "tier"
+          ],
+          "required": [
+            "tier"
+          ]
+        }
+      }
+    },
+    "/v1/agent/sessions/{session_id}/wake": {
+      "POST": {
+        "body": {
+          "properties": [
+            "iid",
+            "reason",
+            "text",
+            "user_id"
+          ],
+          "required": [
+            "iid",
+            "text",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/agents": {
+      "GET": {}
+    },
+    "/v1/agents/boards": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "doc",
+            "version"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/agents/live-sessions": {
+      "GET": {}
+    },
+    "/v1/agents/rooms": {
+      "GET": {}
+    },
+    "/v1/agents/rooms/act": {
+      "POST": {
+        "body": {
+          "properties": [
+            "board",
+            "goal",
+            "name",
+            "op",
+            "order",
+            "role",
+            "room",
+            "session",
+            "version"
+          ],
+          "required": [
+            "op",
+            "room"
+          ]
+        }
+      }
+    },
+    "/v1/agents/rooms/of/{session_id}": {
+      "GET": {}
+    },
+    "/v1/agents/{session_id}/poke": {
+      "POST": {
+        "body": {
+          "properties": [
+            "from_session",
+            "iid",
+            "reason",
+            "text"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/apps/{app_id}/sessions/{user_id}/messages": {
+      "GET": {}
+    },
+    "/v1/audit": {
+      "GET": {}
+    },
+    "/v1/auth/.well-known/auth-config": {
+      "GET": {}
+    },
+    "/v1/auth/.well-known/jwks.json": {
+      "GET": {}
+    },
+    "/v1/auth/cli/codes": {
+      "POST": {
+        "body": {
+          "properties": [
+            "code_challenge",
+            "redirect_uri",
+            "state"
+          ],
+          "required": [
+            "code_challenge",
+            "redirect_uri",
+            "state"
+          ]
+        }
+      }
+    },
+    "/v1/auth/cli/device/approve": {
+      "POST": {
+        "body": {
+          "properties": [
+            "request_id",
+            "user_code"
+          ],
+          "required": [
+            "user_code"
+          ]
+        }
+      }
+    },
+    "/v1/auth/cli/device/authorize": {
+      "POST": {
+        "body": {
+          "properties": [
+            "account",
+            "app_version",
+            "client_kind",
+            "code_challenge",
+            "code_challenge_method",
+            "device_id",
+            "device_name",
+            "device_type",
+            "os_name",
+            "os_version",
+            "surface"
+          ],
+          "required": [
+            "code_challenge"
+          ]
+        }
+      }
+    },
+    "/v1/auth/cli/device/deny": {
+      "POST": {
+        "body": {
+          "properties": [
+            "request_id",
+            "user_code"
+          ],
+          "required": [
+            "user_code"
+          ]
+        }
+      }
+    },
+    "/v1/auth/cli/device/requests": {
+      "GET": {}
+    },
+    "/v1/auth/cli/device/requests/{request_id}/approve": {
+      "POST": {
+        "body": {
+          "properties": [],
+          "required": []
+        }
+      }
+    },
+    "/v1/auth/cli/device/requests/{request_id}/deny": {
+      "POST": {}
+    },
+    "/v1/auth/cli/device/token": {
+      "POST": {
+        "body": {
+          "properties": [
+            "code_verifier",
+            "device_code",
+            "device_id"
+          ],
+          "required": [
+            "code_verifier",
+            "device_code"
+          ]
+        }
+      }
+    },
+    "/v1/auth/cli/device/{user_code}": {
+      "GET": {}
+    },
+    "/v1/auth/cli/token": {
+      "POST": {
+        "body": {
+          "properties": [
+            "code",
+            "code_verifier",
+            "redirect_uri"
+          ],
+          "required": [
+            "code",
+            "code_verifier",
+            "redirect_uri"
+          ]
+        }
+      }
+    },
+    "/v1/auth/email-available": {
+      "GET": {}
+    },
+    "/v1/auth/forgot-password": {
+      "POST": {
+        "body": {
+          "properties": [
+            "email",
+            "tenant_id"
+          ],
+          "required": [
+            "email"
+          ]
+        }
+      }
+    },
+    "/v1/auth/handoff": {
+      "POST": {
+        "body": {
+          "properties": [
+            "next_path"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/auth/handoff/redeem": {
+      "POST": {
+        "body": {
+          "properties": [
+            "code",
+            "ip",
+            "user_agent"
+          ],
+          "required": [
+            "code"
+          ]
+        }
+      }
+    },
+    "/v1/auth/login": {
+      "POST": {
+        "body": {
+          "properties": [
+            "app_version",
+            "client_kind",
+            "device_id",
+            "device_name",
+            "device_type",
+            "email",
+            "os_name",
+            "os_version",
+            "password",
+            "tenant_id"
+          ],
+          "required": [
+            "email",
+            "password"
+          ]
+        }
+      }
+    },
+    "/v1/auth/login/poll": {
+      "POST": {
+        "body": {
+          "properties": [
+            "approval_token",
+            "device_id"
+          ],
+          "required": [
+            "approval_token"
+          ]
+        }
+      }
+    },
+    "/v1/auth/login/recovery/send": {
+      "POST": {
+        "body": {
+          "properties": [
+            "approval_token",
+            "device_id"
+          ],
+          "required": [
+            "approval_token"
+          ]
+        }
+      }
+    },
+    "/v1/auth/login/recovery/verify": {
+      "POST": {
+        "body": {
+          "properties": [
+            "approval_token",
+            "code",
+            "device_id",
+            "revoke_integrations"
+          ],
+          "required": [
+            "approval_token",
+            "code"
+          ]
+        }
+      }
+    },
+    "/v1/auth/logout": {
+      "POST": {
+        "body": {
+          "properties": [
+            "device_id",
+            "pq_kem",
+            "refresh_token"
+          ],
+          "required": [
+            "refresh_token"
+          ]
+        }
+      }
+    },
+    "/v1/auth/me": {
+      "GET": {}
+    },
+    "/v1/auth/me/change-password": {
+      "POST": {
+        "body": {
+          "properties": [
+            "current_password",
+            "new_password"
+          ],
+          "required": [
+            "current_password",
+            "new_password"
+          ]
+        }
+      }
+    },
+    "/v1/auth/nickname-available": {
+      "GET": {}
+    },
+    "/v1/auth/refresh": {
+      "POST": {
+        "body": {
+          "properties": [
+            "device_id",
+            "pq_kem",
+            "refresh_token"
+          ],
+          "required": [
+            "refresh_token"
+          ]
+        }
+      }
+    },
+    "/v1/auth/register": {
+      "POST": {
+        "body": {
+          "properties": [
+            "email",
+            "password",
+            "tenant_id"
+          ],
+          "required": [
+            "email",
+            "password"
+          ]
+        }
+      }
+    },
+    "/v1/auth/resend-verification": {
+      "POST": {
+        "body": {
+          "properties": [
+            "email",
+            "tenant_id"
+          ],
+          "required": [
+            "email"
+          ]
+        }
+      }
+    },
+    "/v1/auth/reset-password": {
+      "POST": {
+        "body": {
+          "properties": [
+            "new_password",
+            "token"
+          ],
+          "required": [
+            "new_password",
+            "token"
+          ]
+        }
+      }
+    },
+    "/v1/auth/sessions": {
+      "GET": {}
+    },
+    "/v1/auth/sessions/current/device-key": {
+      "DELETE": {},
+      "GET": {},
+      "POST": {
+        "body": {
+          "properties": [
+            "challenge",
+            "device_name",
+            "key_kind",
+            "proof",
+            "public_key"
+          ],
+          "required": [
+            "challenge",
+            "device_name",
+            "key_kind",
+            "proof",
+            "public_key"
+          ]
+        }
+      }
+    },
+    "/v1/auth/sessions/current/device-key/challenge": {
+      "POST": {}
+    },
+    "/v1/auth/sessions/device-key/pending/{pending_id}": {
+      "GET": {}
+    },
+    "/v1/auth/sessions/device-key/pending/{pending_id}/approve": {
+      "POST": {
+        "body": {
+          "properties": [
+            "device_assertion",
+            "device_nonce",
+            "device_ts"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/auth/sessions/device-key/pending/{pending_id}/deny": {
+      "POST": {}
+    },
+    "/v1/auth/sessions/register": {
+      "POST": {
+        "body": {
+          "properties": [
+            "ip",
+            "surface",
+            "user_agent"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/auth/sessions/revoke-all": {
+      "POST": {
+        "body": {
+          "properties": [],
+          "required": []
+        }
+      }
+    },
+    "/v1/auth/sessions/revoke-others": {
+      "POST": {
+        "body": {
+          "properties": [],
+          "required": []
+        }
+      }
+    },
+    "/v1/auth/sessions/{session_id}/revoke": {
+      "POST": {}
+    },
+    "/v1/auth/sessions/{session_id}/valid": {
+      "GET": {}
+    },
+    "/v1/auth/signup": {
+      "POST": {
+        "body": {
+          "properties": [
+            "account_type",
+            "billing",
+            "business",
+            "email",
+            "full_name",
+            "nickname",
+            "password",
+            "plan",
+            "selected_apps",
+            "tenant_id"
+          ],
+          "required": [
+            "account_type",
+            "email",
+            "full_name",
+            "nickname",
+            "password"
+          ]
+        }
+      }
+    },
+    "/v1/auth/signup-status": {
+      "GET": {}
+    },
+    "/v1/auth/users/{imperal_id}/cases-uid": {
+      "PATCH": {
+        "body": {
+          "properties": [
+            "cases_user_id"
+          ],
+          "required": [
+            "cases_user_id"
+          ]
+        }
+      }
+    },
+    "/v1/auth/verify-email": {
+      "POST": {
+        "body": {
+          "properties": [
+            "handoff_only",
+            "next_path",
+            "status_token",
+            "token"
+          ],
+          "required": [
+            "token"
+          ]
+        }
+      }
+    },
+    "/v1/automations": {
+      "GET": {},
+      "POST": {
+        "body": {
+          "properties": [
+            "cooldown_seconds",
+            "max_iterations",
+            "max_per_hour",
+            "prompt"
+          ],
+          "required": [
+            "prompt"
+          ]
+        }
+      }
+    },
+    "/v1/automations/internal/active": {
+      "GET": {}
+    },
+    "/v1/automations/internal/all": {
+      "GET": {}
+    },
+    "/v1/automations/internal/check-timeout": {
+      "POST": {}
+    },
+    "/v1/automations/internal/create": {
+      "POST": {
+        "body": {
+          "properties": [
+            "actions",
+            "cooldown_seconds",
+            "interpretation",
+            "max_iterations",
+            "max_per_hour",
+            "notify_mode",
+            "prompt",
+            "tenant_id",
+            "trigger_filter",
+            "user_id"
+          ],
+          "required": [
+            "actions",
+            "prompt",
+            "trigger_filter",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/automations/internal/quota": {
+      "GET": {}
+    },
+    "/v1/automations/internal/triggered": {
+      "POST": {
+        "body": {
+          "properties": [
+            "attempt",
+            "error",
+            "error_text",
+            "event_data",
+            "execution_id",
+            "parent_execution_id",
+            "result",
+            "rule_id",
+            "status",
+            "tenant_id",
+            "timeout_at"
+          ],
+          "required": [
+            "rule_id"
+          ]
+        }
+      }
+    },
+    "/v1/automations/internal/{rule_id}": {
+      "DELETE": {},
+      "PATCH": {
+        "body": {
+          "properties": [
+            "actions",
+            "cooldown_seconds",
+            "interpretation",
+            "max_iterations",
+            "max_per_hour",
+            "notify_mode",
+            "prompt",
+            "status",
+            "trigger_filter"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/automations/internal/{rule_id}/count": {
+      "GET": {}
+    },
+    "/v1/automations/internal/{rule_id}/execution-result": {
+      "POST": {
+        "body": {
+          "properties": [
+            "cost",
+            "error",
+            "execution_id",
+            "final_status",
+            "run_facts",
+            "run_report",
+            "step_facts",
+            "steps_executed",
+            "success"
+          ],
+          "required": [
+            "success"
+          ]
+        }
+      }
+    },
+    "/v1/automations/{rule_id}": {
+      "DELETE": {}
+    },
+    "/v1/automations/{rule_id}/pause": {
+      "POST": {}
+    },
+    "/v1/automations/{rule_id}/resume": {
+      "POST": {}
+    },
+    "/v1/billing/activate-trial": {
+      "POST": {
+        "body": {
+          "properties": [
+            "payment_method_id",
+            "period",
+            "plan"
+          ],
+          "required": [
+            "plan"
+          ]
+        }
+      }
+    },
+    "/v1/billing/auto-topup": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "enabled",
+            "payment_method_id",
+            "recharge_tokens",
+            "threshold_pct"
+          ],
+          "required": [
+            "enabled",
+            "recharge_tokens",
+            "threshold_pct"
+          ]
+        }
+      }
+    },
+    "/v1/billing/balance": {
+      "GET": {}
+    },
+    "/v1/billing/cancel": {
+      "POST": {}
+    },
+    "/v1/billing/change-plan": {
+      "POST": {
+        "body": {
+          "properties": [
+            "period",
+            "plan_id",
+            "purchase_key"
+          ],
+          "required": [
+            "plan_id"
+          ]
+        }
+      }
+    },
+    "/v1/billing/checkout": {
+      "POST": {
+        "body": {
+          "properties": [
+            "period",
+            "plan",
+            "provider",
+            "purchase_key"
+          ],
+          "required": [
+            "plan"
+          ]
+        }
+      }
+    },
+    "/v1/billing/checkout/confirm": {
+      "POST": {
+        "body": {
+          "properties": [
+            "payment_intent_id"
+          ],
+          "required": [
+            "payment_intent_id"
+          ]
+        }
+      }
+    },
+    "/v1/billing/internal/balance/{user_id}": {
+      "GET": {}
+    },
+    "/v1/billing/internal/payment-methods/{user_id}": {
+      "GET": {}
+    },
+    "/v1/billing/internal/payments/{user_id}": {
+      "GET": {}
+    },
+    "/v1/billing/internal/subscription/{user_id}": {
+      "GET": {}
+    },
+    "/v1/billing/internal/usage/track": {
+      "POST": {
+        "body": {
+          "properties": [
+            "extension_id",
+            "meter",
+            "quantity",
+            "tenant_id",
+            "user_id"
+          ],
+          "required": [
+            "meter",
+            "tenant_id",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/billing/internal/user-limits/{user_id}": {
+      "GET": {}
+    },
+    "/v1/billing/internal/user-usage/{user_id}": {
+      "GET": {}
+    },
+    "/v1/billing/ledger": {
+      "GET": {}
+    },
+    "/v1/billing/ledger/export.csv": {
+      "GET": {}
+    },
+    "/v1/billing/ledger/summary": {
+      "GET": {}
+    },
+    "/v1/billing/ledger/{entry_id:int}": {
+      "GET": {}
+    },
+    "/v1/billing/ledger/{entry_id}": {
+      "GET": {}
+    },
+    "/v1/billing/llm-usage": {
+      "GET": {}
+    },
+    "/v1/billing/payment-methods": {
+      "GET": {}
+    },
+    "/v1/billing/payment-methods/setup": {
+      "POST": {}
+    },
+    "/v1/billing/payment-methods/{pm_id}": {
+      "DELETE": {}
+    },
+    "/v1/billing/payment-methods/{pm_id}/default": {
+      "PUT": {}
+    },
+    "/v1/billing/payment-providers": {
+      "GET": {}
+    },
+    "/v1/billing/payments": {
+      "GET": {}
+    },
+    "/v1/billing/plans": {
+      "GET": {}
+    },
+    "/v1/billing/portal": {
+      "POST": {}
+    },
+    "/v1/billing/pricing-schema": {
+      "GET": {}
+    },
+    "/v1/billing/profile": {
+      "PUT": {
+        "body": {
+          "properties": [
+            "company",
+            "country",
+            "name",
+            "vat"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/billing/renew": {
+      "POST": {}
+    },
+    "/v1/billing/resume": {
+      "POST": {}
+    },
+    "/v1/billing/spend": {
+      "GET": {}
+    },
+    "/v1/billing/subscribe": {
+      "POST": {
+        "body": {
+          "properties": [
+            "period",
+            "plan_id"
+          ],
+          "required": [
+            "plan_id"
+          ]
+        }
+      }
+    },
+    "/v1/billing/subscription": {
+      "GET": {}
+    },
+    "/v1/billing/topup": {
+      "POST": {
+        "body": {
+          "properties": [
+            "off_session",
+            "price_cents",
+            "provider",
+            "purchase_key",
+            "save_payment_method",
+            "tokens"
+          ],
+          "required": [
+            "price_cents",
+            "tokens"
+          ]
+        }
+      }
+    },
+    "/v1/billing/topup-config": {
+      "GET": {}
+    },
+    "/v1/billing/topup/confirm": {
+      "POST": {
+        "body": {
+          "properties": [
+            "payment_intent_id"
+          ],
+          "required": [
+            "payment_intent_id"
+          ]
+        }
+      }
+    },
+    "/v1/billing/usage": {
+      "GET": {}
+    },
+    "/v1/billing/wallet": {
+      "GET": {}
+    },
+    "/v1/billing/wallet/history": {
+      "GET": {}
+    },
+    "/v1/chat/guest": {
+      "POST": {
+        "body": {
+          "properties": [
+            "guest_token",
+            "message",
+            "messages",
+            "pow",
+            "session_id",
+            "wait"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/chat/guest/history": {
+      "GET": {}
+    },
+    "/v1/chat/guest/session": {
+      "DELETE": {},
+      "POST": {
+        "body": {
+          "properties": [],
+          "required": []
+        }
+      }
+    },
+    "/v1/chat/guest/turn/{assistant_message_id}/live": {
+      "GET": {}
+    },
+    "/v1/chat/guest/turn/{assistant_message_id}/stream": {
+      "GET": {}
+    },
+    "/v1/chat/messages": {
+      "GET": {}
+    },
+    "/v1/chat/projects": {
+      "GET": {},
+      "POST": {
+        "body": {
+          "properties": [
+            "color",
+            "description",
+            "icon",
+            "name"
+          ],
+          "required": [
+            "name"
+          ]
+        }
+      }
+    },
+    "/v1/chat/projects/{project_id}": {
+      "DELETE": {},
+      "PATCH": {
+        "body": {
+          "properties": [
+            "archived",
+            "color",
+            "description",
+            "icon",
+            "name"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/chat/projects/{project_id}/members": {
+      "GET": {}
+    },
+    "/v1/chat/send": {
+      "POST": {
+        "body": {
+          "properties": [
+            "attachments",
+            "conversation_id",
+            "ext_id",
+            "owner_id",
+            "surface",
+            "text",
+            "voice_mode"
+          ],
+          "required": [
+            "text"
+          ]
+        }
+      }
+    },
+    "/v1/chat/stop": {
+      "POST": {
+        "body": {
+          "properties": [
+            "assistant_message_id"
+          ],
+          "required": [
+            "assistant_message_id"
+          ]
+        }
+      }
+    },
+    "/v1/chat/turn/{assistant_message_id}/live": {
+      "GET": {}
+    },
+    "/v1/chat/turn/{assistant_message_id}/stream": {
+      "GET": {}
+    },
+    "/v1/client/config": {
+      "GET": {}
+    },
+    "/v1/confirmations/active": {
+      "GET": {}
+    },
+    "/v1/confirmations/{confirmation_id}": {
+      "GET": {}
+    },
+    "/v1/confirmations/{confirmation_id}/accept": {
+      "POST": {}
+    },
+    "/v1/confirmations/{confirmation_id}/cancel": {
+      "POST": {}
+    },
+    "/v1/confirmations/{confirmation_id}/confirm": {
+      "POST": {}
+    },
+    "/v1/confirmations/{confirmation_id}/decide": {
+      "POST": {
+        "body": {
+          "properties": [
+            "action_id",
+            "decision",
+            "device_assertion",
+            "device_key_kind",
+            "device_nonce",
+            "device_ts",
+            "text"
+          ],
+          "required": [
+            "decision"
+          ]
+        }
+      }
+    },
+    "/v1/confirmations/{confirmation_id}/reject": {
+      "POST": {}
+    },
+    "/v1/connections": {
+      "GET": {},
+      "POST": {
+        "body": {
+          "properties": [
+            "auth_mode",
+            "endpoint",
+            "kind",
+            "label",
+            "password",
+            "private_key",
+            "username"
+          ],
+          "required": [
+            "endpoint",
+            "username"
+          ]
+        }
+      }
+    },
+    "/v1/connections/dispatch": {
+      "POST": {
+        "body": {
+          "properties": [],
+          "required": []
+        }
+      }
+    },
+    "/v1/connections/{cid}": {
+      "DELETE": {}
+    },
+    "/v1/connections/{cid}/test": {
+      "POST": {
+        "body": {
+          "properties": [],
+          "required": []
+        }
+      }
+    },
+    "/v1/connectors/telegram/link": {
+      "POST": {}
+    },
+    "/v1/connectors/telegram/status": {
+      "GET": {}
+    },
+    "/v1/connectors/telegram/unlink": {
+      "POST": {}
+    },
+    "/v1/connectors/telegram/webhook": {
+      "POST": {}
+    },
+    "/v1/conversations": {
+      "GET": {},
+      "POST": {
+        "body": {
+          "properties": [
+            "primary_surface",
+            "project_id",
+            "title"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/conversations/shared": {
+      "GET": {}
+    },
+    "/v1/conversations/{conversation_id}": {
+      "DELETE": {},
+      "PATCH": {
+        "body": {
+          "properties": [
+            "archived",
+            "pinned",
+            "project_id",
+            "title"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/conversations/{conversation_id}/activate": {
+      "POST": {}
+    },
+    "/v1/conversations/{conversation_id}/control": {
+      "POST": {
+        "body": {
+          "properties": [
+            "action",
+            "mode",
+            "owner_id",
+            "surface",
+            "text",
+            "turn_id"
+          ],
+          "required": [
+            "action"
+          ]
+        }
+      }
+    },
+    "/v1/conversations/{conversation_id}/events": {
+      "GET": {}
+    },
+    "/v1/conversations/{conversation_id}/messages": {
+      "GET": {}
+    },
+    "/v1/conversations/{conversation_id}/steer": {
+      "POST": {
+        "body": {
+          "properties": [
+            "owner_id",
+            "text"
+          ],
+          "required": [
+            "text"
+          ]
+        }
+      }
+    },
+    "/v1/developer/apps": {
+      "GET": {},
+      "POST": {
+        "body": {
+          "properties": [
+            "app_id",
+            "category",
+            "description",
+            "display_name",
+            "git_url",
+            "icon",
+            "pricing_config",
+            "pricing_model"
+          ],
+          "required": [
+            "app_id",
+            "display_name",
+            "git_url"
+          ]
+        }
+      }
+    },
+    "/v1/developer/apps/{app_id}": {
+      "DELETE": {
+        "body": {
+          "properties": [
+            "confirm_name",
+            "force"
+          ],
+          "required": [
+            "confirm_name"
+          ]
+        }
+      },
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "category",
+            "description",
+            "display_name",
+            "git_url",
+            "icon",
+            "long_description",
+            "pricing_config",
+            "pricing_model",
+            "revenue_split_dev",
+            "short_description"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/developer/apps/{app_id}/_sync_manifest": {
+      "POST": {
+        "body": {
+          "properties": [],
+          "required": []
+        }
+      }
+    },
+    "/v1/developer/apps/{app_id}/analytics": {
+      "GET": {}
+    },
+    "/v1/developer/apps/{app_id}/deploys": {
+      "GET": {},
+      "POST": {
+        "body": {
+          "properties": [
+            "commit_sha",
+            "error_message",
+            "status"
+          ],
+          "required": [
+            "commit_sha"
+          ]
+        }
+      }
+    },
+    "/v1/developer/apps/{app_id}/submit": {
+      "POST": {}
+    },
+    "/v1/developer/apps/{app_id}/suspend": {
+      "POST": {}
+    },
+    "/v1/developer/earnings": {
+      "GET": {}
+    },
+    "/v1/developer/earnings/{app_id}": {
+      "GET": {}
+    },
+    "/v1/developer/payouts": {
+      "GET": {}
+    },
+    "/v1/developer/payouts/request": {
+      "POST": {
+        "body": {
+          "properties": [
+            "amount_tokens"
+          ],
+          "required": [
+            "amount_tokens"
+          ]
+        }
+      }
+    },
+    "/v1/developer/profile": {
+      "GET": {}
+    },
+    "/v1/developer/register": {
+      "POST": {
+        "body": {
+          "properties": [
+            "nickname",
+            "tier"
+          ],
+          "required": [
+            "nickname"
+          ]
+        }
+      }
+    },
+    "/v1/developer/tier": {
+      "PUT": {
+        "body": {
+          "properties": [
+            "tier"
+          ],
+          "required": [
+            "tier"
+          ]
+        }
+      }
+    },
+    "/v1/events/admin/stream": {
+      "GET": {}
+    },
+    "/v1/events/stats": {
+      "GET": {}
+    },
+    "/v1/events/stream": {
+      "GET": {}
+    },
+    "/v1/ext/{app_id}/health": {
+      "GET": {}
+    },
+    "/v1/ext/{app_id}/oauth/{provider}/callback": {
+      "GET": {}
+    },
+    "/v1/ext/{app_id}/webhook/{path:path}": {
+      "GET": {},
+      "POST": {}
+    },
+    "/v1/ext/{app_id}/webhook/{path}": {
+      "GET": {},
+      "POST": {}
+    },
+    "/v1/extensions/access": {
+      "GET": {}
+    },
+    "/v1/extensions/{app_id}/batch": {
+      "POST": {
+        "body": {
+          "properties": [
+            "calls",
+            "tenant_id",
+            "user_id"
+          ],
+          "required": [
+            "calls",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/extensions/{app_id}/call": {
+      "POST": {
+        "body": {
+          "properties": [
+            "function",
+            "params",
+            "tenant_id",
+            "user_id"
+          ],
+          "required": [
+            "function",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/extensions/{app_id}/operate": {
+      "POST": {
+        "body": {
+          "properties": [
+            "confirmation_bypassed",
+            "function",
+            "params",
+            "tenant_id",
+            "user_id"
+          ],
+          "required": [
+            "function",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/extensions/{app_id}/users": {
+      "GET": {}
+    },
+    "/v1/file-sources/signed/{token}": {
+      "GET": {}
+    },
+    "/v1/files": {
+      "GET": {},
+      "POST": {}
+    },
+    "/v1/files/signed/{token}": {
+      "GET": {}
+    },
+    "/v1/files/{document_id}": {
+      "DELETE": {},
+      "GET": {}
+    },
+    "/v1/files/{document_id}/content": {
+      "GET": {}
+    },
+    "/v1/files/{document_id}/signed-url": {
+      "POST": {
+        "body": {
+          "properties": [],
+          "required": []
+        }
+      }
+    },
+    "/v1/internal/actions": {
+      "GET": {}
+    },
+    "/v1/internal/actions/quota": {
+      "GET": {}
+    },
+    "/v1/internal/actions/stats": {
+      "GET": {}
+    },
+    "/v1/internal/actions/stats/extension/{app_id}": {
+      "GET": {}
+    },
+    "/v1/internal/agents/{user_id}": {
+      "GET": {}
+    },
+    "/v1/internal/agents/{user_id}/boards": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "doc",
+            "version"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/internal/agents/{user_id}/control": {
+      "POST": {
+        "body": {
+          "properties": [
+            "allow",
+            "session_id"
+          ],
+          "required": [
+            "allow",
+            "session_id"
+          ]
+        }
+      }
+    },
+    "/v1/internal/agents/{user_id}/rooms": {
+      "GET": {}
+    },
+    "/v1/internal/agents/{user_id}/rooms/act": {
+      "POST": {
+        "body": {
+          "properties": [
+            "board",
+            "goal",
+            "name",
+            "op",
+            "order",
+            "role",
+            "room",
+            "session",
+            "version"
+          ],
+          "required": [
+            "op",
+            "room"
+          ]
+        }
+      }
+    },
+    "/v1/internal/agents/{user_id}/rooms/of/{session_id}": {
+      "GET": {}
+    },
+    "/v1/internal/ai/complete": {
+      "POST": {
+        "body": {
+          "properties": [
+            "extension_id",
+            "max_tokens",
+            "messages",
+            "model",
+            "prompt",
+            "system",
+            "temperature"
+          ],
+          "required": [
+            "prompt"
+          ]
+        }
+      }
+    },
+    "/v1/internal/audit": {
+      "POST": {
+        "body": {
+          "properties": [
+            "action",
+            "actor_id",
+            "actor_type",
+            "changes",
+            "ip_address",
+            "metadata",
+            "source",
+            "target_id",
+            "target_type",
+            "tenant_id"
+          ],
+          "required": [
+            "action",
+            "actor_id",
+            "target_id",
+            "target_type"
+          ]
+        }
+      }
+    },
+    "/v1/internal/billing/analytics": {
+      "GET": {}
+    },
+    "/v1/internal/billing/category-defaults": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "destructive",
+            "read",
+            "write"
+          ],
+          "required": [
+            "destructive",
+            "read",
+            "write"
+          ]
+        }
+      }
+    },
+    "/v1/internal/billing/coding-pricing": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "byollm_frame",
+            "byollm_turn_min",
+            "credits_per_dollar",
+            "grace_cap",
+            "low_warn_threshold",
+            "markup",
+            "mcp_frame",
+            "min_charge"
+          ],
+          "required": [
+            "credits_per_dollar",
+            "grace_cap",
+            "low_warn_threshold",
+            "markup",
+            "min_charge"
+          ]
+        }
+      }
+    },
+    "/v1/internal/billing/credits": {
+      "GET": {}
+    },
+    "/v1/internal/billing/credits/{user_id}": {
+      "GET": {}
+    },
+    "/v1/internal/billing/ledger": {
+      "GET": {}
+    },
+    "/v1/internal/billing/ledger/export.csv": {
+      "GET": {}
+    },
+    "/v1/internal/billing/ledger/summary": {
+      "GET": {}
+    },
+    "/v1/internal/billing/ledger/{entry_id:int}": {
+      "GET": {}
+    },
+    "/v1/internal/billing/ledger/{entry_id}": {
+      "GET": {}
+    },
+    "/v1/internal/billing/llm-calls": {
+      "POST": {
+        "body": {
+          "properties": [
+            "account_kind",
+            "batch_key",
+            "calls",
+            "user_id"
+          ],
+          "required": [
+            "batch_key",
+            "calls"
+          ]
+        }
+      }
+    },
+    "/v1/internal/billing/llm-usage": {
+      "GET": {}
+    },
+    "/v1/internal/billing/llm-usage/reconcile": {
+      "GET": {}
+    },
+    "/v1/internal/billing/llm-usage/turn": {
+      "GET": {}
+    },
+    "/v1/internal/billing/llm-usage/turn/by-id": {
+      "GET": {}
+    },
+    "/v1/internal/billing/model-rate/{model_id:path}": {
+      "GET": {}
+    },
+    "/v1/internal/billing/model-rate/{model_id}": {
+      "GET": {}
+    },
+    "/v1/internal/billing/model-rates": {
+      "GET": {}
+    },
+    "/v1/internal/billing/model-rates/{model_id:path}": {
+      "DELETE": {},
+      "PUT": {}
+    },
+    "/v1/internal/billing/model-rates/{model_id}": {
+      "DELETE": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "cache_write_1h_per_1k",
+            "cache_write_5m_per_1k",
+            "cached_input_cost_per_1k",
+            "input_cost_min_per_1k",
+            "input_cost_per_1k",
+            "is_available",
+            "output_cost_min_per_1k",
+            "output_cost_per_1k",
+            "platform_fee_default",
+            "skip_paid_probe",
+            "tier"
+          ],
+          "required": [
+            "input_cost_per_1k",
+            "output_cost_per_1k",
+            "tier"
+          ]
+        }
+      }
+    },
+    "/v1/internal/billing/plan-feature": {
+      "PUT": {
+        "body": {
+          "properties": [
+            "enabled",
+            "feature",
+            "plan_id"
+          ],
+          "required": [
+            "enabled",
+            "feature",
+            "plan_id"
+          ]
+        }
+      }
+    },
+    "/v1/internal/billing/platform-fees": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "byollm",
+            "economy",
+            "premium",
+            "standard"
+          ],
+          "required": [
+            "economy",
+            "premium",
+            "standard"
+          ]
+        }
+      }
+    },
+    "/v1/internal/billing/spend-limits": {
+      "GET": {}
+    },
+    "/v1/internal/billing/stripe-config": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "manage_webhook",
+            "publishable_key",
+            "secret_key",
+            "webhook_secret"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/internal/billing/subscription-billing": {
+      "PUT": {
+        "body": {
+          "properties": [
+            "clear_contract_amount",
+            "contract_amount_cents",
+            "expires_at",
+            "extend_days",
+            "mode",
+            "note",
+            "user_id"
+          ],
+          "required": [
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/internal/billing/subscription-billing/{user_id}": {
+      "GET": {}
+    },
+    "/v1/internal/billing/token-rate": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "token_rate"
+          ],
+          "required": [
+            "token_rate"
+          ]
+        }
+      }
+    },
+    "/v1/internal/billing/user-index": {
+      "GET": {}
+    },
+    "/v1/internal/billing/user-plan": {
+      "PUT": {
+        "body": {
+          "properties": [
+            "plan_ref",
+            "user_id"
+          ],
+          "required": [
+            "plan_ref",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/internal/billing/voice-config": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "speechify",
+            "stt",
+            "tts"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/internal/billing/voice-config/models": {
+      "GET": {}
+    },
+    "/v1/internal/billing/voice-config/test": {
+      "POST": {}
+    },
+    "/v1/internal/billing/voice-costs": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "speak",
+            "stt"
+          ],
+          "required": [
+            "speak",
+            "stt"
+          ]
+        }
+      }
+    },
+    "/v1/internal/billing/voice-enabled": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "enabled"
+          ],
+          "required": [
+            "enabled"
+          ]
+        }
+      }
+    },
+    "/v1/internal/billing/wallet/charge": {
+      "POST": {
+        "body": {
+          "properties": [
+            "allow_negative",
+            "amount",
+            "app_id",
+            "key",
+            "metadata",
+            "reason",
+            "user_id"
+          ],
+          "required": [
+            "amount",
+            "key",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/internal/billing/wallet/clawback": {
+      "POST": {
+        "body": {
+          "properties": [
+            "amount",
+            "key",
+            "of_key",
+            "reason",
+            "user_id"
+          ],
+          "required": [
+            "key",
+            "of_key",
+            "reason",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/internal/billing/wallet/credit": {
+      "POST": {
+        "body": {
+          "properties": [
+            "amount",
+            "bucket",
+            "key",
+            "metadata",
+            "reason",
+            "reference_id",
+            "user_id"
+          ],
+          "required": [
+            "amount",
+            "bucket",
+            "key",
+            "reason",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/internal/billing/wallet/guest-spend": {
+      "POST": {
+        "body": {
+          "properties": [
+            "amount",
+            "app_id",
+            "key",
+            "metadata"
+          ],
+          "required": [
+            "amount",
+            "key"
+          ]
+        }
+      }
+    },
+    "/v1/internal/billing/wallet/guest-spend/day/{day}": {
+      "GET": {}
+    },
+    "/v1/internal/billing/wallet/list": {
+      "GET": {}
+    },
+    "/v1/internal/billing/wallet/op/{key:path}": {
+      "GET": {}
+    },
+    "/v1/internal/billing/wallet/op/{key}": {
+      "GET": {}
+    },
+    "/v1/internal/billing/wallet/period": {
+      "POST": {
+        "body": {
+          "properties": [
+            "key",
+            "plan_amount",
+            "reason",
+            "user_id"
+          ],
+          "required": [
+            "key",
+            "plan_amount",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/internal/billing/wallet/reconcile": {
+      "POST": {}
+    },
+    "/v1/internal/billing/wallet/refund": {
+      "POST": {
+        "body": {
+          "properties": [
+            "amount",
+            "key",
+            "of_key",
+            "reason"
+          ],
+          "required": [
+            "key",
+            "of_key"
+          ]
+        }
+      }
+    },
+    "/v1/internal/billing/wallet/stripe-reconcile": {
+      "GET": {}
+    },
+    "/v1/internal/chat/inject": {
+      "POST": {
+        "body": {
+          "properties": [
+            "ext_id",
+            "msg_type",
+            "refresh_panels",
+            "tenant_id",
+            "text",
+            "user_id"
+          ],
+          "required": [
+            "ext_id",
+            "text",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/internal/chat/turn": {
+      "POST": {
+        "body": {
+          "properties": [
+            "content",
+            "context",
+            "ext_id",
+            "user_id"
+          ],
+          "required": [
+            "content",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/internal/coding-remote/{user_id}": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "enabled",
+            "mirror",
+            "session_id",
+            "steer"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/internal/coding-remote/{user_id}/consent": {
+      "POST": {
+        "body": {
+          "properties": [
+            "session_id",
+            "text"
+          ],
+          "required": [
+            "text"
+          ]
+        }
+      }
+    },
+    "/v1/internal/coding-remote/{user_id}/mode": {
+      "POST": {
+        "body": {
+          "properties": [
+            "mode",
+            "session_id",
+            "surface"
+          ],
+          "required": [
+            "mode"
+          ]
+        }
+      }
+    },
+    "/v1/internal/coding-remote/{user_id}/sessions": {
+      "GET": {}
+    },
+    "/v1/internal/coding-remote/{user_id}/steer": {
+      "POST": {
+        "body": {
+          "properties": [
+            "session_id",
+            "surface",
+            "text"
+          ],
+          "required": [
+            "text"
+          ]
+        }
+      }
+    },
+    "/v1/internal/coding-remote/{user_id}/stop": {
+      "POST": {
+        "body": {
+          "properties": [
+            "session_id",
+            "surface"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/internal/config/llm": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "config",
+            "enforced",
+            "replace_paths",
+            "role_defaults",
+            "updated_by"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/internal/config/llm/invalidate/{user_id}": {
+      "POST": {}
+    },
+    "/v1/internal/config/llm/keys": {
+      "GET": {}
+    },
+    "/v1/internal/config/llm/providers": {
+      "GET": {}
+    },
+    "/v1/internal/config/llm/test": {
+      "POST": {
+        "body": {
+          "properties": [
+            "config",
+            "enforced",
+            "replace_paths",
+            "role_defaults",
+            "updated_by"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/internal/config/llm/test-tools": {
+      "POST": {
+        "body": {
+          "properties": [
+            "config",
+            "enforced",
+            "replace_paths",
+            "role_defaults",
+            "updated_by"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/internal/config/llm/usage": {
+      "GET": {}
+    },
+    "/v1/internal/config/llm/usage/{user_id}": {
+      "GET": {}
+    },
+    "/v1/internal/config/llm/user-keys": {
+      "GET": {}
+    },
+    "/v1/internal/config/resolve": {
+      "GET": {}
+    },
+    "/v1/internal/config/{scope}/{scope_id}": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "config",
+            "enforced",
+            "replace_paths",
+            "role_defaults",
+            "updated_by"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/internal/contracts/focus": {
+      "POST": {
+        "body": {
+          "properties": [],
+          "required": []
+        }
+      }
+    },
+    "/v1/internal/contracts/refresh": {
+      "POST": {}
+    },
+    "/v1/internal/contracts/routes": {
+      "GET": {}
+    },
+    "/v1/internal/contracts/schema": {
+      "GET": {}
+    },
+    "/v1/internal/contracts/validate-query": {
+      "GET": {}
+    },
+    "/v1/internal/contracts/warmed-context": {
+      "GET": {}
+    },
+    "/v1/internal/email/log": {
+      "GET": {}
+    },
+    "/v1/internal/email/routing": {
+      "GET": {}
+    },
+    "/v1/internal/email/routing/{case}": {
+      "PUT": {
+        "body": {
+          "properties": [
+            "admins",
+            "customer",
+            "emails",
+            "updated_by"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/internal/email/send": {
+      "POST": {
+        "body": {
+          "properties": [
+            "case",
+            "context",
+            "dedup_key",
+            "tag",
+            "to",
+            "user_id"
+          ],
+          "required": [
+            "case"
+          ]
+        }
+      }
+    },
+    "/v1/internal/email/templates": {
+      "GET": {}
+    },
+    "/v1/internal/email/templates/{case}": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "enabled",
+            "html_body",
+            "subject",
+            "text_body",
+            "updated_by"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/internal/email/test": {
+      "POST": {
+        "body": {
+          "properties": [
+            "case",
+            "to"
+          ],
+          "required": [
+            "case",
+            "to"
+          ]
+        }
+      }
+    },
+    "/v1/internal/events/publish": {
+      "POST": {
+        "body": {
+          "properties": [
+            "action",
+            "actor",
+            "data",
+            "id",
+            "scope",
+            "tenant_id",
+            "user_id"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/internal/extcache/{app_id}/{user_id}/{model_name}/{key_hash}": {
+      "DELETE": {},
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "envelope",
+            "ttl_seconds"
+          ],
+          "required": [
+            "envelope",
+            "ttl_seconds"
+          ]
+        }
+      }
+    },
+    "/v1/internal/guest/policy": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "values"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/internal/marathon/text-stream/policy": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "mode",
+            "users"
+          ],
+          "required": [
+            "mode"
+          ]
+        }
+      }
+    },
+    "/v1/internal/notify": {
+      "POST": {
+        "body": {
+          "properties": [
+            "channel",
+            "extension_id",
+            "kind",
+            "message",
+            "title",
+            "user_id"
+          ],
+          "required": [
+            "message",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/internal/notify/{user_id}": {
+      "GET": {}
+    },
+    "/v1/internal/processes/{user_id}": {
+      "GET": {}
+    },
+    "/v1/internal/proof/policy": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "client",
+            "frame",
+            "gate",
+            "inbox",
+            "mirror",
+            "mode",
+            "pipeline"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/internal/skeleton/{app_id}/{user_id}/{section}": {
+      "GET": {}
+    },
+    "/v1/internal/storage": {
+      "DELETE": {}
+    },
+    "/v1/internal/storage/download": {
+      "GET": {}
+    },
+    "/v1/internal/storage/list": {
+      "GET": {}
+    },
+    "/v1/internal/storage/upload": {
+      "POST": {}
+    },
+    "/v1/internal/store": {
+      "POST": {
+        "body": {
+          "properties": [
+            "collection",
+            "data",
+            "extension_id",
+            "tenant_id",
+            "user_id"
+          ],
+          "required": [
+            "collection",
+            "data",
+            "extension_id",
+            "tenant_id",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/internal/store/{collection}/all": {
+      "GET": {}
+    },
+    "/v1/internal/store/{collection}/count": {
+      "POST": {
+        "body": {
+          "properties": [
+            "extension_id",
+            "tenant_id",
+            "user_id",
+            "where"
+          ],
+          "required": [
+            "extension_id",
+            "tenant_id",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/internal/store/{collection}/list_users": {
+      "GET": {}
+    },
+    "/v1/internal/store/{collection}/query": {
+      "POST": {
+        "body": {
+          "properties": [
+            "cursor",
+            "extension_id",
+            "limit",
+            "order_by",
+            "tenant_id",
+            "user_id",
+            "where"
+          ],
+          "required": [
+            "extension_id",
+            "tenant_id",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "/v1/internal/store/{collection}/{doc_id}": {
+      "DELETE": {},
+      "GET": {},
+      "PATCH": {
+        "body": {
+          "properties": [
+            "data",
+            "extension_id",
+            "if_match",
+            "tenant_id"
+          ],
+          "required": [
+            "data",
+            "extension_id",
+            "tenant_id"
+          ]
+        }
+      }
+    },
+    "/v1/internal/surfaces/{user_id}": {
+      "GET": {}
+    },
+    "/v1/internal/users/{user_id}/settings": {
+      "GET": {},
+      "PATCH": {
+        "body": {
+          "properties": [
+            "action_narrator_max_tokens",
+            "automation_condition_max_tokens",
+            "automation_main_max_tokens",
+            "chain_arg_refs_max_tokens",
+            "chain_max_refs_per_args",
+            "chain_narrative_max_tokens",
+            "chain_prior_step_max_chars",
+            "chain_prior_total_max_chars",
+            "chat_max_input_chars",
+            "classifier_fact_ledger_window",
+            "coding_remote",
+            "confirmation_actions",
+            "confirmation_card_tokens",
+            "confirmation_enabled",
+            "confirmation_overrides",
+            "confirmation_ttl",
+            "conversational_max_tokens",
+            "cross_turn_max_refs",
+            "default_max_result_tokens",
+            "execution_max_tokens",
+            "history_ttl_days",
+            "hub_dispatch_max_depth",
+            "intent_classifier_planner_max_tokens",
+            "judge_digest_chars",
+            "judge_max_tokens",
+            "kav_max_retries",
+            "language",
+            "list_truncate_items",
+            "max_micro_context_bytes",
+            "max_response_tokens",
+            "max_tool_rounds",
+            "narration_history_limit",
+            "narrator_structured_data_chars",
+            "navigate_max_tokens",
+            "notifications",
+            "planner_max_tokens",
+            "proactivity_enabled",
+            "proactivity_lock",
+            "prose_judge_max_tokens",
+            "quality_ceiling_tokens",
+            "responses_judge_max_tokens",
+            "routing_context",
+            "routing_max_tokens",
+            "rule_engine_max_tokens",
+            "security",
+            "semantic_verifier_max_tokens",
+            "spend_limits",
+            "spend_limits_ceiling",
+            "step_reclassify_max_tokens",
+            "string_truncate_chars",
+            "structured_gen_max_tokens",
+            "system_handlers_max_tokens",
+            "tool_picker_max_tokens",
+            "voice",
+            "voice_reply_mode",
+            "voice_speed"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/keys": {
+      "GET": {},
+      "POST": {
+        "body": {
+          "properties": [
+            "name",
+            "scopes"
+          ],
+          "required": [
+            "name"
+          ]
+        }
+      }
+    },
+    "/v1/keys/{key_id}": {
+      "DELETE": {}
+    },
+    "/v1/marketplace/apps": {
+      "GET": {}
+    },
+    "/v1/marketplace/apps/{app_id}": {
+      "GET": {}
+    },
+    "/v1/marketplace/apps/{app_id}/icon": {
+      "GET": {}
+    },
+    "/v1/marketplace/apps/{app_id}/install": {
+      "DELETE": {},
+      "POST": {}
+    },
+    "/v1/marketplace/apps/{app_id}/reviews": {
+      "GET": {},
+      "POST": {
+        "body": {
+          "properties": [
+            "body",
+            "rating",
+            "title"
+          ],
+          "required": [
+            "body",
+            "rating"
+          ]
+        }
+      }
+    },
+    "/v1/marketplace/apps/{app_id}/webhooks": {
+      "GET": {}
+    },
+    "/v1/marketplace/categories": {
+      "GET": {}
+    },
+    "/v1/marketplace/categories/catalog": {
+      "GET": {}
+    },
+    "/v1/marketplace/categories/languages": {
+      "GET": {}
+    },
+    "/v1/marketplace/developer/{developer_id}": {
+      "GET": {}
+    },
+    "/v1/marketplace/featured": {
+      "GET": {}
+    },
+    "/v1/marketplace/pricing-meta": {
+      "GET": {}
+    },
+    "/v1/marketplace/reviews/{review_id}": {
+      "DELETE": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "body",
+            "rating",
+            "title"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/marketplace/reviews/{review_id}/vote": {
+      "POST": {
+        "body": {
+          "properties": [
+            "helpful"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/marketplace/stats": {
+      "GET": {}
+    },
+    "/v1/me/attributes": {
+      "PATCH": {
+        "body": {
+          "properties": [],
+          "required": []
+        }
+      }
+    },
+    "/v1/me/coding-remote": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "enabled",
+            "mirror",
+            "session_id",
+            "steer"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/me/coding-remote/off": {
+      "POST": {}
+    },
+    "/v1/me/extensions": {
+      "GET": {}
+    },
+    "/v1/me/extensions/disable": {
+      "POST": {
+        "body": {
+          "properties": [
+            "app_id"
+          ],
+          "required": [
+            "app_id"
+          ]
+        }
+      }
+    },
+    "/v1/me/extensions/disable/{app_id}": {
+      "DELETE": {}
+    },
+    "/v1/me/llm": {
+      "DELETE": {},
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "enabled",
+            "fallback_mode",
+            "models",
+            "providers"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/me/llm/keys/{provider}": {
+      "DELETE": {}
+    },
+    "/v1/me/llm/models": {
+      "GET": {}
+    },
+    "/v1/me/llm/oauth/openrouter/exchange": {
+      "POST": {
+        "body": {
+          "properties": [
+            "code",
+            "code_verifier",
+            "state"
+          ],
+          "required": [
+            "code",
+            "state"
+          ]
+        }
+      }
+    },
+    "/v1/me/llm/oauth/openrouter/start": {
+      "POST": {
+        "body": {
+          "properties": [
+            "callback_url",
+            "surface"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/me/llm/test": {
+      "POST": {
+        "body": {
+          "properties": [
+            "api_key",
+            "base_url",
+            "check_structured_output",
+            "model",
+            "provider",
+            "slot"
+          ],
+          "required": [
+            "provider"
+          ]
+        }
+      }
+    },
+    "/v1/me/nickname": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "nickname"
+          ],
+          "required": [
+            "nickname"
+          ]
+        }
+      }
+    },
+    "/v1/me/notifications": {
+      "GET": {}
+    },
+    "/v1/me/notifications/push/devices": {
+      "GET": {},
+      "POST": {
+        "body": {
+          "properties": [
+            "app_version",
+            "bundle_id",
+            "device_id",
+            "environment",
+            "platform",
+            "surface",
+            "token"
+          ],
+          "required": [
+            "device_id",
+            "token"
+          ]
+        }
+      }
+    },
+    "/v1/me/notifications/push/devices/{device_id}": {
+      "DELETE": {}
+    },
+    "/v1/me/notifications/seen": {
+      "POST": {
+        "body": {
+          "properties": [],
+          "required": []
+        }
+      }
+    },
+    "/v1/me/settings": {
+      "GET": {},
+      "PATCH": {
+        "body": {
+          "properties": [
+            "action_narrator_max_tokens",
+            "automation_condition_max_tokens",
+            "automation_main_max_tokens",
+            "chain_arg_refs_max_tokens",
+            "chain_max_refs_per_args",
+            "chain_narrative_max_tokens",
+            "chain_prior_step_max_chars",
+            "chain_prior_total_max_chars",
+            "chat_max_input_chars",
+            "classifier_fact_ledger_window",
+            "coding_remote",
+            "confirmation_actions",
+            "confirmation_card_tokens",
+            "confirmation_enabled",
+            "confirmation_overrides",
+            "confirmation_ttl",
+            "conversational_max_tokens",
+            "cross_turn_max_refs",
+            "default_max_result_tokens",
+            "execution_max_tokens",
+            "history_ttl_days",
+            "hub_dispatch_max_depth",
+            "intent_classifier_planner_max_tokens",
+            "judge_digest_chars",
+            "judge_max_tokens",
+            "kav_max_retries",
+            "language",
+            "list_truncate_items",
+            "max_micro_context_bytes",
+            "max_response_tokens",
+            "max_tool_rounds",
+            "narration_history_limit",
+            "narrator_structured_data_chars",
+            "navigate_max_tokens",
+            "notifications",
+            "planner_max_tokens",
+            "proactivity_enabled",
+            "proactivity_lock",
+            "prose_judge_max_tokens",
+            "quality_ceiling_tokens",
+            "responses_judge_max_tokens",
+            "routing_context",
+            "routing_max_tokens",
+            "rule_engine_max_tokens",
+            "security",
+            "semantic_verifier_max_tokens",
+            "spend_limits",
+            "spend_limits_ceiling",
+            "step_reclassify_max_tokens",
+            "string_truncate_chars",
+            "structured_gen_max_tokens",
+            "system_handlers_max_tokens",
+            "tool_picker_max_tokens",
+            "voice",
+            "voice_reply_mode",
+            "voice_speed"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/memory/all": {
+      "GET": {}
+    },
+    "/v1/memory/code/contracts": {
+      "GET": {}
+    },
+    "/v1/memory/code/graph": {
+      "GET": {}
+    },
+    "/v1/memory/code/impact": {
+      "POST": {
+        "body": {
+          "properties": [
+            "depth",
+            "paths",
+            "repo_key",
+            "symbols"
+          ],
+          "required": [
+            "repo_key"
+          ]
+        }
+      }
+    },
+    "/v1/memory/code/outline": {
+      "GET": {}
+    },
+    "/v1/memory/code/profile": {
+      "GET": {}
+    },
+    "/v1/memory/code/repos": {
+      "GET": {}
+    },
+    "/v1/memory/code/search": {
+      "GET": {}
+    },
+    "/v1/memory/code/slice": {
+      "POST": {
+        "body": {
+          "properties": [
+            "depth",
+            "repo_key",
+            "symbols"
+          ],
+          "required": [
+            "repo_key"
+          ]
+        }
+      }
+    },
+    "/v1/memory/code/sync/apply": {
+      "POST": {
+        "body": {
+          "properties": [
+            "blobs",
+            "chunks",
+            "configs",
+            "files",
+            "measured",
+            "meta",
+            "removed"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/memory/code/sync/plan": {
+      "POST": {
+        "body": {
+          "properties": [
+            "listing",
+            "meta"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/memory/facts": {
+      "GET": {},
+      "POST": {
+        "body": {
+          "properties": [
+            "facts"
+          ],
+          "required": [
+            "facts"
+          ]
+        }
+      }
+    },
+    "/v1/memory/facts/{fact_id}": {
+      "DELETE": {}
+    },
+    "/v1/memory/forget": {
+      "POST": {
+        "body": {
+          "properties": [
+            "key",
+            "project_id",
+            "what"
+          ],
+          "required": [
+            "what"
+          ]
+        }
+      }
+    },
+    "/v1/memory/frame": {
+      "POST": {
+        "body": {
+          "properties": [
+            "budget",
+            "calls",
+            "client_event_id",
+            "cwd",
+            "exchange",
+            "goal",
+            "items",
+            "memory",
+            "repo_key",
+            "repo_root",
+            "session_id",
+            "session_repo",
+            "step",
+            "tier"
+          ],
+          "required": [
+            "session_id"
+          ]
+        }
+      }
+    },
+    "/v1/memory/frame/final": {
+      "POST": {
+        "body": {
+          "properties": [
+            "client_event_id",
+            "deadline_s",
+            "exchange",
+            "final_text",
+            "given",
+            "memory",
+            "repo_key",
+            "session_id",
+            "session_repo",
+            "step",
+            "told",
+            "tools"
+          ],
+          "required": [
+            "session_id"
+          ]
+        }
+      }
+    },
+    "/v1/memory/frame/gate": {
+      "POST": {
+        "body": {
+          "properties": [
+            "call",
+            "session_id",
+            "session_repo",
+            "step"
+          ],
+          "required": [
+            "call",
+            "session_id"
+          ]
+        }
+      }
+    },
+    "/v1/memory/frame/lens": {
+      "POST": {
+        "body": {
+          "properties": [
+            "args",
+            "session_id",
+            "session_repo",
+            "tool"
+          ],
+          "required": [
+            "session_id",
+            "tool"
+          ]
+        }
+      }
+    },
+    "/v1/memory/frame/record": {
+      "POST": {
+        "body": {
+          "properties": [
+            "calls",
+            "client_event_id",
+            "exchange",
+            "goal",
+            "items",
+            "memory",
+            "repo_key",
+            "session_id",
+            "session_repo",
+            "step"
+          ],
+          "required": [
+            "session_id"
+          ]
+        }
+      }
+    },
+    "/v1/memory/index": {
+      "GET": {}
+    },
+    "/v1/memory/repo": {
+      "DELETE": {},
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "entries",
+            "if_version",
+            "repo_key"
+          ],
+          "required": [
+            "repo_key"
+          ]
+        }
+      }
+    },
+    "/v1/memory/repos": {
+      "GET": {}
+    },
+    "/v1/oauth/internal/gmail/accounts": {
+      "GET": {}
+    },
+    "/v1/oauth/internal/mail/accounts": {
+      "GET": {}
+    },
+    "/v1/oauth/internal/{app_id}/appsecret/{name}": {
+      "GET": {}
+    },
+    "/v1/openapi.json": {
+      "GET": {}
+    },
+    "/v1/projects/{project_id}/sources": {
+      "GET": {},
+      "POST": {
+        "body": {
+          "properties": [
+            "agents_may_write",
+            "config",
+            "credential",
+            "kind",
+            "label",
+            "rights",
+            "root",
+            "secret"
+          ],
+          "required": [
+            "kind",
+            "label"
+          ]
+        }
+      }
+    },
+    "/v1/projects/{project_id}/sources/{sid}": {
+      "DELETE": {},
+      "PATCH": {
+        "body": {
+          "properties": [
+            "agents_may_write",
+            "label"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/projects/{project_id}/sources/{sid}/check": {
+      "POST": {}
+    },
+    "/v1/projects/{project_id}/sources/{sid}/content": {
+      "GET": {}
+    },
+    "/v1/projects/{project_id}/sources/{sid}/files": {
+      "DELETE": {},
+      "GET": {},
+      "PATCH": {
+        "body": {
+          "properties": [
+            "from",
+            "new_path",
+            "path",
+            "to"
+          ],
+          "required": []
+        }
+      },
+      "PUT": {}
+    },
+    "/v1/projects/{project_id}/sources/{sid}/files/signed-url": {
+      "POST": {
+        "body": {
+          "properties": [
+            "path",
+            "ttl_seconds"
+          ],
+          "required": [
+            "path"
+          ]
+        }
+      }
+    },
+    "/v1/roles": {
+      "GET": {},
+      "POST": {
+        "body": {
+          "properties": [
+            "confirmation_policy",
+            "context_window",
+            "default_attributes",
+            "default_extensions",
+            "default_scopes",
+            "display_name",
+            "max_concurrent_tasks",
+            "monthly_action_limit",
+            "name"
+          ],
+          "required": [
+            "name"
+          ]
+        }
+      }
+    },
+    "/v1/roles/{role_id}": {
+      "DELETE": {},
+      "PATCH": {
+        "body": {
+          "properties": [
+            "confirmation_policy",
+            "context_window",
+            "default_attributes",
+            "default_extensions",
+            "default_scopes",
+            "display_name",
+            "max_concurrent_tasks",
+            "monthly_action_limit"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/scopes": {
+      "GET": {},
+      "POST": {
+        "body": {
+          "properties": [
+            "action",
+            "description",
+            "display_name",
+            "name",
+            "resource",
+            "source",
+            "source_id",
+            "tenant_id"
+          ],
+          "required": [
+            "action",
+            "resource"
+          ]
+        }
+      }
+    },
+    "/v1/scopes/effective/{user_id}": {
+      "GET": {}
+    },
+    "/v1/scopes/{scope_id}": {
+      "DELETE": {},
+      "PATCH": {
+        "body": {
+          "properties": [
+            "description",
+            "display_name"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/secrets/{ext_id}": {
+      "GET": {}
+    },
+    "/v1/secrets/{ext_id}/{name}": {
+      "DELETE": {},
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "value"
+          ],
+          "required": [
+            "value"
+          ]
+        }
+      }
+    },
+    "/v1/secrets/{ext_id}/{name}/meta": {
+      "GET": {}
+    },
+    "/v1/secrets/{ext_id}/{name}/rotate": {
+      "POST": {
+        "body": {
+          "properties": [
+            "value"
+          ],
+          "required": [
+            "value"
+          ]
+        }
+      }
+    },
+    "/v1/shared-with-me": {
+      "GET": {}
+    },
+    "/v1/shares": {
+      "GET": {},
+      "POST": {
+        "body": {
+          "properties": [
+            "constraints",
+            "expires_at",
+            "grantee_id",
+            "grantee_kind",
+            "grantee_label",
+            "resource_id",
+            "resource_label",
+            "resource_type",
+            "right"
+          ],
+          "required": [
+            "grantee_id",
+            "grantee_kind",
+            "resource_id",
+            "resource_type",
+            "right"
+          ]
+        }
+      }
+    },
+    "/v1/shares/{share_id}": {
+      "DELETE": {},
+      "PATCH": {
+        "body": {
+          "properties": [
+            "constraints",
+            "expires_at",
+            "right"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/shares/{share_id}/accept": {
+      "POST": {}
+    },
+    "/v1/shares/{share_id}/decline": {
+      "POST": {}
+    },
+    "/v1/shares/{share_id}/link": {
+      "POST": {}
+    },
+    "/v1/shares/{share_id}/open": {
+      "GET": {}
+    },
+    "/v1/shares/{share_id}/resend": {
+      "POST": {}
+    },
+    "/v1/tasks/active": {
+      "GET": {}
+    },
+    "/v1/tasks/internal/check-limit": {
+      "GET": {}
+    },
+    "/v1/tasks/{task_id}": {
+      "GET": {}
+    },
+    "/v1/tasks/{task_id}/cancel": {
+      "POST": {}
+    },
+    "/v1/tenants": {
+      "GET": {},
+      "POST": {
+        "body": {
+          "properties": [
+            "allowed_auth_methods",
+            "db_backend",
+            "db_config",
+            "features",
+            "isolation",
+            "max_connections",
+            "name",
+            "parent_tenant_id",
+            "tenant_id"
+          ],
+          "required": [
+            "db_config",
+            "name",
+            "tenant_id"
+          ]
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}": {
+      "DELETE": {},
+      "GET": {},
+      "PATCH": {
+        "body": {
+          "properties": [
+            "allowed_auth_methods",
+            "db_config",
+            "features",
+            "is_active",
+            "max_connections",
+            "name"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/health": {
+      "GET": {}
+    },
+    "/v1/users": {
+      "GET": {},
+      "POST": {
+        "body": {
+          "properties": [
+            "agency_id",
+            "attributes",
+            "email",
+            "password",
+            "role",
+            "scopes"
+          ],
+          "required": [
+            "email",
+            "password"
+          ]
+        }
+      }
+    },
+    "/v1/users/{user_id}": {
+      "DELETE": {},
+      "GET": {},
+      "PATCH": {
+        "body": {
+          "properties": [
+            "agency_id",
+            "attributes",
+            "is_active",
+            "role",
+            "scopes"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/users/{user_id}/extensions": {
+      "GET": {}
+    },
+    "/v1/users/{user_id}/extensions/disable": {
+      "POST": {
+        "body": {
+          "properties": [
+            "app_id"
+          ],
+          "required": [
+            "app_id"
+          ]
+        }
+      }
+    },
+    "/v1/users/{user_id}/extensions/disable/{app_id}": {
+      "DELETE": {}
+    },
+    "/v1/users/{user_id}/reset-conversation": {
+      "POST": {}
+    },
+    "/v1/voice/limits": {
+      "GET": {}
+    },
+    "/v1/voice/live/ticket": {
+      "POST": {}
+    },
+    "/v1/voice/reply-pref": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "mode"
+          ],
+          "required": [
+            "mode"
+          ]
+        }
+      }
+    },
+    "/v1/voice/speak": {
+      "POST": {
+        "body": {
+          "properties": [
+            "message_id",
+            "mode",
+            "stream",
+            "text",
+            "turn_id",
+            "voice"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/voice/speak/live": {
+      "POST": {
+        "body": {
+          "properties": [
+            "message_id",
+            "mode",
+            "stream",
+            "text",
+            "turn_id",
+            "voice"
+          ],
+          "required": []
+        }
+      }
+    },
+    "/v1/voice/stt": {
+      "POST": {}
+    },
+    "/v1/voice/voices": {
+      "GET": {}
+    },
+    "/v1/webhooks/gmail": {
+      "POST": {}
+    },
+    "/v1/webhooks/stripe": {
+      "POST": {}
+    }
+  },
+  "source": "imperal-auth-gateway:/contracts/gateway-openapi.json",
+  "ws_routes": []
+}
