@@ -1,6 +1,6 @@
 {
-  "http_path_count": 443,
-  "openapi_sha256": "b86bbba4df8e4bdc9f8b6670637028ebf96a3d19edbacdf732e7aec32b24ae7b",
+  "http_path_count": 438,
+  "openapi_sha256": "d8e0892994195deb6bf3855a4623c91fcb16e0734ae391371d606d7fca3a8e00",
   "routes": {
     "/api/v1/signals/emit": {
       "POST": {
@@ -337,8 +337,13 @@
           "properties": [
             "attachments",
             "coding_context",
+            "device_id",
             "goal",
+            "host",
+            "machine_id",
             "marathon",
+            "project_id",
+            "register_only",
             "slot",
             "start_now",
             "steer_iid",
@@ -347,7 +352,6 @@
             "user_id"
           ],
           "required": [
-            "task",
             "user_id"
           ]
         }
@@ -355,6 +359,29 @@
     },
     "/v1/agent/sessions/active": {
       "GET": {}
+    },
+    "/v1/agent/sessions/register": {
+      "POST": {
+        "body": {
+          "properties": [
+            "coding_context",
+            "cwd",
+            "device_id",
+            "device_kind",
+            "device_name",
+            "goal",
+            "host",
+            "label",
+            "machine_id",
+            "project_id",
+            "repo_key",
+            "session_id",
+            "slot",
+            "surface"
+          ],
+          "required": []
+        }
+      }
     },
     "/v1/agent/sessions/{session_id}/cancel": {
       "POST": {}
@@ -404,6 +431,18 @@
     },
     "/v1/agent/sessions/{session_id}/jobs/{n}/report": {
       "POST": {}
+    },
+    "/v1/agent/sessions/{session_id}/label": {
+      "PATCH": {
+        "body": {
+          "properties": [
+            "label"
+          ],
+          "required": [
+            "label"
+          ]
+        }
+      }
     },
     "/v1/agent/sessions/{session_id}/mode": {
       "POST": {
@@ -546,6 +585,8 @@
           "properties": [
             "from_session",
             "iid",
+            "owner_id",
+            "project_id",
             "reason",
             "text"
           ],
@@ -633,12 +674,7 @@
       "GET": {}
     },
     "/v1/auth/cli/device/requests/{request_id}/approve": {
-      "POST": {
-        "body": {
-          "properties": [],
-          "required": []
-        }
-      }
+      "POST": {}
     },
     "/v1/auth/cli/device/requests/{request_id}/deny": {
       "POST": {}
@@ -930,20 +966,10 @@
       }
     },
     "/v1/auth/sessions/revoke-all": {
-      "POST": {
-        "body": {
-          "properties": [],
-          "required": []
-        }
-      }
+      "POST": {}
     },
     "/v1/auth/sessions/revoke-others": {
-      "POST": {
-        "body": {
-          "properties": [],
-          "required": []
-        }
-      }
+      "POST": {}
     },
     "/v1/auth/sessions/{session_id}/revoke": {
       "POST": {}
@@ -1255,9 +1281,6 @@
     "/v1/billing/ledger/summary": {
       "GET": {}
     },
-    "/v1/billing/ledger/{entry_id:int}": {
-      "GET": {}
-    },
     "/v1/billing/ledger/{entry_id}": {
       "GET": {}
     },
@@ -1391,12 +1414,7 @@
     },
     "/v1/chat/guest/session": {
       "DELETE": {},
-      "POST": {
-        "body": {
-          "properties": [],
-          "required": []
-        }
-      }
+      "POST": {}
     },
     "/v1/chat/guest/turn/{assistant_message_id}/live": {
       "GET": {}
@@ -1537,23 +1555,13 @@
       }
     },
     "/v1/connections/dispatch": {
-      "POST": {
-        "body": {
-          "properties": [],
-          "required": []
-        }
-      }
+      "POST": {}
     },
     "/v1/connections/{cid}": {
       "DELETE": {}
     },
     "/v1/connections/{cid}/test": {
-      "POST": {
-        "body": {
-          "properties": [],
-          "required": []
-        }
-      }
+      "POST": {}
     },
     "/v1/connectors/telegram/link": {
       "POST": {}
@@ -1690,12 +1698,7 @@
       }
     },
     "/v1/developer/apps/{app_id}/_sync_manifest": {
-      "POST": {
-        "body": {
-          "properties": [],
-          "required": []
-        }
-      }
+      "POST": {}
     },
     "/v1/developer/apps/{app_id}/analytics": {
       "GET": {}
@@ -1782,13 +1785,6 @@
     "/v1/ext/{app_id}/health": {
       "GET": {}
     },
-    "/v1/ext/{app_id}/oauth/{provider}/callback": {
-      "GET": {}
-    },
-    "/v1/ext/{app_id}/webhook/{path:path}": {
-      "GET": {},
-      "POST": {}
-    },
     "/v1/ext/{app_id}/webhook/{path}": {
       "GET": {},
       "POST": {}
@@ -1865,12 +1861,7 @@
       "GET": {}
     },
     "/v1/files/{document_id}/signed-url": {
-      "POST": {
-        "body": {
-          "properties": [],
-          "required": []
-        }
-      }
+      "POST": {}
     },
     "/v1/internal/actions": {
       "GET": {}
@@ -2041,9 +2032,6 @@
     "/v1/internal/billing/ledger/summary": {
       "GET": {}
     },
-    "/v1/internal/billing/ledger/{entry_id:int}": {
-      "GET": {}
-    },
     "/v1/internal/billing/ledger/{entry_id}": {
       "GET": {}
     },
@@ -2075,18 +2063,11 @@
     "/v1/internal/billing/llm-usage/turn/by-id": {
       "GET": {}
     },
-    "/v1/internal/billing/model-rate/{model_id:path}": {
-      "GET": {}
-    },
     "/v1/internal/billing/model-rate/{model_id}": {
       "GET": {}
     },
     "/v1/internal/billing/model-rates": {
       "GET": {}
-    },
-    "/v1/internal/billing/model-rates/{model_id:path}": {
-      "DELETE": {},
-      "PUT": {}
     },
     "/v1/internal/billing/model-rates/{model_id}": {
       "DELETE": {},
@@ -2345,9 +2326,6 @@
     "/v1/internal/billing/wallet/list": {
       "GET": {}
     },
-    "/v1/internal/billing/wallet/op/{key:path}": {
-      "GET": {}
-    },
     "/v1/internal/billing/wallet/op/{key}": {
       "GET": {}
     },
@@ -2574,12 +2552,7 @@
       }
     },
     "/v1/internal/contracts/focus": {
-      "POST": {
-        "body": {
-          "properties": [],
-          "required": []
-        }
-      }
+      "POST": {}
     },
     "/v1/internal/contracts/refresh": {
       "POST": {}
@@ -3022,12 +2995,7 @@
       "GET": {}
     },
     "/v1/me/attributes": {
-      "PATCH": {
-        "body": {
-          "properties": [],
-          "required": []
-        }
-      }
+      "PATCH": {}
     },
     "/v1/me/coding-remote": {
       "GET": {},
@@ -3168,12 +3136,7 @@
       "DELETE": {}
     },
     "/v1/me/notifications/seen": {
-      "POST": {
-        "body": {
-          "properties": [],
-          "required": []
-        }
-      }
+      "POST": {}
     },
     "/v1/me/settings": {
       "GET": {},
@@ -3477,10 +3440,26 @@
     "/v1/oauth/internal/mail/accounts": {
       "GET": {}
     },
-    "/v1/oauth/internal/{app_id}/appsecret/{name}": {
-      "GET": {}
+    "/v1/presence/heartbeat": {
+      "POST": {
+        "body": {
+          "properties": [
+            "device_id",
+            "owner_id",
+            "resource_id",
+            "resource_type",
+            "session_id",
+            "status",
+            "surface"
+          ],
+          "required": [
+            "resource_id",
+            "resource_type"
+          ]
+        }
+      }
     },
-    "/v1/openapi.json": {
+    "/v1/presence/{resource_type}/{resource_id}": {
       "GET": {}
     },
     "/v1/projects/{project_id}/sources": {
@@ -3671,6 +3650,7 @@
             "grantee_id",
             "grantee_kind",
             "grantee_label",
+            "owner_id",
             "resource_id",
             "resource_label",
             "resource_type",

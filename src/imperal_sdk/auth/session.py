@@ -30,6 +30,7 @@ import hashlib
 import json
 import os
 import socket
+import subprocess
 import sys
 import tempfile
 import time
@@ -287,18 +288,123 @@ def _canonical_platform() -> str:
     return p[:32]
 
 
+_MACHINE_ID_CACHE: str | None = None
+_MACHINE_ID_LOADED: bool = False
+
+
+def normalize_machine_id(raw: str) -> str | None:
+    """Normalize a machine UUID/fingerprint identically to Desktop ``desktop.rs`` and ``webbee`` CLI.
+
+    Strips surrounding quotes/whitespace, removes hyphens, lowercases, keeps ASCII
+    alphanumeric/underscore up to 32 chars, and requires at least 8 characters.
+    """
+    cleaned = "".join(
+        ch
+        for ch in raw.strip().strip('"').lower()
+        if ch != "-" and (ch.isascii() and (ch.isalnum() or ch == "_"))
+    )[:32]
+    return cleaned if len(cleaned) >= 8 else None
+
+
+def _read_local_machine_id_uncached() -> str | None:
+    env_override = os.getenv("IMPERAL_MACHINE_ID")
+    if env_override:
+        norm = normalize_machine_id(env_override)
+        if norm:
+            return norm
+
+    # 1. Linux /etc/machine-id (matches Desktop desktop.rs & webbee CLI)
+    try:
+        etc_id = Path("/etc/machine-id")
+        if etc_id.is_file():
+            norm = normalize_machine_id(etc_id.read_text(encoding="utf-8", errors="ignore"))
+            if norm:
+                return norm
+    except Exception:  # noqa: BLE001
+        pass
+
+    # 2. macOS hardware UUID (IOPlatformUUID)
+    if sys.platform == "darwin":
+        try:
+            out = subprocess.check_output(
+                ["/usr/sbin/ioreg", "-rd1", "-c", "IOPlatformExpertDevice"],
+                text=True,
+                stderr=subprocess.DEVNULL,
+                timeout=3,
+            )
+            for line in out.splitlines():
+                if "IOPlatformUUID" in line and "=" in line:
+                    _, rhs = line.split("=", 1)
+                    norm = normalize_machine_id(rhs)
+                    if norm:
+                        return norm
+        except Exception:  # noqa: BLE001
+            pass
+
+    # 3. Windows MachineGuid
+    if sys.platform == "win32":
+        try:
+            import winreg  # type: ignore[import-not-found]
+
+            with winreg.OpenKey(
+                winreg.HKEY_LOCAL_MACHINE,
+                r"SOFTWARE\Microsoft\Cryptography",
+            ) as key:
+                val, _ = winreg.QueryValueEx(key, "MachineGuid")
+                if isinstance(val, str):
+                    norm = normalize_machine_id(val)
+                    if norm:
+                        return norm
+        except Exception:  # noqa: BLE001
+            pass
+
+    # 4. Shared webbee CLI fallback file (~/.local/share/webbee/machine-id)
+    try:
+        fallback = Path.home() / ".local" / "share" / "webbee" / "machine-id"
+        if fallback.is_file():
+            norm = normalize_machine_id(fallback.read_text(encoding="utf-8", errors="ignore"))
+            if norm:
+                return norm
+    except Exception:  # noqa: BLE001
+        pass
+
+    return None
+
+
+def get_machine_id() -> str | None:
+    """Return cached canonical machine fingerprint matching Webbee Desktop and CLI."""
+    global _MACHINE_ID_CACHE, _MACHINE_ID_LOADED
+    env_override = os.getenv("IMPERAL_MACHINE_ID")
+    if env_override:
+        return normalize_machine_id(env_override)
+    if not _MACHINE_ID_LOADED:
+        _MACHINE_ID_CACHE = _read_local_machine_id_uncached()
+        _MACHINE_ID_LOADED = True
+    return _MACHINE_ID_CACHE
+
+
+def reset_machine_id_cache_for_tests() -> None:
+    """Reset cached machine_id (tests only)."""
+    global _MACHINE_ID_CACHE, _MACHINE_ID_LOADED
+    _MACHINE_ID_CACHE = None
+    _MACHINE_ID_LOADED = False
+
+
 def client_meta_headers(
     *,
     surface: str = "",
     client_name: str = "",
     device_id: str | None = None,
     pop_state_path: Path | None = None,
+    machine_id: str | None = None,
 ) -> dict[str, str]:
     """Single canonical builder for device/surface/client/protocol headers across all Python clients.
 
-    Emits both canonical ``X-Imperal-*`` headers (Zero-Trust auth & gateway registry)
-    and legacy ``X-Surface`` / ``X-Client-Name`` / ``X-Device-Id`` / ``X-Device-Name``
-    aliases so every gateway route sees identical machine identity with zero duplication.
+    Emits both canonical ``X-Imperal-*`` headers (Zero-Trust auth & gateway registry,
+    including ``X-Imperal-Machine-Id`` and ``X-Imperal-Host`` for Local vs Remote
+    agent locality matching 1:1 with Desktop) and legacy ``X-Surface`` / ``X-Client-Name`` /
+    ``X-Device-Id`` / ``X-Device-Name`` aliases so every gateway route sees identical
+    machine identity with zero duplication.
     """
     hdrs: dict[str, str] = {
         "X-Imperal-Auth-Protocol": AUTH_PROTOCOL_VERSION,
@@ -321,9 +427,18 @@ def client_meta_headers(
         clean_did = did[:128]
         hdrs["X-Imperal-Device-Id"] = clean_did
         hdrs["X-Device-Id"] = clean_did
+    mid = normalize_machine_id(machine_id) if machine_id else None
+    if not mid:
+        try:
+            mid = get_machine_id()
+        except Exception:  # noqa: BLE001
+            mid = None
+    if mid:
+        hdrs["X-Imperal-Machine-Id"] = mid
     try:
         host = (socket.gethostname() or "").strip()[:120]
         if host:
+            hdrs["X-Imperal-Host"] = host
             hdrs["X-Imperal-Device-Name"] = host
             hdrs["X-Device-Name"] = host
     except Exception:  # noqa: BLE001

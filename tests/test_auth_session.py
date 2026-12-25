@@ -361,3 +361,42 @@ async def test_429_and_503_release_lock_and_honor_retry_after(tmp_path):
     assert slept == [1.5, 0.5]
     assert store.load()["refresh_token"] == "rt_429_next"
 
+
+def test_normalize_machine_id_and_client_meta_headers_emit_locality(tmp_path, monkeypatch):
+    from imperal_sdk.auth import client_meta_headers, get_machine_id, normalize_machine_id
+    from imperal_sdk.auth.session import reset_machine_id_cache_for_tests
+
+    # Parity with webbee-code-desktop/src-tauri/src/desktop.rs::normalize_machine_id
+    assert (
+        normalize_machine_id('  "A1B2C3D4-E5F6-7890-ABCD-EF1234567890"  ')
+        == "a1b2c3d4e5f67890abcdef1234567890"
+    )
+    assert normalize_machine_id("short") is None
+    assert normalize_machine_id("1234-5678") == "12345678"
+
+    reset_machine_id_cache_for_tests()
+    monkeypatch.setenv("IMPERAL_MACHINE_ID", "DEADBEEF-1122-3344-5566-778899AABBCC")
+    assert get_machine_id() == "deadbeef112233445566778899aabbcc"
+
+    hdrs = client_meta_headers(
+        surface="terminal",
+        client_name="webbee/0.7.61",
+        device_id="pop-test-dev-1",
+    )
+    assert hdrs["X-Imperal-Machine-Id"] == "deadbeef112233445566778899aabbcc"
+    assert hdrs["X-Imperal-Device-Id"] == "pop-test-dev-1"
+    assert hdrs["X-Imperal-Surface"] == "terminal"
+    assert hdrs["X-Imperal-Client"] == "webbee/0.7.61"
+    assert hdrs.get("X-Imperal-Host")
+    assert hdrs["X-Imperal-Host"] == hdrs["X-Imperal-Device-Name"]
+
+    # Explicit machine_id parameter overrides environment
+    hdrs_override = client_meta_headers(
+        surface="mcp",
+        client_name="imperal-mcp/0.9.38",
+        device_id="pop-test-dev-2",
+        machine_id="CAFEBABE-0011-2233-4455-667788990011",
+    )
+    assert hdrs_override["X-Imperal-Machine-Id"] == "cafebabe001122334455667788990011"
+    reset_machine_id_cache_for_tests()
+

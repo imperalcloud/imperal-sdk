@@ -2,6 +2,14 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.19.4 - 2026-12-25
+
+### Added
+- Coworking v2 machine identity headers (`imperal_sdk.auth.session`, `imperal_sdk.auth`): added `get_machine_id()`, `normalize_machine_id()`, and canonical `X-Imperal-Machine-Id` / `X-Imperal-Host` emission in `client_meta_headers(...)` for deterministic Local vs Remote agent classification.
+
+### Changed
+- Gateway OpenAPI contract snapshot (`contracts/gateway-openapi-routes.json`): synced to Auth Gateway OpenAPI (438 HTTP paths, including Coworking v2 routes and `POST /v1/agent/sessions/register`).
+
 ## 6.19.3 - 2026-12-25
 
 ### Added
