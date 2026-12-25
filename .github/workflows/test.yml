@@ -62,12 +62,12 @@ jobs:
       - name: Run the code graph tests
         run: pytest -q --noconftest tests/test_code_links.py tests/test_code_langs.py tests/test_code_web.py tests/test_code_index_configs.py
 
-  # macOS arm64 hosted runners have tight concurrency/capacity limits and cancel queued jobs after 15m when
-  # 6 matrix legs contend for runners simultaneously. Running all 6 Python versions sequentially on a single
-  # macos-latest runner keeps full py3.9-3.14 coverage while requesting only 1 runner (~1.5-2m total).
+  # macOS arm64 (macos-latest) hosted runners suffer from GitHub capacity constraints and time out
+  # after 15m ("not acquired by Runner of type hosted"). Running all 6 Python versions sequentially on the
+  # separate Intel x86_64 macOS pool (macos-15-intel) keeps full macOS py3.9-3.14 coverage reliably.
   code-graph-macos:
-    name: code graph (macos-latest, py3.9-3.14)
-    runs-on: macos-latest
+    name: code graph (macos-15-intel, py3.9-3.14)
+    runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

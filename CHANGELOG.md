@@ -2,6 +2,14 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.19.3 - 2026-12-25
+
+### Added
+- Gateway OpenAPI contract gate (`contracts/gateway-openapi-routes.json`, `tests/contract/test_gateway_openapi_contract.py`): verifies every `/v1/*` route, HTTP method, and key request-body schema called by `imperal-sdk` against the exported Auth Gateway OpenAPI snapshot.
+
+### Changed
+- CI (`test.yml`): consolidated macOS code-graph testing (Python 3.9–3.14) onto a single `macos-15-intel` runner to avoid GitHub arm64 capacity queue timeouts.
+
 ## 6.19.2 - 2026-12-21
 
 ### Fixed
