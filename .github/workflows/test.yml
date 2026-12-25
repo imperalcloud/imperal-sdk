@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
         exclude:
           - os: ubuntu-latest          # its image carries no 3.9 (end of life): the same Linux on 22.04 below
@@ -61,3 +61,75 @@ jobs:
 
       - name: Run the code graph tests
         run: pytest -q --noconftest tests/test_code_links.py tests/test_code_langs.py tests/test_code_web.py tests/test_code_index_configs.py
+
+  # macOS arm64 hosted runners have tight concurrency/capacity limits and cancel queued jobs after 15m when
+  # 6 matrix legs contend for runners simultaneously. Running all 6 Python versions sequentially on a single
+  # macos-latest runner keeps full py3.9-3.14 coverage while requesting only 1 runner (~1.5-2m total).
+  code-graph-macos:
+    name: code graph (macos-latest, py3.9-3.14)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: py39
+        name: Set up Python 3.9
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+
+      - id: py310
+        name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - id: py311
+        name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - id: py312
+        name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - id: py313
+        name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - id: py314
+        name: Set up Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          allow-prereleases: true
+
+      - name: Install and run code graph tests (py3.9-3.14)
+        shell: bash
+        run: |
+          set -uo pipefail
+          failed=0
+          BASE_PATH="$PATH"
+          for PY in \
+            "${{ steps.py39.outputs.python-path }}" \
+            "${{ steps.py310.outputs.python-path }}" \
+            "${{ steps.py311.outputs.python-path }}" \
+            "${{ steps.py312.outputs.python-path }}" \
+            "${{ steps.py313.outputs.python-path }}" \
+            "${{ steps.py314.outputs.python-path }}"; do
+            export PATH="$(dirname "$PY"):$BASE_PATH"
+            ver="$("$PY" --version 2>&1)"
+            echo "::group::code graph on $ver"
+            if ! ("$PY" -m pip install -q -e ".[code-index,universal-index]" pytest && \
+                  "$PY" -m pytest -q --noconftest tests/test_code_links.py tests/test_code_langs.py tests/test_code_web.py tests/test_code_index_configs.py); then
+              echo "::error::code graph tests failed on $ver"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$failed"
