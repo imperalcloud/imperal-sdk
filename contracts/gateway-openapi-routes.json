@@ -1,6 +1,6 @@
 {
   "http_path_count": 439,
-  "openapi_sha256": "ae3f4dc71bb64d2f4ee5ed814c09ff082239251f64768caf2d428c1dea328248",
+  "openapi_sha256": "e0d40510dd166fdd30500a9bc66399261d156aa19a11104a30081e4cde777c5c",
   "routes": {
     "/api/v1/signals/emit": {
       "POST": {
@@ -544,7 +544,12 @@
       }
     },
     "/v1/agent/sessions/{session_id}/thread": {
-      "GET": {}
+      "GET": {
+        "query": [
+          "after_seq",
+          "owner_id"
+        ]
+      }
     },
     "/v1/agent/sessions/{session_id}/tier": {
       "POST": {
@@ -727,14 +732,7 @@
       "GET": {}
     },
     "/v1/auth/cli/device/requests/{request_id}/approve": {
-      "POST": {
-        "body": {
-          "properties": [
-            "user_code"
-          ],
-          "required": []
-        }
-      }
+      "POST": {}
     },
     "/v1/auth/cli/device/requests/{request_id}/deny": {
       "POST": {}
@@ -1034,30 +1032,10 @@
       }
     },
     "/v1/auth/sessions/revoke-all": {
-      "POST": {
-        "body": {
-          "properties": [
-            "revoke_all_clears_api_keys",
-            "revoke_all_clears_connectors",
-            "revoke_all_clears_device_keys",
-            "revoke_all_clears_oauth_tokens"
-          ],
-          "required": []
-        }
-      }
+      "POST": {}
     },
     "/v1/auth/sessions/revoke-others": {
-      "POST": {
-        "body": {
-          "properties": [
-            "revoke_all_clears_api_keys",
-            "revoke_all_clears_connectors",
-            "revoke_all_clears_device_keys",
-            "revoke_all_clears_oauth_tokens"
-          ],
-          "required": []
-        }
-      }
+      "POST": {}
     },
     "/v1/auth/sessions/{session_id}/revoke": {
       "POST": {}
@@ -1593,14 +1571,7 @@
     },
     "/v1/chat/guest/session": {
       "DELETE": {},
-      "POST": {
-        "body": {
-          "properties": [
-            "pow"
-          ],
-          "required": []
-        }
-      }
+      "POST": {}
     },
     "/v1/chat/guest/turn/{assistant_message_id}/live": {
       "GET": {
@@ -1712,7 +1683,12 @@
       "GET": {}
     },
     "/v1/confirmations/active": {
-      "GET": {}
+      "GET": {
+        "query": [
+          "include_shared",
+          "owner_id"
+        ]
+      }
     },
     "/v1/confirmations/{confirmation_id}": {
       "GET": {}
@@ -1736,6 +1712,7 @@
             "device_key_kind",
             "device_nonce",
             "device_ts",
+            "owner_id",
             "text"
           ],
           "required": [
@@ -1774,14 +1751,7 @@
       "DELETE": {}
     },
     "/v1/connections/{cid}/test": {
-      "POST": {
-        "body": {
-          "properties": [
-            "accept_new_host_key"
-          ],
-          "required": []
-        }
-      }
+      "POST": {}
     },
     "/v1/connectors/telegram/link": {
       "POST": {}
@@ -1844,6 +1814,7 @@
         "body": {
           "properties": [
             "action",
+            "client_msg_id",
             "mode",
             "owner_id",
             "surface",
@@ -1881,7 +1852,9 @@
       "POST": {
         "body": {
           "properties": [
+            "client_msg_id",
             "owner_id",
+            "surface",
             "text"
           ],
           "required": [
@@ -2167,13 +2140,6 @@
     },
     "/v1/files/{document_id}/signed-url": {
       "POST": {
-        "body": {
-          "properties": [
-            "owner_id",
-            "ttl_seconds"
-          ],
-          "required": []
-        },
         "query": [
           "owner_id"
         ]
@@ -3721,14 +3687,7 @@
       "DELETE": {}
     },
     "/v1/me/notifications/seen": {
-      "POST": {
-        "body": {
-          "properties": [
-            "ids"
-          ],
-          "required": []
-        }
-      }
+      "POST": {}
     },
     "/v1/me/settings": {
       "GET": {},
@@ -3800,12 +3759,23 @@
       "GET": {}
     },
     "/v1/memory/code/contracts": {
-      "GET": {}
+      "GET": {
+        "query": [
+          "agent_id",
+          "conversation_id",
+          "owner_id",
+          "project_id"
+        ]
+      }
     },
     "/v1/memory/code/graph": {
       "GET": {
         "query": [
+          "agent_id",
+          "conversation_id",
           "limit",
+          "owner_id",
+          "project_id",
           "repo_key"
         ]
       }
@@ -3814,21 +3784,35 @@
       "POST": {
         "body": {
           "properties": [
+            "agent_id",
+            "conversation_id",
             "depth",
+            "owner_id",
             "paths",
+            "project_id",
             "repo_key",
             "symbols"
           ],
           "required": [
             "repo_key"
           ]
-        }
+        },
+        "query": [
+          "agent_id",
+          "conversation_id",
+          "owner_id",
+          "project_id"
+        ]
       }
     },
     "/v1/memory/code/outline": {
       "GET": {
         "query": [
+          "agent_id",
+          "conversation_id",
+          "owner_id",
           "path",
+          "project_id",
           "repo_key"
         ]
       }
@@ -3836,19 +3820,34 @@
     "/v1/memory/code/profile": {
       "GET": {
         "query": [
+          "agent_id",
+          "conversation_id",
+          "owner_id",
+          "project_id",
           "repo_key"
         ]
       }
     },
     "/v1/memory/code/repos": {
-      "GET": {}
+      "GET": {
+        "query": [
+          "agent_id",
+          "conversation_id",
+          "owner_id",
+          "project_id"
+        ]
+      }
     },
     "/v1/memory/code/search": {
       "GET": {
         "query": [
+          "agent_id",
+          "conversation_id",
           "k",
           "kind",
+          "owner_id",
           "path_glob",
+          "project_id",
           "q",
           "repo_key",
           "vector"
@@ -3859,14 +3858,24 @@
       "POST": {
         "body": {
           "properties": [
+            "agent_id",
+            "conversation_id",
             "depth",
+            "owner_id",
+            "project_id",
             "repo_key",
             "symbols"
           ],
           "required": [
             "repo_key"
           ]
-        }
+        },
+        "query": [
+          "agent_id",
+          "conversation_id",
+          "owner_id",
+          "project_id"
+        ]
       }
     },
     "/v1/memory/code/sync/apply": {
@@ -3943,7 +3952,8 @@
             "session_id",
             "session_repo",
             "step",
-            "tier"
+            "tier",
+            "usage"
           ],
           "required": [
             "session_id"
@@ -3966,7 +3976,8 @@
             "session_repo",
             "step",
             "told",
-            "tools"
+            "tools",
+            "usage"
           ],
           "required": [
             "session_id"
@@ -4019,7 +4030,8 @@
             "repo_key",
             "session_id",
             "session_repo",
-            "step"
+            "step",
+            "usage"
           ],
           "required": [
             "session_id"
@@ -4030,6 +4042,10 @@
     "/v1/memory/index": {
       "GET": {
         "query": [
+          "agent_id",
+          "conversation_id",
+          "owner_id",
+          "project_id",
           "repo_key"
         ]
       }
@@ -4037,11 +4053,16 @@
     "/v1/memory/repo": {
       "DELETE": {
         "query": [
+          "owner_id",
           "repo_key"
         ]
       },
       "GET": {
         "query": [
+          "agent_id",
+          "conversation_id",
+          "owner_id",
+          "project_id",
           "repo_key"
         ]
       },
@@ -4055,11 +4076,21 @@
           "required": [
             "repo_key"
           ]
-        }
+        },
+        "query": [
+          "owner_id"
+        ]
       }
     },
     "/v1/memory/repos": {
-      "GET": {}
+      "GET": {
+        "query": [
+          "agent_id",
+          "conversation_id",
+          "owner_id",
+          "project_id"
+        ]
+      }
     },
     "/v1/oauth/internal/gmail/accounts": {
       "GET": {
