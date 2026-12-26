@@ -2,6 +2,11 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.19.5 - 2026-12-26
+
+### Changed
+- Gateway OpenAPI contract snapshot (`contracts/gateway-openapi-routes.json`): synced to Auth Gateway OpenAPI Realtime Chat Sync v1 (439 HTTP paths, `sha256=24d93225b7ab`, including `GET /v1/events/contract`, `GET /v1/conversations/{conversation_id}/events`, `client_msg_id`, `surface`, and `after_seq` delta catch-up contracts).
+
 ## 6.19.4 - 2026-12-25
 
 ### Added
