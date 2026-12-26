@@ -2,6 +2,11 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.19.7 - 2026-12-26
+
+### Changed
+- Gateway OpenAPI contract snapshot (`contracts/gateway-openapi-routes.json`): synced to Auth Gateway Variant B (`sha256=e0d40510dd16`, 439 HTTP paths, including `after_seq`/`owner_id` on `GET /v1/agent/sessions/{session_id}/thread`, `include_shared`/`owner_id` on `GET /v1/confirmations/active`, and collab `owner_id` on `POST /v1/confirmations/{confirmation_id}/decide`).
+
 ## 6.19.6 - 2026-12-26
 
 ### Added
