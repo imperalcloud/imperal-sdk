@@ -1,5 +1,5 @@
 {
-  "sdk_version": "6.19.5",
+  "sdk_version": "6.19.6",
   "symbols": {
     "ActionResult": {
       "action_vocab_safe": false,
@@ -2310,6 +2310,488 @@
       ],
       "returns": "bool"
     },
+    "ctx.collab.accept_share": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Accept a pending share invitation.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "share_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        }
+      ],
+      "returns": "dict"
+    },
+    "ctx.collab.create_share": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Create a new share matching Gateway ``NewShare`` schema.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "resource_type",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "resource_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "grantee_kind",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "grantee_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "right",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "grantee_label",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "resource_label",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "owner_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "expires_at",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "dict[str, Any] | None",
+          "default": null,
+          "name": "constraints",
+          "required": false,
+          "type": {
+            "ref": "dict[str, Any] | None"
+          }
+        }
+      ],
+      "returns": "dict"
+    },
+    "ctx.collab.create_share_link": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Generate or refresh a deep-link for a share.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "share_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "dict[str, Any] | None",
+          "default": null,
+          "name": "payload",
+          "required": false,
+          "type": {
+            "ref": "dict[str, Any] | None"
+          }
+        }
+      ],
+      "returns": "dict"
+    },
+    "ctx.collab.decline_share": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Decline a pending share invitation.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "share_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        }
+      ],
+      "returns": "dict"
+    },
+    "ctx.collab.for_user": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "A copy of this client acting for a different user.\n\nMirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every\nper-user namespace re-scopes the same way. Returns the concrete\nsubclass, not the base, so chained calls keep their real type.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "user_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        }
+      ],
+      "returns": null
+    },
+    "ctx.collab.heartbeat": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Publish lightweight coworking presence heartbeat (``PresenceHeartbeatIn``).",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "resource_type",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "resource_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "owner_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "status",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "surface",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "device_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "session_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        }
+      ],
+      "returns": "dict"
+    },
+    "ctx.collab.list_shares": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "List shares owned by or granted to the acting user.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "direction",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "resource_type",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "resource_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "bool",
+          "default": false,
+          "name": "include_revoked",
+          "required": false,
+          "type": {
+            "ref": "bool"
+          }
+        }
+      ],
+      "returns": "dict"
+    },
+    "ctx.collab.open_share": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Resolve a share's target resource and effective access block.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "share_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        }
+      ],
+      "returns": "dict"
+    },
+    "ctx.collab.presence": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Fetch live participants currently viewing or steering a shared resource.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "resource_type",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "resource_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        }
+      ],
+      "returns": "dict"
+    },
+    "ctx.collab.resend_share": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Resend notification for a pending share invite.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "share_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        }
+      ],
+      "returns": "dict"
+    },
+    "ctx.collab.revoke_share": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Immediately revoke a share (triggers live Zero-Trust stream cutoff).",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "share_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        }
+      ],
+      "returns": "dict"
+    },
+    "ctx.collab.shared_with_me": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "List resources shared with the acting user.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "resource_type",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        }
+      ],
+      "returns": "dict"
+    },
+    "ctx.collab.shared_with_me_conditional": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "ETag-aware ``GET /v1/shared-with-me`` returning 304 when unchanged.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "resource_type",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str",
+          "default": "",
+          "name": "if_none_match",
+          "required": false,
+          "type": {
+            "ref": "str"
+          }
+        }
+      ],
+      "returns": "ConditionalResult"
+    },
+    "ctx.collab.update_share": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Update share rights/expiry/constraints (Gateway ``PatchShare``).",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "share_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "right",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "expires_at",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "dict[str, Any] | None",
+          "default": null,
+          "name": "constraints",
+          "required": false,
+          "type": {
+            "ref": "dict[str, Any] | None"
+          }
+        }
+      ],
+      "returns": "dict"
+    },
     "ctx.config.all": {
       "action_vocab_safe": false,
       "declarative_capable": false,
@@ -2385,6 +2867,79 @@
       ],
       "returns": "dict"
     },
+    "ctx.conversations.control": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Send a control command (stop/pause/resume/mode) matching ``ControlConversation``.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "conversation_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "action",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "mode",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "text",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "turn_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "surface",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "owner_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        }
+      ],
+      "returns": "dict"
+    },
     "ctx.conversations.create": {
       "action_vocab_safe": false,
       "declarative_capable": false,
@@ -2445,7 +3000,7 @@
     "ctx.conversations.list": {
       "action_vocab_safe": false,
       "declarative_capable": false,
-      "description": "Threads for the acting user \u2014 pinned first, then newest.\n\nReturns the gateway payload: ``{\"conversations\": [...],\n\"active_id\": \"...\"}``. ``active_id`` is the thread every surface is\nreading at this moment; compare against it rather than guessing which\nrow is live.\n\nThe live thread is mirrored into the archive before the listing is\nbuilt, so a conversation the user is typing in right now reports its\nreal message count instead of the state it had when they last\nswitched away.",
+      "description": "Threads for the acting user (or shared project owner) \u2014 pinned first, then newest.\n\nReturns the gateway payload: ``{\"conversations\": [...],\n\"active_id\": \"...\"}``. ``active_id`` is the thread every surface is\nreading at this moment; compare against it rather than guessing which\nrow is live.\n\nThe live thread is mirrored into the archive before the listing is\nbuilt, so a conversation the user is typing in right now reports its\nreal message count instead of the state it had when they last\nswitched away.",
       "enums": {},
       "kind": "client_method",
       "params": [
@@ -2466,14 +3021,87 @@
           "type": {
             "ref": "bool"
           }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "project_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "owner_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
         }
       ],
       "returns": "dict"
     },
+    "ctx.conversations.list_conditional": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Ultra-lightweight ETag/304 listing of conversations.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "int",
+          "default": 50,
+          "name": "limit",
+          "required": false,
+          "type": {
+            "ref": "int"
+          }
+        },
+        {
+          "annotation": "bool",
+          "default": false,
+          "name": "include_archived",
+          "required": false,
+          "type": {
+            "ref": "bool"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "project_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "owner_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str",
+          "default": "",
+          "name": "if_none_match",
+          "required": false,
+          "type": {
+            "ref": "str"
+          }
+        }
+      ],
+      "returns": "ConditionalResult"
+    },
     "ctx.conversations.messages": {
       "action_vocab_safe": false,
       "declarative_capable": false,
-      "description": "Messages inside one thread, oldest-first.\n\nEach message carries the surface it was said on, so an answer can\nhonestly say *where* something was discussed.",
+      "description": "Messages inside one thread, oldest-first, with delta catch-up support.\n\nPass ``after_seq`` for ultra-lightweight Telegram-like catch-up after\nreconnection, and ``owner_id`` when opening a shared conversation.",
       "enums": {},
       "kind": "client_method",
       "params": [
@@ -2494,9 +3122,220 @@
           "type": {
             "ref": "int"
           }
+        },
+        {
+          "annotation": "int | None",
+          "default": null,
+          "name": "before_seq",
+          "required": false,
+          "type": {
+            "ref": "int | None"
+          }
+        },
+        {
+          "annotation": "int | None",
+          "default": null,
+          "name": "after_seq",
+          "required": false,
+          "type": {
+            "ref": "int | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "owner_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
         }
       ],
       "returns": "dict"
+    },
+    "ctx.conversations.messages_conditional": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "ETag/304-aware message read for lightweight polling/catch-up.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "conversation_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "int",
+          "default": 50,
+          "name": "limit",
+          "required": false,
+          "type": {
+            "ref": "int"
+          }
+        },
+        {
+          "annotation": "int | None",
+          "default": null,
+          "name": "before_seq",
+          "required": false,
+          "type": {
+            "ref": "int | None"
+          }
+        },
+        {
+          "annotation": "int | None",
+          "default": null,
+          "name": "after_seq",
+          "required": false,
+          "type": {
+            "ref": "int | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "owner_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str",
+          "default": "",
+          "name": "if_none_match",
+          "required": false,
+          "type": {
+            "ref": "str"
+          }
+        }
+      ],
+      "returns": "ConditionalResult"
+    },
+    "ctx.conversations.shared": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Conversations shared with the acting user (``GET /v1/conversations/shared``).",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "int",
+          "default": 50,
+          "name": "limit",
+          "required": false,
+          "type": {
+            "ref": "int"
+          }
+        }
+      ],
+      "returns": "dict"
+    },
+    "ctx.conversations.steer": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Send a live steer instruction to an active thread (``SteerConversation``).",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "conversation_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "text",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "owner_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        }
+      ],
+      "returns": "dict"
+    },
+    "ctx.conversations.stream_events": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Channel B Zero-Trust live SSE stream for one conversation.\n\nForwards the HMAC-bound cursor via ``Last-Event-ID`` (or ``after``\nquery parameter), passes ``owner_id`` for shared threads, and stops\nimmediately upon ``access_revoked`` / ``session_revoked``.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "conversation_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "after",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "last_event_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "owner_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "float",
+          "default": 300.0,
+          "name": "timeout",
+          "required": false,
+          "type": {
+            "ref": "float"
+          }
+        },
+        {
+          "annotation": "bool",
+          "default": true,
+          "name": "stop_on_revocation",
+          "required": false,
+          "type": {
+            "ref": "bool"
+          }
+        }
+      ],
+      "returns": "AsyncIterator[SSEFrame]"
     },
     "ctx.conversations.update": {
       "action_vocab_safe": false,
@@ -2880,6 +3719,180 @@
         }
       ],
       "returns": "dict"
+    },
+    "ctx.realtime.contract": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Fetch canonical Realtime Chat Sync v1 contract from ``GET /v1/events/contract``.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [],
+      "returns": "dict[str, Any]"
+    },
+    "ctx.realtime.for_user": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "A copy of this client acting for a different user.\n\nMirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every\nper-user namespace re-scopes the same way. Returns the concrete\nsubclass, not the base, so chained calls keep their real type.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "user_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        }
+      ],
+      "returns": null
+    },
+    "ctx.realtime.stream_account_events": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Channel A SSE stream (``GET /v1/events/stream``) with strict scope filtering.\n\nPass ``scopes=(\"conversation\", \"agents\", \"collab\")`` to receive only\nthe minimal slice needed by a surface \u2014 zero wasted bandwidth.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "Iterable[str] | str | None",
+          "default": null,
+          "name": "scopes",
+          "required": false,
+          "type": {
+            "ref": "Iterable[str] | str | None"
+          }
+        },
+        {
+          "annotation": "Iterable[str] | str | None",
+          "default": null,
+          "name": "source_types",
+          "required": false,
+          "type": {
+            "ref": "Iterable[str] | str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "tenant_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "last_event_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "float",
+          "default": 300.0,
+          "name": "timeout",
+          "required": false,
+          "type": {
+            "ref": "float"
+          }
+        },
+        {
+          "annotation": "bool",
+          "default": true,
+          "name": "stop_on_revocation",
+          "required": false,
+          "type": {
+            "ref": "bool"
+          }
+        }
+      ],
+      "returns": "AsyncIterator[SSEFrame]"
+    },
+    "ctx.realtime.stream_agent_session": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Observe an own or shared agent session stream (``GET /v1/agent/sessions/{session_id}/stream``).\n\nPasses ``owner_id`` / ``project_id`` for Zero-Trust Tenant Vault\nproject-inherited authorization and terminates immediately on live\nshare or session revocation.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "session_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "bool",
+          "default": true,
+          "name": "observe",
+          "required": false,
+          "type": {
+            "ref": "bool"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "mode",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "owner_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "project_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "last_event_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "float",
+          "default": 300.0,
+          "name": "timeout",
+          "required": false,
+          "type": {
+            "ref": "float"
+          }
+        },
+        {
+          "annotation": "bool",
+          "default": true,
+          "name": "stop_on_revocation",
+          "required": false,
+          "type": {
+            "ref": "bool"
+          }
+        }
+      ],
+      "returns": "AsyncIterator[SSEFrame]"
     },
     "ctx.skeleton.get": {
       "action_vocab_safe": false,

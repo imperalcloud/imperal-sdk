@@ -395,6 +395,18 @@ class Context:
         from imperal_sdk.rbac.client import RBACClient
         return self._gw_namespace("rbac", RBACClient)
 
+    @property
+    def collab(self):
+        """Coworking shares, invites, shared-with-me, and live presence."""
+        from imperal_sdk.collab.client import CollabClient
+        return self._gw_namespace("collab", CollabClient)
+
+    @property
+    def realtime(self):
+        """Zero-Trust Channel A & Agent Session SSE streams and contract metadata."""
+        from imperal_sdk.realtime.client import RealtimeClient
+        return self._gw_namespace("realtime", RealtimeClient)
+
     async def progress(self, percent: float, message: str = "") -> None:
         """Report task progress. May raise TaskCancelled if user cancelled."""
         cb = getattr(self, "_progress_callback", None)

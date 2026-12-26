@@ -2,6 +2,16 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.19.6 - 2026-12-26
+
+### Added
+- Coworking Sharing & Presence namespace (`ctx.collab` / `CollabClient`): strict 1:1 Auth Gateway contract client for `/v1/shares`, `/v1/shared-with-me` (including ETag/304 `shared_with_me_conditional`), `/v1/shares/{id}/{accept,decline,link,open,resend}`, and `/v1/presence/{heartbeat,{type}/{id}}`.
+- Realtime Sync & Zero-Trust Stream namespace (`ctx.realtime` / `RealtimeClient`, `REALTIME_SCOPES`, `normalize_event_scopes`): header-only authenticated `GET /v1/events/contract`, scope-filtered Channel A `GET /v1/events/stream`, and project-inherited `GET /v1/agent/sessions/{session_id}/stream` with automatic termination on `access_revoked` / `session_revoked` / `stream_revoked` frames (`ZERO_TRUST_REVOCATION_EVENTS`).
+- Ultra-lightweight conditional reads & Zero-Trust SSE base helpers in `imperal_sdk._gateway` (`ConditionalResult`, `SSEFrame`, `_call_conditional`, `_stream_sse`) and extended `ConversationsClient` (`list_conditional`, `messages_conditional`, `shared`, `steer`, `control`, `stream_events`, plus `owner_id` / `project_id` / `after_seq` delta catch-up).
+
+### Changed
+- Gateway OpenAPI contract snapshot (`contracts/gateway-openapi-routes.json`): synced with Auth Gateway Zero-Trust Stream Security (`scopes` on `GET /v1/events/stream`, `owner_id`/`project_id` on `GET /v1/agent/sessions/{session_id}/stream`, 439 HTTP paths, `sha256=ae3f4dc71bb6`) and extended AST contract gate to validate `_call_conditional` and `_stream_sse` calls plus collab/presence/steer request-body schemas.
+
 ## 6.19.5 - 2026-12-26
 
 ### Changed

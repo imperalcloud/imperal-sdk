@@ -77,10 +77,13 @@ def _collect_sdk_http_calls() -> list[tuple[str, int, str, str]]:
             if attr in {"get", "post", "put", "patch", "delete", "head", "options"} and node.args:
                 method = attr.upper()
                 url_arg = node.args[0]
-            elif attr in {"_call", "request", "pop_headers"} and len(node.args) >= 2:
+            elif attr in {"_call", "_call_conditional", "request", "pop_headers"} and len(node.args) >= 2:
                 if isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
                     method = node.args[0].value.upper()
                     url_arg = node.args[1]
+            elif attr == "_stream_sse" and node.args:
+                method = "GET"
+                url_arg = node.args[0]
             if url_arg is None:
                 for kw in node.keywords:
                     if kw.arg in {"url", "path"}:
@@ -133,6 +136,10 @@ def test_sdk_key_request_body_fields_match_gateway_openapi_schema():
         ("/api/v1/signals/emit", "POST", {"key", "value"}),
         ("/v1/auth/login/recovery/send", "POST", {"approval_token"}),
         ("/v1/auth/login/recovery/verify", "POST", {"approval_token", "code"}),
+        ("/v1/shares", "POST", {"resource_type", "resource_id", "grantee_kind", "grantee_id", "right"}),
+        ("/v1/presence/heartbeat", "POST", {"resource_type", "resource_id"}),
+        ("/v1/conversations/{conversation_id}/steer", "POST", {"text"}),
+        ("/v1/conversations/{conversation_id}/control", "POST", {"action"}),
     ]
     for path, method, fields in expected_subsets:
         assert path in routes, f"Missing route {path} in gateway OpenAPI snapshot"

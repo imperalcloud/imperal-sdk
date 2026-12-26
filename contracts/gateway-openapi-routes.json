@@ -1,6 +1,6 @@
 {
   "http_path_count": 439,
-  "openapi_sha256": "24d93225b7ab58c09b08c6365a8a61719c52247e8111385236b85f9d0f8b43da",
+  "openapi_sha256": "ae3f4dc71bb64d2f4ee5ed814c09ff082239251f64768caf2d428c1dea328248",
   "routes": {
     "/api/v1/signals/emit": {
       "POST": {
@@ -537,7 +537,9 @@
       "GET": {
         "query": [
           "mode",
-          "observe"
+          "observe",
+          "owner_id",
+          "project_id"
         ]
       }
     },
@@ -2041,6 +2043,7 @@
     "/v1/events/stream": {
       "GET": {
         "query": [
+          "scopes",
           "source_types",
           "tenant_id",
           "token",
