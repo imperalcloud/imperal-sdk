@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from typing import Any, Literal
-from .base import UINode, UIAction
+from .base import UINode, UIAction, validate_safe_url
 
 
 def Button(
@@ -284,7 +284,7 @@ def Link(
     if not resolved:
         raise TypeError("ui.Link requires a 'label' (or 'text' alias)")
     props: dict[str, Any] = {"label": resolved}
-    if href: props["href"] = href
+    if href: props["href"] = validate_safe_url(href, field="Link.href", allow_mailto=True)
     if on_click: props["on_click"] = on_click
     return UINode(type="Link", props=props)
 

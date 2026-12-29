@@ -202,6 +202,27 @@ def _build_canary_extension() -> Extension:
     async def _panel_static(ctx, **kwargs):  # noqa: ARG001
         return None
 
+    # Zero-Worker Declarative UI & Commands (6.20.0)
+    @ext.command(
+        "refresh_canary",
+        description="Refresh canary records via zero-worker command.",
+        action_type="write",
+        refresh_views=["canary-list"],
+    )
+    async def _cmd_refresh_canary(ctx, **kwargs):  # noqa: ARG001
+        return {"ok": True, "message": "refreshed", "refresh_views": ["canary-list"]}
+
+    ext.view(
+        "canary-list",
+        title="Canary Items",
+        layout="table",
+        slot="center",
+        source={"kind": "store", "collection": "canary_items"},
+        columns=[{"key": "name", "label": "Name", "kind": "text"}],
+        actions=[{"id": "refresh", "label": "Refresh", "command": "refresh_canary"}],
+        refresh="on_command",
+    )
+
     chat = ChatExtension(
         ext=ext,
         tool_name="canary_chat",

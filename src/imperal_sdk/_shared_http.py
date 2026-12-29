@@ -53,13 +53,59 @@ _LIMITS = httpx.Limits(
 )
 
 
+def _retire_client(
+    old_client: Optional[httpx.AsyncClient],
+    old_loop: Optional[asyncio.AbstractEventLoop],
+) -> None:
+    """Best-effort close of a superseded AsyncClient to prevent socket/FD leaks.
+
+    When an event loop changes (pytest-asyncio, Celery worker, asyncio.run),
+    the previous client must not be silently dropped with live keep-alive
+    sockets. If the old loop is still running, schedule ``aclose()`` there;
+    otherwise silently detach without raising on a closed loop.
+    """
+    if old_client is None or old_client.is_closed:
+        return
+
+    async def _safe_close(c: httpx.AsyncClient) -> None:
+        try:
+            await c.aclose()
+        except Exception as exc:  # noqa: BLE001
+            log.debug("_shared_http._retire_client: %s", exc)
+
+    try:
+        if old_loop is not None and not old_loop.is_closed() and old_loop.is_running():
+            old_loop.call_soon_threadsafe(old_loop.create_task, _safe_close(old_client))
+            return
+    except Exception as exc:  # noqa: BLE001
+        log.debug("_shared_http._retire_client (old loop): %s", exc)
+
+    try:
+        cur_loop = asyncio.get_running_loop()
+        if not cur_loop.is_closed() and cur_loop.is_running():
+            cur_loop.create_task(_safe_close(old_client))
+            return
+    except RuntimeError:
+        pass
+    except Exception as exc:  # noqa: BLE001
+        log.debug("_shared_http._retire_client (cur loop): %s", exc)
+
+    # No running loop can await aclose(); mark transport closed if supported
+    # so httpx doesn't emit unclosed-client warnings or leak handles.
+    try:
+        old_client._state = httpx._client.ClientState.CLOSED  # type: ignore[attr-defined]
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def get_shared_client() -> httpx.AsyncClient:
     """Lazy per-process singleton ``httpx.AsyncClient`` (keepalive pool).
 
     Runtime-agnostic transport guard:
     Pytest-asyncio, Celery workers, and one-off ``asyncio.run`` scripts spin
     fresh event loops or invoke handlers in auxiliary threads.
-    A loop change or closed loop transparently rebuilds the client.
+    A loop change or closed loop transparently retires the old client and
+    rebuilds a fresh one without leaking sockets.
     """
     global _client, _client_loop
     try:
@@ -75,8 +121,10 @@ def get_shared_client() -> httpx.AsyncClient:
             needs_rebuild = True
 
     if needs_rebuild:
+        old_client, old_loop = _client, _client_loop
         _client = httpx.AsyncClient(timeout=_DEFAULT_TIMEOUT, limits=_LIMITS)
         _client_loop = loop
+        _retire_client(old_client, old_loop)
     return _client
 
 
@@ -113,6 +161,10 @@ class _TimeoutView:
     async def request(self, method, url, **kw):
         return await self._c.request(method, url, **self._kw(kw))
 
+    def stream(self, method, url, **kw):
+        """Return an async streaming context manager using the shared pool."""
+        return self._c.stream(method, url, **self._kw(kw))
+
 
 @asynccontextmanager
 async def shared_http(timeout=None) -> AsyncIterator[_TimeoutView]:
@@ -127,17 +179,21 @@ async def shared_http(timeout=None) -> AsyncIterator[_TimeoutView]:
 
 async def aclose() -> None:
     """Graceful drain of keepalive sockets. Never raises."""
-    global _client
-    if _client is not None:
+    global _client, _client_loop
+    old_client = _client
+    _client = None
+    _client_loop = None
+    if old_client is not None:
         try:
-            await _client.aclose()
+            await old_client.aclose()
         except Exception as exc:  # noqa: BLE001
             log.debug("_shared_http.aclose: %s", exc)
-        _client = None
 
 
 def reset() -> None:
-    """Test hook: drop the singleton so the next call rebuilds it."""
+    """Test hook: retire and drop the singleton so the next call rebuilds it."""
     global _client, _client_loop
+    old_client, old_loop = _client, _client_loop
     _client = None
     _client_loop = None
+    _retire_client(old_client, old_loop)

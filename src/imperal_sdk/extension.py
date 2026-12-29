@@ -118,18 +118,27 @@ class TrayDef:
     ``ALLOWED_TRAY_ZONES``. ``order`` sorts within the zone (ascending); leave
     it at the default to land after the platform's own items, which reserve
     0-99.
+
+    Zero-worker declarative mode (v6.20.0): pass ``declarative=True`` with
+    ``source`` / ``badge_expr`` / ``view_id`` / ``command`` so the host renders
+    the tray directly from Gateway Store/Signals without calling a Python worker.
     """
     tray_id: str
-    func: Callable
+    func: Optional[Callable] = None
     icon: str = "Circle"
     tooltip: str = ""
     zone: str = "status"
     order: int = 100
     badge_style: str = DEFAULT_TRAY_BADGE_STYLE
     icon_color: str = DEFAULT_TRAY_ICON_COLOR
+    source: Optional[dict] = None
+    badge_expr: Optional[str] = None
+    view_id: Optional[str] = None
+    command: Optional[str] = None
+    declarative: bool = False
 
     def to_manifest(self) -> dict:
-        return {
+        out = {
             "tray_id": self.tray_id,
             "icon": self.icon,
             "tooltip": self.tooltip,
@@ -138,6 +147,17 @@ class TrayDef:
             "badge_style": self.badge_style,
             "icon_color": self.icon_color,
         }
+        if self.source is not None:
+            out["source"] = self.source
+        if self.badge_expr is not None:
+            out["badge_expr"] = self.badge_expr
+        if self.view_id is not None:
+            out["view_id"] = self.view_id
+        if self.command is not None:
+            out["command"] = self.command
+        if self.declarative:
+            out["declarative"] = True
+        return out
 
 
 @dataclass
@@ -152,18 +172,25 @@ class MenuItemDef:
       contract change).
     * no ``path`` — clicking calls ``__menu__{item_id}``, and whatever the
       handler returns is treated exactly like any other panel action result.
+
+    Zero-worker declarative mode (v6.20.0): pass ``declarative=True`` with
+    ``path``, ``view_id``, or ``command`` to declare a menu item without
+    registering a worker ``__menu__*`` handler.
     """
     item_id: str
-    func: Callable
+    func: Optional[Callable] = None
     label: str = ""
     icon: str = ""
     section: str = "main"
     path: str = ""
     order: int = 100
     danger: bool = False
+    view_id: Optional[str] = None
+    command: Optional[str] = None
+    declarative: bool = False
 
     def to_manifest(self) -> dict:
-        return {
+        out = {
             "item_id": self.item_id,
             "label": self.label or self.item_id,
             "icon": self.icon,
@@ -172,6 +199,49 @@ class MenuItemDef:
             "order": self.order,
             "danger": self.danger,
         }
+        if self.view_id is not None:
+            out["view_id"] = self.view_id
+        if self.command is not None:
+            out["command"] = self.command
+        if self.declarative:
+            out["declarative"] = True
+        return out
+
+
+@dataclass
+class CommandDef:
+    """Zero-worker declarative command registered via ``@ext.command``."""
+    name: str
+    func: Callable
+    title: str = ""
+    description: str = ""
+    action_type: str = "write"
+    scopes: list[str] = field(default_factory=list)
+    params_schema: Optional[dict] = None
+    refresh_views: list[str] = field(default_factory=list)
+    emit_signals: list[str] = field(default_factory=list)
+    confirm: Optional[str] = None
+    shortcut: Optional[str] = None
+    idempotent: bool = False
+
+    def to_manifest(self) -> dict:
+        out: dict[str, Any] = {
+            "name": self.name,
+            "title": self.title or self.name.replace("_", " ").title(),
+            "description": self.description,
+            "action_type": self.action_type,
+            "scopes": list(self.scopes),
+            "refresh_views": list(self.refresh_views),
+            "emit_signals": list(self.emit_signals),
+            "idempotent": bool(self.idempotent),
+        }
+        if self.params_schema is not None:
+            out["params_schema"] = self.params_schema
+        if self.confirm is not None:
+            out["confirm"] = self.confirm
+        if self.shortcut is not None:
+            out["shortcut"] = self.shortcut
+        return out
 
 class Extension:
     """Imperal Cloud Extension.
@@ -223,6 +293,9 @@ class Extension:
         self._declared_emits: list[EmitsDef] = []
         self._exposed: dict[str, ExposedMethod] = {}
         self._panels: dict[str, dict] = {}
+        self._widgets: dict[str, dict] = {}
+        self._views: dict[str, Any] = {}
+        self._commands: dict[str, CommandDef] = {}
         self._tray: dict[str, "TrayDef"] = {}
         self._menu_items: dict[str, "MenuItemDef"] = {}
         self._cache_models: dict[str, type] = {}
@@ -275,6 +348,7 @@ class Extension:
         rotation_hint_days: int | None = None,
         scope: str = "user",
         env_fallback: str | None = None,
+        legacy_worker_panel: bool = False,
     ):
         """Declare a secret the extension needs.
 
@@ -321,10 +395,13 @@ class Extension:
             )
         self._secrets[name] = spec
 
-        # EXT-SECRETS-V1 (v4.2.4): synthetic Secrets panel is now registered
-        # unconditionally in Extension.__init__ via _auto_register_secrets_panel.
-        # This call site is a no-op safety net for older bytecode paths.
-        self._auto_register_secrets_panel()
+        # Zero-worker UI (P1-1 / v6.20+): do NOT auto-register a Python worker
+        # __panel__secrets handler by default. The panel renders the secrets
+        # UI declaratively from manifest["secrets"] directly via Auth Gateway.
+        # Pass legacy_worker_panel=True only when backward-compatible worker
+        # rendering is explicitly needed.
+        if legacy_worker_panel:
+            self._auto_register_secrets_panel()
 
         def _decorator(target):
             return target  # syntactic anchor only — decorator is a no-op wrapper
@@ -484,7 +561,7 @@ class Extension:
 
             @ext.skeleton("monitors", alert=True, ttl=300)
             async def refresh_monitors(ctx) -> dict:
-                items = await ctx.store.query("wt_monitors", where={"owner_id": ctx.user.id})
+                items = await ctx.store.query("wt_monitors", where={"owner_id": ctx.user.imperal_id})
                 critical = sum(1 for m in items.data if m.data.get("status") == "critical")
                 return {"response": {
                     "total":    len(items.data),
@@ -749,7 +826,13 @@ class Extension:
     def tray(self, tray_id: str, icon: str = "Circle", tooltip: str = "",
              zone: str = "status", order: int = 100,
              badge_style: str = DEFAULT_TRAY_BADGE_STYLE,
-             icon_color: str = DEFAULT_TRAY_ICON_COLOR):
+             icon_color: str = DEFAULT_TRAY_ICON_COLOR,
+             *,
+             declarative: bool = False,
+             source: dict | None = None,
+             badge_expr: str | None = None,
+             view_id: str | None = None,
+             command: str | None = None):
         """Declare a system tray item in the Panel's top bar.
 
         The handler returns a UINode tree: a badge, and optionally a whole
@@ -821,6 +904,20 @@ class Extension:
         # gateway, host — only ever sees a canonical name.
         icon_color_norm = normalize_tray_icon_color(icon_color)
 
+        if declarative:
+            self._tray[tray_id] = TrayDef(
+                tray_id=tray_id, func=None, icon=icon, tooltip=tooltip,
+                zone=zone, order=order, badge_style=badge_style,
+                icon_color=icon_color_norm, source=source,
+                badge_expr=badge_expr, view_id=view_id, command=command,
+                declarative=True,
+            )
+
+            def _declarative_noop(func: Callable) -> Callable:
+                return func
+
+            return _declarative_noop
+
         def decorator(func: Callable) -> Callable:
             async def wrapper(ctx, **params):
                 result = await func(ctx, **params)
@@ -846,7 +943,11 @@ class Extension:
 
     def menu_item(self, item_id: str, label: str = "", icon: str = "",
                   section: str = "main", path: str = "", order: int = 100,
-                  danger: bool = False):
+                  danger: bool = False,
+                  *,
+                  declarative: bool = False,
+                  view_id: str | None = None,
+                  command: str | None = None):
         """Contribute an entry to the Panel's top-right user menu.
 
         The menu behind the avatar was a hardcoded list of four links, so an
@@ -887,6 +988,18 @@ class Extension:
                 "identity/theme and sign-out entries. Use 'main' (or 'admin' "
                 "for admin-gated tools)."
             )
+
+        if declarative:
+            self._menu_items[item_id] = MenuItemDef(
+                item_id=item_id, func=None, label=label, icon=icon,
+                section=section, path=path, order=order, danger=danger,
+                view_id=view_id, command=command, declarative=True,
+            )
+
+            def _declarative_noop(func: Callable) -> Callable:
+                return func
+
+            return _declarative_noop
 
         def decorator(func: Callable) -> Callable:
             async def wrapper(ctx, **params):
@@ -967,6 +1080,13 @@ class Extension:
                 name=f"__widget__{widget_id}", func=wrapper,
                 description=f"Widget: {label or widget_id}",
             )
+            self._widgets[widget_id] = {
+                "widget_id": widget_id,
+                "slot": slot,
+                "label": label or widget_id,
+                "icon": icon,
+                **kwargs,
+            }
             return func
         return decorator
 
@@ -1031,6 +1151,202 @@ class Extension:
     @property
     def panels(self) -> dict[str, dict]:
         return self._panels
+
+    def view(
+        self,
+        view_id: Any,
+        *,
+        title: str = "",
+        layout: str = "list",
+        slot: str = "center",
+        icon: str = "",
+        description: str = "",
+        source: Any = None,
+        columns: list[Any] | None = None,
+        fields: list[Any] | None = None,
+        blocks: list[Any] | None = None,
+        actions: list[Any] | None = None,
+        refresh: str = "manual",
+        refresh_signals: list[str] | None = None,
+        refresh_interval_sec: int | None = None,
+        empty_state: str = "",
+        center_overlay: bool = False,
+        default_width: int | None = None,
+        min_width: int | None = None,
+        max_width: int | None = None,
+    ):
+        """Declare a zero-worker declarative UI view (``ViewSpec``).
+
+        Unlike ``@ext.panel``, a declared view registers NO Python worker tool:
+        the host (Panel, Webbee Terminal, Telegram) reads ``manifest['views']``
+        and binds data directly from Gateway Store/Signals/Commands.
+
+        Accepts either a pre-built :class:`imperal_sdk.views.ViewSpec` instance
+        as ``view_id`` or keyword arguments to construct and validate one.
+        """
+        from imperal_sdk.views.spec import ViewSpec
+
+        if isinstance(view_id, ViewSpec):
+            spec = view_id
+        else:
+            resolved_title = (title or "").strip() or str(view_id).replace("-", " ").replace("_", " ").title()
+            payload: dict[str, Any] = {
+                "view_id": view_id,
+                "title": resolved_title,
+                "layout": layout,
+                "slot": slot,
+                "refresh": refresh,
+                "center_overlay": center_overlay,
+            }
+            if icon:
+                payload["icon"] = icon
+            if description:
+                payload["description"] = description
+            if empty_state:
+                payload["empty_state"] = empty_state
+            if source is not None:
+                payload["source"] = source
+            if columns is not None:
+                payload["columns"] = columns
+            if fields is not None:
+                payload["fields"] = fields
+            if blocks is not None:
+                payload["blocks"] = blocks
+            if actions is not None:
+                payload["actions"] = actions
+            if refresh_signals is not None:
+                payload["refresh_signals"] = refresh_signals
+            if refresh_interval_sec is not None:
+                payload["refresh_interval_sec"] = refresh_interval_sec
+            if default_width is not None:
+                payload["default_width"] = default_width
+            if min_width is not None:
+                payload["min_width"] = min_width
+            if max_width is not None:
+                payload["max_width"] = max_width
+            spec = ViewSpec.model_validate(payload)
+        self._views[spec.view_id] = spec
+        return spec
+
+    def command(
+        self,
+        name: str,
+        *,
+        title: str = "",
+        description: str = "",
+        action_type: str = "write",
+        scopes: list[str] | None = None,
+        confirm: bool | str | None = None,
+        confirm_message: str | None = None,
+        shortcut: str | None = None,
+        refresh_views: list[str] | None = None,
+        emit_signals: list[str] | None = None,
+        idempotent: bool = False,
+        params_model: type | None = None,
+        params_schema: dict | None = None,
+    ):
+        """Declare a typed zero-worker UI mutation / command handler.
+
+        Handlers return a :class:`imperal_sdk.views.CommandResult` (or plain
+        dict) describing data + declarative client effects (``refresh_views``,
+        ``navigate_to``, ``emit_signals``) instead of shipping UI trees.
+        """
+        from imperal_sdk.views.spec import CommandDecl, CommandResult
+
+        resolved_schema = dict(params_schema or {})
+        if params_model is not None and hasattr(params_model, "model_json_schema"):
+            resolved_schema = params_model.model_json_schema()
+
+        resolved_title = (title or "").strip() or name.replace("_", " ").title()
+        if isinstance(confirm, str):
+            resolved_confirm: str | None = confirm.strip() or None
+        elif confirm is True:
+            resolved_confirm = (confirm_message or f"Confirm {resolved_title}?").strip()
+        elif confirm_message:
+            resolved_confirm = confirm_message.strip() or None
+        else:
+            resolved_confirm = None
+
+        # Validate contract up front at decoration time.
+        decl = CommandDecl(
+            name=name,
+            title=resolved_title,
+            description=description,
+            action_type=action_type,  # type: ignore[arg-type]
+            scopes=list(scopes or []),
+            confirm=resolved_confirm,
+            shortcut=shortcut,
+            refresh_views=list(refresh_views or []),
+            emit_signals=list(emit_signals or []),
+            idempotent=bool(idempotent),
+            params_schema=resolved_schema or None,
+        )
+
+        def decorator(func: Callable) -> Callable:
+            async def wrapper(ctx, **params):
+                call_kwargs = params
+                if params_model is not None and hasattr(params_model, "model_validate"):
+                    validated = params_model.model_validate(params)
+                    call_kwargs = validated.model_dump()
+                if asyncio.iscoroutinefunction(func):
+                    result = await func(ctx, **call_kwargs)
+                else:
+                    result = await asyncio.to_thread(func, ctx, **call_kwargs)
+                if isinstance(result, CommandResult):
+                    out = result.to_dict()
+                    if decl.refresh_views and not out.get("refresh_views"):
+                        out["refresh_views"] = list(decl.refresh_views)
+                    return out
+                return result
+
+            self._commands[name] = CommandDef(
+                name=name,
+                func=wrapper,
+                title=decl.title,
+                description=decl.description,
+                action_type=decl.action_type,
+                scopes=list(decl.scopes),
+                confirm=decl.confirm,
+                shortcut=decl.shortcut,
+                refresh_views=list(decl.refresh_views),
+                emit_signals=list(decl.emit_signals),
+                idempotent=decl.idempotent,
+                params_schema=decl.params_schema,
+            )
+            self._tools[f"__cmd__{name}"] = ToolDef(
+                name=f"__cmd__{name}",
+                func=wrapper,
+                description=decl.description or f"Command: {name}",
+                scopes=list(decl.scopes),
+            )
+            return func
+
+        return decorator
+
+    @property
+    def widgets(self) -> dict[str, dict]:
+        return self._widgets
+
+    @property
+    def views(self) -> dict[str, Any]:
+        return self._views
+
+    @property
+    def commands(self) -> dict[str, "CommandDef"]:
+        return self._commands
+
+    async def call_command(self, name: str, ctx: Any, **kwargs) -> Any:
+        """Execute a registered ``@ext.command`` handler and normalize to CommandResult."""
+        from imperal_sdk.views.spec import CommandResult
+
+        if name not in self._commands:
+            raise ValueError(f"Unknown command: {name}")
+        res = await self._commands[name].func(ctx, **kwargs)
+        if isinstance(res, CommandResult):
+            return res
+        if isinstance(res, dict):
+            return CommandResult.model_validate(res)
+        return CommandResult(ok=True, data=res)
 
     async def call_tool(self, name: str, ctx: Any, **kwargs) -> Any:
         """Call a registered tool with context (Sync/Async Parity: runs sync in threadpool)."""

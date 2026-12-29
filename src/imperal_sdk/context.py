@@ -251,10 +251,17 @@ class Context:
                     call_token=self._call_token,
                     extension=self._extension,
                 )
-            except Exception:
+            except Exception as exc:
                 # Construction failures (e.g. empty app_id/user_id in exotic
-                # mock contexts) should not blow up Context creation — the
-                # cache property will surface the problem on first use.
+                # mock contexts) should not blow up Context creation — log at
+                # debug/warning level and let the cache property surface the
+                # problem on first use.
+                import logging as _logging
+                _logging.getLogger("imperal_sdk.context").warning(
+                    "Context.__post_init__: CacheClient init failed for ext=%r: %s",
+                    self._extension_id,
+                    exc,
+                )
                 self._cache = None
 
         # Gateway-backed namespaces (5.12.0). Built lazily on first access
@@ -363,7 +370,13 @@ class Context:
             from imperal_sdk.signals.client import SignalsClient
             gw = self._gateway_url or self._derive_gateway_url()
             svc = self._service_token or self._derive_service_token()
-            self._signals = SignalsClient(gateway_url=gw, service_token=svc)
+            self._signals = SignalsClient(
+                gateway_url=gw,
+                service_token=svc,
+                user_id=getattr(self.user, "imperal_id", "") if self.user else "",
+                extension_id=self._extension_id or getattr(self._extension, "app_id", ""),
+                tenant_id=getattr(self.user, "tenant_id", "") if self.user else "",
+            )
         return self._signals
 
     @property
@@ -483,10 +496,10 @@ class Context:
         if len(text.encode("utf-8")) > MAX_BYTES:
             text = text.encode("utf-8")[:MAX_BYTES].decode("utf-8", errors="ignore") + "...(truncated)"
 
-        ext_id = getattr(self, "_extension_id", None)
+        ext_id = getattr(self, "_extension_id", None) or getattr(self._extension, "app_id", None)
         user_id = getattr(self, "_user_id", None) or getattr(self.user, "imperal_id", None)
-        gateway_url = getattr(self, "_gateway_url", None)
-        service_token = getattr(self, "_service_token", None)
+        gateway_url = getattr(self, "_gateway_url", None) or self._derive_gateway_url()
+        service_token = getattr(self, "_service_token", None) or self._derive_service_token()
         if not all([ext_id, user_id, gateway_url, service_token]):
             raise RuntimeError(
                 "ctx.deliver_chat_message requires kernel-injected (ext_id, "
@@ -508,7 +521,13 @@ class Context:
             "X-Acting-User": user_id,
         }
         async with shared_http(timeout=10.0) as c:
-            await c.post(url, json=body, headers=headers)
+            resp = await c.post(url, json=body, headers=headers)
+        if resp.status_code >= 400:
+            from imperal_sdk.errors import APIError
+            raise APIError(
+                f"deliver_chat_message failed: HTTP {resp.status_code} {resp.text}",
+                resp.status_code,
+            )
 
     async def log(self, message: str, level: str = "info") -> None:
         """Structured log visible in extension dashboard."""
@@ -634,6 +653,16 @@ class Context:
         new_skeleton = self._rebuild_skeleton_for(user_id) if self.skeleton else None
         new_notify = self._rebuild_notify_for(user_id) if self.notify else None
         new_billing = self._rebuild_billing_for(user_id) if self.billing else None
+        new_storage = (
+            self.storage.for_user(user_id)
+            if (self.storage is not None and hasattr(self.storage, "for_user"))
+            else self.storage
+        )
+        new_files = (
+            self.files.for_user(user_id)
+            if (self.files is not None and hasattr(self.files, "for_user"))
+            else None
+        )
 
         scoped = Context(
             user=new_user,
@@ -643,8 +672,8 @@ class Context:
             skeleton=new_skeleton,
             notify=new_notify,
             billing=new_billing,
-            # Reused — not user-scoped
-            storage=self.storage,
+            storage=new_storage,
+            files=new_files,
             http=self.http,
             config=self.config,
             extensions=self.extensions,
@@ -659,6 +688,12 @@ class Context:
             _gateway_url=self._gateway_url,
             _service_token=self._service_token,
         )
+
+        # Carry runtime hooks attached dynamically by the kernel after construction.
+        for _hook_attr in ("_progress_callback", "_background_task_spawn"):
+            _hook = getattr(self, _hook_attr, None)
+            if _hook is not None:
+                setattr(scoped, _hook_attr, _hook)
 
         # ``secrets`` is attached to the Context by the kernel AFTER
         # construction (it is not a constructor field), so it must be carried

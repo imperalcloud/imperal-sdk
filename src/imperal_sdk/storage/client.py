@@ -10,14 +10,37 @@ from imperal_sdk.types.pagination import Page
 
 
 class StorageClient:
-    def __init__(self, gateway_url: str, auth_token: str = "", extension_id: str = "", tenant_id: str = "default", service_token: str = ""):
+    def __init__(
+        self,
+        gateway_url: str,
+        auth_token: str = "",
+        extension_id: str = "",
+        tenant_id: str = "default",
+        service_token: str = "",
+        user_id: str = "",
+    ):
         self._gateway_url = gateway_url.rstrip("/")
         self._auth_token = auth_token or service_token
         self._extension_id = extension_id
         self._tenant_id = tenant_id
+        self._user_id = user_id
+
+    def for_user(self, user_id: str) -> "StorageClient":
+        """Return a copy of this client bound to a different acting-user."""
+        import copy
+        clone = copy.copy(self)
+        clone._user_id = user_id
+        return clone
 
     def _headers(self) -> dict:
-        return {"Authorization": f"Bearer {self._auth_token}"}
+        h = {
+            "X-Service-Token": self._auth_token,
+            "X-Extension-ID": self._extension_id,
+            "X-Tenant-ID": self._tenant_id,
+        }
+        if self._user_id and self._user_id != "__system__":
+            h["X-Acting-User"] = self._user_id
+        return h
 
     async def upload(self, path: str, data: bytes, content_type: str = "application/octet-stream") -> FileInfo:
         async with shared_http() as client:

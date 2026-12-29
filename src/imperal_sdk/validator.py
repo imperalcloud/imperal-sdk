@@ -886,6 +886,94 @@ def validate_extension(ext) -> ValidationReport:
         # Defensive: never let the new check block existing rules.
         pass
 
+    # === V36 — zero-worker views/commands referential integrity (v6.20.0) ===
+    try:
+        _declared_views = getattr(ext, "_views", {}) or {}
+        _declared_cmds = getattr(ext, "_commands", {}) or {}
+        _callable_surface = set(tools.keys()) | set(functions.keys()) | set(_declared_cmds.keys())
+
+        for _vid, _vspec in _declared_views.items():
+            # Check view.source command references
+            _src = getattr(_vspec, "source", None)
+            if _src is not None and getattr(_src, "kind", None) == "command":
+                _cmd_name = getattr(_src, "command", "") or ""
+                if _cmd_name and _cmd_name not in _callable_surface:
+                    report.issues.append(ValidationIssue(
+                        rule="V36", level="ERROR",
+                        message=(
+                            f"view '{_vid}' source references unknown command '{_cmd_name}'"
+                        ),
+                        fix=(
+                            "Declare the command with @ext.command / @ext.tool / @chat.function "
+                            "or fix ViewSource.command."
+                        ),
+                    ))
+            # Check view.actions command references
+            for _act in (getattr(_vspec, "actions", None) or []):
+                _acmd = getattr(_act, "command", None)
+                if _acmd and _acmd not in _callable_surface:
+                    report.issues.append(ValidationIssue(
+                        rule="V36", level="ERROR",
+                        message=(
+                            f"view '{_vid}' action '{getattr(_act, 'id', '?')}' "
+                            f"references unknown command '{_acmd}'"
+                        ),
+                        fix=(
+                            "Declare the command with @ext.command / @ext.tool / @chat.function "
+                            "or update ViewAction.command."
+                        ),
+                    ))
+            # Check block-level source / actions
+            for _blk in (getattr(_vspec, "blocks", None) or []):
+                _bsrc = getattr(_blk, "source", None)
+                if _bsrc is not None and getattr(_bsrc, "kind", None) == "command":
+                    _bcmd = getattr(_bsrc, "command", "") or ""
+                    if _bcmd and _bcmd not in _callable_surface:
+                        report.issues.append(ValidationIssue(
+                            rule="V36", level="ERROR",
+                            message=(
+                                f"view '{_vid}' block '{getattr(_blk, 'id', '?')}' "
+                                f"references unknown command '{_bcmd}'"
+                            ),
+                            fix="Declare the referenced command or fix ViewBlock.source.command.",
+                        ))
+
+        # Check declarative tray & menu_item references
+        for _tid, _tdef in (getattr(ext, "_tray", {}) or {}).items():
+            if getattr(_tdef, "declarative", False):
+                _tvid = getattr(_tdef, "view_id", None)
+                if _tvid and _tvid not in _declared_views:
+                    report.issues.append(ValidationIssue(
+                        rule="V36", level="ERROR",
+                        message=f"declarative tray '{_tid}' references unknown view_id '{_tvid}'",
+                        fix="Declare the target view via ext.view(...) or fix tray view_id.",
+                    ))
+                _tcmd = getattr(_tdef, "command", None)
+                if _tcmd and _tcmd not in _callable_surface:
+                    report.issues.append(ValidationIssue(
+                        rule="V36", level="ERROR",
+                        message=f"declarative tray '{_tid}' references unknown command '{_tcmd}'",
+                        fix="Declare the target command via @ext.command or fix tray command.",
+                    ))
+        for _mid, _mdef in (getattr(ext, "_menu_items", {}) or {}).items():
+            if getattr(_mdef, "declarative", False):
+                _mvid = getattr(_mdef, "view_id", None)
+                if _mvid and _mvid not in _declared_views:
+                    report.issues.append(ValidationIssue(
+                        rule="V36", level="ERROR",
+                        message=f"declarative menu_item '{_mid}' references unknown view_id '{_mvid}'",
+                        fix="Declare the target view via ext.view(...) or fix menu_item view_id.",
+                    ))
+                _mcmd = getattr(_mdef, "command", None)
+                if _mcmd and _mcmd not in _callable_surface:
+                    report.issues.append(ValidationIssue(
+                        rule="V36", level="ERROR",
+                        message=f"declarative menu_item '{_mid}' references unknown command '{_mcmd}'",
+                        fix="Declare the target command via @ext.command or fix menu_item command.",
+                    ))
+    except Exception:
+        pass
+
     return report
 
 

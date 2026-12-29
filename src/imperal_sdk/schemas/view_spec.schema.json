@@ -1,0 +1,697 @@
+{
+  "$defs": {
+    "ViewAction": {
+      "additionalProperties": false,
+      "description": "Declarative action binding a UI trigger to a command or navigation.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "command": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z_][a-zA-Z0-9_]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Command"
+        },
+        "navigate": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Navigate"
+        },
+        "params": {
+          "additionalProperties": true,
+          "title": "Params",
+          "type": "object"
+        },
+        "variant": {
+          "default": "secondary",
+          "enum": [
+            "primary",
+            "secondary",
+            "ghost",
+            "danger"
+          ],
+          "title": "Variant",
+          "type": "string"
+        },
+        "icon": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Icon"
+        },
+        "shortcut": {
+          "anyOf": [
+            {
+              "maxLength": 24,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shortcut"
+        },
+        "confirm": {
+          "anyOf": [
+            {
+              "maxLength": 240,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confirm"
+        },
+        "destructive": {
+          "default": false,
+          "title": "Destructive",
+          "type": "boolean"
+        },
+        "scope": {
+          "default": "global",
+          "enum": [
+            "global",
+            "row",
+            "selection"
+          ],
+          "title": "Scope",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "title": "ViewAction",
+      "type": "object"
+    },
+    "ViewBlock": {
+      "additionalProperties": false,
+      "description": "Composable section inside a multi-block ``ViewSpec``.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "markdown",
+            "table",
+            "list",
+            "form",
+            "metrics",
+            "kv",
+            "timeline",
+            "empty"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ViewSource"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "columns": {
+          "items": {
+            "$ref": "#/$defs/ViewColumn"
+          },
+          "title": "Columns",
+          "type": "array"
+        },
+        "fields": {
+          "items": {
+            "$ref": "#/$defs/ViewField"
+          },
+          "title": "Fields",
+          "type": "array"
+        },
+        "actions": {
+          "items": {
+            "$ref": "#/$defs/ViewAction"
+          },
+          "title": "Actions",
+          "type": "array"
+        },
+        "template": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Template"
+        },
+        "empty_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Empty Text"
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "title": "ViewBlock",
+      "type": "object"
+    },
+    "ViewColumn": {
+      "additionalProperties": false,
+      "description": "Column specification for table/list zero-worker views.",
+      "properties": {
+        "key": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "kind": {
+          "default": "text",
+          "enum": [
+            "text",
+            "number",
+            "badge",
+            "date",
+            "link",
+            "code",
+            "boolean",
+            "currency"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Width"
+        },
+        "sortable": {
+          "default": false,
+          "title": "Sortable",
+          "type": "boolean"
+        },
+        "align": {
+          "default": "left",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "title": "Align",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label"
+      ],
+      "title": "ViewColumn",
+      "type": "object"
+    },
+    "ViewField": {
+      "additionalProperties": false,
+      "description": "Input/display field specification for form and detail views.",
+      "properties": {
+        "name": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "kind": {
+          "default": "text",
+          "enum": [
+            "text",
+            "textarea",
+            "number",
+            "select",
+            "checkbox",
+            "toggle",
+            "date",
+            "secret",
+            "file_ref",
+            "email",
+            "url"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "placeholder": {
+          "default": "",
+          "title": "Placeholder",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "default": {
+          "default": null,
+          "title": "Default"
+        },
+        "options": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Options",
+          "type": "array"
+        },
+        "readonly": {
+          "default": false,
+          "title": "Readonly",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "label"
+      ],
+      "title": "ViewField",
+      "type": "object"
+    },
+    "ViewSource": {
+      "additionalProperties": false,
+      "description": "Declarative data binding for a zero-worker view or block.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "store",
+            "query",
+            "command",
+            "static",
+            "signal",
+            "secret_status"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "collection": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Collection"
+        },
+        "command": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z_][a-zA-Z0-9_]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Command"
+        },
+        "signal_key": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Signal Key"
+        },
+        "filters": {
+          "additionalProperties": true,
+          "title": "Filters",
+          "type": "object"
+        },
+        "sort": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sort"
+        },
+        "limit": {
+          "anyOf": [
+            {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Limit"
+        },
+        "data": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "ViewSource",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Canonical Zero-Worker View contract (emitted into ``imperal.json``).",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "view_id": {
+      "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+      "title": "View Id",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "subtitle": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Subtitle"
+    },
+    "description": {
+      "anyOf": [
+        {
+          "maxLength": 300,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Description"
+    },
+    "slot": {
+      "default": "center",
+      "title": "Slot",
+      "type": "string"
+    },
+    "icon": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Icon"
+    },
+    "layout": {
+      "default": "list",
+      "enum": [
+        "list",
+        "detail",
+        "table",
+        "form",
+        "dashboard",
+        "markdown",
+        "timeline",
+        "empty"
+      ],
+      "title": "Layout",
+      "type": "string"
+    },
+    "source": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ViewSource"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "columns": {
+      "items": {
+        "$ref": "#/$defs/ViewColumn"
+      },
+      "title": "Columns",
+      "type": "array"
+    },
+    "fields": {
+      "items": {
+        "$ref": "#/$defs/ViewField"
+      },
+      "title": "Fields",
+      "type": "array"
+    },
+    "actions": {
+      "items": {
+        "$ref": "#/$defs/ViewAction"
+      },
+      "title": "Actions",
+      "type": "array"
+    },
+    "blocks": {
+      "items": {
+        "$ref": "#/$defs/ViewBlock"
+      },
+      "title": "Blocks",
+      "type": "array"
+    },
+    "refresh": {
+      "default": "manual",
+      "enum": [
+        "manual",
+        "on_signal",
+        "on_command",
+        "interval"
+      ],
+      "title": "Refresh",
+      "type": "string"
+    },
+    "refresh_signals": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Refresh Signals",
+      "type": "array"
+    },
+    "refresh_interval_sec": {
+      "anyOf": [
+        {
+          "maximum": 3600,
+          "minimum": 5,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Refresh Interval Sec"
+    },
+    "empty_state": {
+      "anyOf": [
+        {
+          "maxLength": 240,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Empty State"
+    },
+    "max_lines": {
+      "anyOf": [
+        {
+          "maximum": 500,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Lines"
+    },
+    "center_overlay": {
+      "default": false,
+      "title": "Center Overlay",
+      "type": "boolean"
+    },
+    "default_width": {
+      "anyOf": [
+        {
+          "maximum": 2400,
+          "minimum": 160,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Default Width"
+    },
+    "min_width": {
+      "anyOf": [
+        {
+          "maximum": 2400,
+          "minimum": 120,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Min Width"
+    },
+    "max_width": {
+      "anyOf": [
+        {
+          "maximum": 3840,
+          "minimum": 160,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Width"
+    }
+  },
+  "required": [
+    "view_id",
+    "title"
+  ],
+  "title": "Imperal Zero-Worker ViewSpec",
+  "type": "object",
+  "$id": "https://imperal.io/schemas/view_spec.schema.json"
+}

@@ -95,6 +95,7 @@ REFERENCE_COVERAGE_EXCLUSIONS: dict[str, str] = {
 # Extension members that are functions but NOT decorator factories
 # (collection accessors, utility callers, etc.).
 _EXT_NON_DECORATOR_FNS: frozenset[str] = frozenset({
+    "call_command",
     "call_signal",
     "call_tool",
     "expose",

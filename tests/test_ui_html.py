@@ -1,4 +1,5 @@
 """Tests for ui.Html component."""
+import pytest
 from imperal_sdk import ui
 
 
@@ -10,10 +11,9 @@ def test_html_basic():
     assert d["props"]["sandbox"] is True
 
 
-def test_html_no_sandbox():
-    node = ui.Html(content="<b>Bold</b>", sandbox=False)
-    d = node.to_dict()
-    assert d["props"]["sandbox"] is False
+def test_html_no_sandbox_rejected():
+    with pytest.raises(ValueError, match="sandbox=False"):
+        ui.Html(content="<b>Bold</b>", sandbox=False)
 
 
 def test_html_max_height():

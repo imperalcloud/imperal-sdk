@@ -1,5 +1,108 @@
 {
   "$defs": {
+    "CommandDecl": {
+      "additionalProperties": false,
+      "description": "Manifest declaration for a typed zero-worker ``@ext.command``.",
+      "properties": {
+        "name": {
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_]{0,63}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "action_type": {
+          "default": "write",
+          "enum": [
+            "read",
+            "write",
+            "destructive"
+          ],
+          "title": "Action Type",
+          "type": "string"
+        },
+        "confirm": {
+          "anyOf": [
+            {
+              "maxLength": 240,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confirm"
+        },
+        "shortcut": {
+          "anyOf": [
+            {
+              "maxLength": 24,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shortcut"
+        },
+        "scopes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Scopes",
+          "type": "array"
+        },
+        "params_schema": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Params Schema"
+        },
+        "refresh_views": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Refresh Views",
+          "type": "array"
+        },
+        "emit_signals": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Emit Signals",
+          "type": "array"
+        },
+        "idempotent": {
+          "default": false,
+          "title": "Idempotent",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "title"
+      ],
+      "title": "CommandDecl",
+      "type": "object"
+    },
     "EventEmit": {
       "additionalProperties": false,
       "description": "One entry in `manifest['events']['emits']` (M7).",
@@ -97,7 +200,7 @@
     },
     "FileSink": {
       "additionalProperties": false,
-      "description": "One entry in ``manifest['file_sinks']`` \u2014 File Mage L3 (the mage).\n\nDeclares that this app can RECEIVE an uploaded file: which tool accepts it,\nwhat file kinds, and how the file maps into the tool's args. Webbee reads\nthe file + the live set of installed apps' declared sinks and dispatches\nthe right destination tool via the normal agentic loop \u2014 the routing\nintelligence is the brain over this ONE declared contract, never a kernel\nrules table (Rule 13). A new app becomes a valid destination the day it\ndeclares a sink \u2014 zero kernel change.",
+      "description": "One entry in ``manifest['file_sinks']`` — File Mage L3 (the mage).\n\nDeclares that this app can RECEIVE an uploaded file: which tool accepts it,\nwhat file kinds, and how the file maps into the tool's args. Webbee reads\nthe file + the live set of installed apps' declared sinks and dispatches\nthe right destination tool via the normal agentic loop — the routing\nintelligence is the brain over this ONE declared contract, never a kernel\nrules table (Rule 13). A new app becomes a valid destination the day it\ndeclares a sink — zero kernel change.",
       "properties": {
         "tool": {
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
@@ -240,7 +343,7 @@
     },
     "MenuItemDecl": {
       "additionalProperties": false,
-      "description": "One entry in `manifest['menu']` \u2014 \u04243 user-menu contribution.\n\nMirrors :meth:`imperal_sdk.extension.MenuItemDef.to_manifest` exactly, so\nthe emitted shape round-trips through :func:`validate_manifest_dict`\n(the symmetry rule that TrayDecl/SecretDecl already follow).",
+      "description": "One entry in `manifest['menu']` — Ф3 user-menu contribution.\n\nMirrors :meth:`imperal_sdk.extension.MenuItemDef.to_manifest` exactly, so\nthe emitted shape round-trips through :func:`validate_manifest_dict`\n(the symmetry rule that TrayDecl/SecretDecl already follow).",
       "properties": {
         "item_id": {
           "pattern": "^[a-z][a-z0-9_-]+$",
@@ -310,6 +413,42 @@
           ],
           "default": null,
           "title": "Danger"
+        },
+        "view_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "View Id"
+        },
+        "command": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Command"
+        },
+        "declarative": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Declarative"
         }
       },
       "required": [
@@ -321,7 +460,7 @@
     },
     "OAuthDecl": {
       "additionalProperties": false,
-      "description": "One entry in `manifest['oauth']` \u2014 unified OAuth-connect declaration.",
+      "description": "One entry in `manifest['oauth']` — unified OAuth-connect declaration.",
       "properties": {
         "provider": {
           "minLength": 1,
@@ -362,7 +501,7 @@
     },
     "Panel": {
       "additionalProperties": true,
-      "description": "One entry in ``manifest['panels']`` (\u04242, additive).\n\n``tree`` is the serialized UINode tree the panel renders. At build time\nit is present only for panels declaring a static tree; runtime-rendered\npanels emit ``{}`` (``maybe_publish_panels`` reads the live runtime node,\nnot this metadata). When a tree IS present it is validated, so an\n``Input`` with an illegal ``type`` is rejected at manifest validation.\n\n``icon``/``refresh``/``center_overlay`` mirror the ``@ext.panel(...)``\ndecorator kwargs of the same name \u2014 ``Extension.panel()`` always stores\nthem on ``ext._panels[panel_id]`` (they have defaults, so they are\npresent even when the caller doesn't pass them explicitly), and\n``generate_manifest()`` re-emits the entire decorator metadata dict\n(fixed 2026-07-12 after automations' workshop panel silently lost\n``center_overlay: true`` on rebuild). ``default_width``/``min_width``/\n``max_width`` are the additional sidebar-sizing kwargs extensions pass\nvia ``**kwargs`` (see imperal-ext-billing's left sidebar panel).\n``extra=\"allow\"`` keeps this model in sync with any further ad hoc\nkwargs a panel decorator forwards, instead of requiring a schema edit\nfor every new one \u2014 panel metadata is intentionally open-ended.",
+      "description": "One entry in ``manifest['panels']`` (Ф2, additive).\n\n``tree`` is the serialized UINode tree the panel renders. At build time\nit is present only for panels declaring a static tree; runtime-rendered\npanels emit ``{}`` (``maybe_publish_panels`` reads the live runtime node,\nnot this metadata). When a tree IS present it is validated, so an\n``Input`` with an illegal ``type`` is rejected at manifest validation.\n\n``icon``/``refresh``/``center_overlay`` mirror the ``@ext.panel(...)``\ndecorator kwargs of the same name — ``Extension.panel()`` always stores\nthem on ``ext._panels[panel_id]`` (they have defaults, so they are\npresent even when the caller doesn't pass them explicitly), and\n``generate_manifest()`` re-emits the entire decorator metadata dict\n(fixed 2026-07-12 after automations' workshop panel silently lost\n``center_overlay: true`` on rebuild). ``default_width``/``min_width``/\n``max_width`` are the additional sidebar-sizing kwargs extensions pass\nvia ``**kwargs`` (see imperal-ext-billing's left sidebar panel).\n``extra=\"allow\"`` keeps this model in sync with any further ad hoc\nkwargs a panel decorator forwards, instead of requiring a schema edit\nfor every new one — panel metadata is intentionally open-ended.",
       "properties": {
         "slot": {
           "title": "Slot",
@@ -546,7 +685,7 @@
     },
     "SecretDecl": {
       "additionalProperties": false,
-      "description": "One entry in `manifest['secrets']` \u2014 EXT-SECRETS-V1 (v4.2.2+).\n\nMirrors :class:`imperal_sdk.secrets.spec.SecretSpec` after\n``to_manifest_dict()``. The Pydantic model exists so\n:func:`validate_manifest_dict` round-trips the emitted shape \u2014 closes\nthe `I-MANIFEST-EMITTER-SCHEMA-SYMMETRIC` drift gap that lived\nsilently from v4.2.2 \u2192 v4.2.7.",
+      "description": "One entry in `manifest['secrets']` — EXT-SECRETS-V1 (v4.2.2+).\n\nMirrors :class:`imperal_sdk.secrets.spec.SecretSpec` after\n``to_manifest_dict()``. The Pydantic model exists so\n:func:`validate_manifest_dict` round-trips the emitted shape — closes\nthe `I-MANIFEST-EMITTER-SCHEMA-SYMMETRIC` drift gap that lived\nsilently from v4.2.2 → v4.2.7.",
       "properties": {
         "name": {
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
@@ -653,7 +792,7 @@
     },
     "Tool": {
       "additionalProperties": false,
-      "description": "One entry in `manifest['tools']`.\n\nFederal v4.0.0 \u2014 typed dispatch fields (action_type, chain_callable,\neffects, params_schema, return_schema, event) declared at top level so\nthe kernel chain planner can route deterministically without\nre-deriving from extension code.",
+      "description": "One entry in `manifest['tools']`.\n\nFederal v4.0.0 — typed dispatch fields (action_type, chain_callable,\neffects, params_schema, return_schema, event) declared at top level so\nthe kernel chain planner can route deterministically without\nre-deriving from extension code.",
       "properties": {
         "name": {
           "minLength": 1,
@@ -837,7 +976,7 @@
     },
     "TrayDecl": {
       "additionalProperties": false,
-      "description": "One entry in `manifest['tray']` (M10).\n\n``zone``/``order`` (\u04243) are what let the host lay the tray out as three\nlabelled groups instead of one undifferentiated row. Both are optional so\nmanifests emitted before \u04243 still validate; the host defaults a missing\n``zone`` to ``\"status\"``.",
+      "description": "One entry in `manifest['tray']` (M10).\n\n``zone``/``order`` (Ф3) are what let the host lay the tray out as three\nlabelled groups instead of one undifferentiated row. Both are optional so\nmanifests emitted before Ф3 still validate; the host defaults a missing\n``zone`` to ``\"status\"``.",
       "properties": {
         "tray_id": {
           "pattern": "^[a-z][a-z0-9_-]+$",
@@ -915,12 +1054,767 @@
           ],
           "default": null,
           "title": "Icon Color"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "badge_expr": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Badge Expr"
+        },
+        "view_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "View Id"
+        },
+        "command": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Command"
+        },
+        "declarative": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Declarative"
         }
       },
       "required": [
         "tray_id"
       ],
       "title": "TrayDecl",
+      "type": "object"
+    },
+    "ViewAction": {
+      "additionalProperties": false,
+      "description": "Declarative action binding a UI trigger to a command or navigation.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "command": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z_][a-zA-Z0-9_]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Command"
+        },
+        "navigate": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Navigate"
+        },
+        "params": {
+          "additionalProperties": true,
+          "title": "Params",
+          "type": "object"
+        },
+        "variant": {
+          "default": "secondary",
+          "enum": [
+            "primary",
+            "secondary",
+            "ghost",
+            "danger"
+          ],
+          "title": "Variant",
+          "type": "string"
+        },
+        "icon": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Icon"
+        },
+        "shortcut": {
+          "anyOf": [
+            {
+              "maxLength": 24,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shortcut"
+        },
+        "confirm": {
+          "anyOf": [
+            {
+              "maxLength": 240,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confirm"
+        },
+        "destructive": {
+          "default": false,
+          "title": "Destructive",
+          "type": "boolean"
+        },
+        "scope": {
+          "default": "global",
+          "enum": [
+            "global",
+            "row",
+            "selection"
+          ],
+          "title": "Scope",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "title": "ViewAction",
+      "type": "object"
+    },
+    "ViewBlock": {
+      "additionalProperties": false,
+      "description": "Composable section inside a multi-block ``ViewSpec``.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "markdown",
+            "table",
+            "list",
+            "form",
+            "metrics",
+            "kv",
+            "timeline",
+            "empty"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ViewSource"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "columns": {
+          "items": {
+            "$ref": "#/$defs/ViewColumn"
+          },
+          "title": "Columns",
+          "type": "array"
+        },
+        "fields": {
+          "items": {
+            "$ref": "#/$defs/ViewField"
+          },
+          "title": "Fields",
+          "type": "array"
+        },
+        "actions": {
+          "items": {
+            "$ref": "#/$defs/ViewAction"
+          },
+          "title": "Actions",
+          "type": "array"
+        },
+        "template": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Template"
+        },
+        "empty_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Empty Text"
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "title": "ViewBlock",
+      "type": "object"
+    },
+    "ViewColumn": {
+      "additionalProperties": false,
+      "description": "Column specification for table/list zero-worker views.",
+      "properties": {
+        "key": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "kind": {
+          "default": "text",
+          "enum": [
+            "text",
+            "number",
+            "badge",
+            "date",
+            "link",
+            "code",
+            "boolean",
+            "currency"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Width"
+        },
+        "sortable": {
+          "default": false,
+          "title": "Sortable",
+          "type": "boolean"
+        },
+        "align": {
+          "default": "left",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "title": "Align",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label"
+      ],
+      "title": "ViewColumn",
+      "type": "object"
+    },
+    "ViewField": {
+      "additionalProperties": false,
+      "description": "Input/display field specification for form and detail views.",
+      "properties": {
+        "name": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "kind": {
+          "default": "text",
+          "enum": [
+            "text",
+            "textarea",
+            "number",
+            "select",
+            "checkbox",
+            "toggle",
+            "date",
+            "secret",
+            "file_ref",
+            "email",
+            "url"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "placeholder": {
+          "default": "",
+          "title": "Placeholder",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "default": {
+          "default": null,
+          "title": "Default"
+        },
+        "options": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Options",
+          "type": "array"
+        },
+        "readonly": {
+          "default": false,
+          "title": "Readonly",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "label"
+      ],
+      "title": "ViewField",
+      "type": "object"
+    },
+    "ViewSource": {
+      "additionalProperties": false,
+      "description": "Declarative data binding for a zero-worker view or block.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "store",
+            "query",
+            "command",
+            "static",
+            "signal",
+            "secret_status"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "collection": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Collection"
+        },
+        "command": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z_][a-zA-Z0-9_]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Command"
+        },
+        "signal_key": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Signal Key"
+        },
+        "filters": {
+          "additionalProperties": true,
+          "title": "Filters",
+          "type": "object"
+        },
+        "sort": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sort"
+        },
+        "limit": {
+          "anyOf": [
+            {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Limit"
+        },
+        "data": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "ViewSource",
+      "type": "object"
+    },
+    "ViewSpec": {
+      "additionalProperties": false,
+      "description": "Canonical Zero-Worker View contract (emitted into ``imperal.json``).",
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "view_id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "View Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "subtitle": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Subtitle"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "slot": {
+          "default": "center",
+          "title": "Slot",
+          "type": "string"
+        },
+        "icon": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Icon"
+        },
+        "layout": {
+          "default": "list",
+          "enum": [
+            "list",
+            "detail",
+            "table",
+            "form",
+            "dashboard",
+            "markdown",
+            "timeline",
+            "empty"
+          ],
+          "title": "Layout",
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ViewSource"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "columns": {
+          "items": {
+            "$ref": "#/$defs/ViewColumn"
+          },
+          "title": "Columns",
+          "type": "array"
+        },
+        "fields": {
+          "items": {
+            "$ref": "#/$defs/ViewField"
+          },
+          "title": "Fields",
+          "type": "array"
+        },
+        "actions": {
+          "items": {
+            "$ref": "#/$defs/ViewAction"
+          },
+          "title": "Actions",
+          "type": "array"
+        },
+        "blocks": {
+          "items": {
+            "$ref": "#/$defs/ViewBlock"
+          },
+          "title": "Blocks",
+          "type": "array"
+        },
+        "refresh": {
+          "default": "manual",
+          "enum": [
+            "manual",
+            "on_signal",
+            "on_command",
+            "interval"
+          ],
+          "title": "Refresh",
+          "type": "string"
+        },
+        "refresh_signals": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Refresh Signals",
+          "type": "array"
+        },
+        "refresh_interval_sec": {
+          "anyOf": [
+            {
+              "maximum": 3600,
+              "minimum": 5,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Refresh Interval Sec"
+        },
+        "empty_state": {
+          "anyOf": [
+            {
+              "maxLength": 240,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Empty State"
+        },
+        "max_lines": {
+          "anyOf": [
+            {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Lines"
+        },
+        "center_overlay": {
+          "default": false,
+          "title": "Center Overlay",
+          "type": "boolean"
+        },
+        "default_width": {
+          "anyOf": [
+            {
+              "maximum": 2400,
+              "minimum": 160,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Default Width"
+        },
+        "min_width": {
+          "anyOf": [
+            {
+              "maximum": 2400,
+              "minimum": 120,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Width"
+        },
+        "max_width": {
+          "anyOf": [
+            {
+              "maximum": 3840,
+              "minimum": 160,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Width"
+        }
+      },
+      "required": [
+        "view_id",
+        "title"
+      ],
+      "title": "ViewSpec",
       "type": "object"
     },
     "Webhook": {
@@ -1276,6 +2170,36 @@
       ],
       "default": null,
       "title": "Panels"
+    },
+    "views": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/ViewSpec"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Views"
+    },
+    "commands": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/CommandDecl"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Commands"
     },
     "name": {
       "anyOf": [

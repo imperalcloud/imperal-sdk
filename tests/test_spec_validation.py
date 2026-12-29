@@ -50,6 +50,7 @@ def test_all_schemas_are_present(schema_files):
         "function_call", "chat_result",
         "document", "completion_result", "limits_result",
         "subscription_info", "balance_info", "file_info", "http_response",
+        "view_spec", "command_result",
     }
     actual = {f.name.replace(".schema.json", "") for f in schema_files}
     assert expected <= actual, (
@@ -212,6 +213,8 @@ def test_openapi_refs_resolve_within_spec(spec_path):
     ("balance_info", "imperal_sdk.types.client_contracts:get_balance_info_schema"),
     ("file_info", "imperal_sdk.types.client_contracts:get_file_info_schema"),
     ("http_response", "imperal_sdk.types.client_contracts:get_http_response_schema"),
+    ("view_spec", "imperal_sdk.views.spec:get_view_spec_schema"),
+    ("command_result", "imperal_sdk.views.spec:get_command_result_schema"),
 ])
 def test_static_schema_matches_runtime_export(name, getter_import):
     """The committed schemas/*.schema.json must equal the runtime model's schema.

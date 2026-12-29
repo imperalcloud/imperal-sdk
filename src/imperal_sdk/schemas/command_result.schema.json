@@ -1,0 +1,81 @@
+{
+  "additionalProperties": false,
+  "description": "Structured result returned by ``@ext.command`` handlers.\n\nCarries data, human text receipt, and declarative client effects\n(refreshing views, navigation, signals, FileRefs) without shipping UI trees.",
+  "properties": {
+    "ok": {
+      "default": true,
+      "title": "Ok",
+      "type": "boolean"
+    },
+    "message": {
+      "default": "",
+      "title": "Message",
+      "type": "string"
+    },
+    "data": {
+      "anyOf": [
+        {},
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Data"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error"
+    },
+    "refresh_views": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Refresh Views",
+      "type": "array"
+    },
+    "navigate_to": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Navigate To"
+    },
+    "emit_signals": {
+      "additionalProperties": true,
+      "title": "Emit Signals",
+      "type": "object"
+    },
+    "file_refs": {
+      "items": {
+        "type": "string"
+      },
+      "title": "File Refs",
+      "type": "array"
+    },
+    "effects": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Effects",
+      "type": "array"
+    }
+  },
+  "title": "Imperal CommandResult",
+  "type": "object",
+  "$id": "https://imperal.io/schemas/command_result.schema.json"
+}

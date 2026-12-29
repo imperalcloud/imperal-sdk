@@ -2,6 +2,23 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.20.0 - 2026-12-29
+
+### Added
+- Zero-Worker Declarative UI & Command Layer (`imperal_sdk.views`): canonical Pydantic models and Draft 2020-12 JSON Schemas for `ViewSpec` (`view_spec.schema.json`) and `CommandResult` (`command_result.schema.json`), plus `ext.view(...)`, `@ext.command(...)`, `ext.call_command(...)`, zero-worker `declarative=True` mode on `@ext.tray` and `@ext.menu_item`, deterministic terminal/chat text projection (`BudgetLines`, `project_view_to_text`), manifest schema emission (`views`, `commands`), validator rule `V36`, and `imperal migrate-views` CLI helper.
+- Bounded multi-use call token verification (`verify_call_token_multi_use` in `imperal_sdk.security.call_token`) so `ctx.cache` / Gateway `extcache` can verify turn-scoped call tokens without a private `_b64d` fork.
+- User-scoped `StorageClient.for_user(user_id)` and full client re-scoping in `Context.as_user(user_id)`.
+
+### Security & Reliability
+- **P0**: Unified `X-Service-Token`, `X-Acting-User`, and `X-Extension-ID` headers across `SignalsClient`, `StoreClient`, `StorageClient`, `NotifyClient`, `BillingClient`, `AIClient`, and `SkeletonClient`.
+- **P0**: Hardened `ImperalAuth` (`required=["sub", "exp", "iat"]`, optional `audience`/`issuer` validation, non-blocking `verify_token_async` via `asyncio.to_thread` in FastAPI middleware).
+- **P0**: Hardened `oauth_state` (`build_oauth_state` / `verify_oauth_state`) with `iat`, `exp` TTL enforcement, `nonce` generation, and optional single-use replay protection.
+- **P0**: Hardened `DeactivationGuard` with fail-closed behavior on Redis errors, non-blocking `SCAN` instead of `KEYS *`, and bounded LRU eviction on `_local_blacklist`.
+- **P1**: Restricted `DefaultHttpTransport` automatic retries to idempotent HTTP methods by default (`GET`, `HEAD`, `OPTIONS`, `PUT`), eliminated per-call `httpx.AsyncClient` socket leaks via event-loop-scoped `shared_http`, and aligned `Context.as_user` client isolation.
+- **P2**: Hardened UI wire safety - `ui.Html(sandbox=False)` is forbidden, `validate_safe_url` / `validate_safe_classname` block XSS/protocol-relative vectors across `Link`, `Image`, `Action`, `Navigate`, `Open`, and `UINode.to_dict()` enforces depth/node/byte limits.
+- **P2**: `ui.FileUpload` defaults to `upload_mode="file_ref"` (with opt-in `upload_mode="base64"` for backward compatibility), and `@ext.secret` no longer auto-registers a worker `__panel__secrets` handler by default (opt-in via `legacy_worker_panel=True`).
+- **P2**: Deprecated overlapping legacy UI layers (`ui.liquid`, `ui.stage`, `auto_ui`, `ir.ui`, `ir.ui_template`) in favor of `imperal_sdk.views` (backward compatible through 6.x).
+
 ## 6.19.7 - 2026-12-26
 
 ### Changed

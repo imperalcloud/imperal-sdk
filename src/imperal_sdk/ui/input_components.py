@@ -14,6 +14,12 @@ INPUT_TYPES = ("text", "password", "email", "number", "url")
 # (kernel emits the node, renderer owns the look). Add new variants here only.
 FILEUPLOAD_VARIANTS = ("default", "futuristic", "compact")
 
+# The single source of truth for ui.FileUpload transfer modes (P1-2).
+# "file_ref" (default) uploads directly via Gateway multipart POST /v1/files/upload
+# and passes only a compact FileRef descriptor (~80 bytes) into on_upload.
+# "base64" is deprecated legacy inline JSON encoding kept only for backward compat.
+FILEUPLOAD_MODES = ("file_ref", "base64")
+
 # Presentational variants shared by the text-entry fields (Input/TextArea).
 # "default" = the recessed control chrome; "ghost" = transparent, for dense
 # toolbars and inline edit cells where a full control frame is visual noise.
@@ -309,12 +315,17 @@ def FileUpload(
     hint: str = "",
     variant: str = "default",
     show_previews: bool = False,
+    upload_mode: str = "file_ref",
 ) -> UINode:
     """File upload dropzone with validation.
     blocked_extensions: reject these file types (e.g. ["exe", "bat"]).
     max_total_mb: total size limit across all files (0 = no limit).
     max_files: max number of files (0 = no limit).
-    Frontend sends base64 file data in on_upload action.
+    upload_mode:
+      - ``"file_ref"`` (default, P1-2): frontend streams directly to Gateway
+        ``POST /v1/files/upload`` and passes compact ``FileRef`` descriptors
+        in ``on_upload`` instead of multi-MB base64 JSON payloads.
+      - ``"base64"`` (deprecated): legacy inline base64 JSON payload.
 
     Presentational hints (renderer owns pixels; wire stays declarative):
     title/hint — heading + sub-line over the dropzone; variant — one of
@@ -326,11 +337,23 @@ def FileUpload(
     if variant not in FILEUPLOAD_VARIANTS:
         raise ValueError(
             f"ui.FileUpload variant must be one of {FILEUPLOAD_VARIANTS}, got {variant!r}")
+    if upload_mode not in FILEUPLOAD_MODES:
+        raise ValueError(
+            f"ui.FileUpload upload_mode must be one of {FILEUPLOAD_MODES}, got {upload_mode!r}")
+    if upload_mode == "base64":
+        import warnings
+        warnings.warn(
+            "ui.FileUpload(upload_mode='base64') is deprecated and bloats JSON "
+            "payloads by +33%; use the default upload_mode='file_ref' instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
     props: dict[str, Any] = {
         "accept": accept,
         "max_size_mb": max_size_mb,
         "multiple": multiple,
         "param_name": param_name,
+        "upload_mode": upload_mode,
     }
     if on_upload: props["on_upload"] = on_upload
     if blocked_extensions: props["blocked_extensions"] = blocked_extensions

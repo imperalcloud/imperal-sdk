@@ -16,7 +16,7 @@ def require_auth(auth: ImperalAuth | None = None, gateway_url: str = "https://au
             raise HTTPException(status_code=401, detail="Invalid Authorization header")
         token = authorization.removeprefix("Bearer ")
         try:
-            return _auth.verify(token)
+            return await _auth.verify_async(token)
         except AuthError as e:
             raise HTTPException(status_code=401, detail=str(e))
 

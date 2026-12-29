@@ -42,8 +42,10 @@ class TestPanelDecorator:
         assert "stats" in ext.panels
         assert "secrets" not in ext.panels
 
-    def test_secrets_panel_lazy_registered_only_with_declared_secret(self):
-        """v5.0.1 — synthetic Secrets panel is lazy-registered."""
+    def test_secrets_panel_not_auto_registered_by_default_and_legacy_opt_in(self):
+        """Zero-worker UI (P1-1): @ext.secret declares manifest metadata without
+        auto-registering a Python worker __panel__secrets handler by default;
+        legacy_worker_panel=True preserves explicit opt-in."""
         ext = Extension("no-secret-app")
         assert "secrets" not in ext.panels
 
@@ -53,9 +55,20 @@ class TestPanelDecorator:
             description="API key for upstream service",
             required=True,
         )(lambda: None)
-        assert "secrets" in ext_with.panels
-        assert ext_with.panels["secrets"]["slot"] == "right"
-        assert ext_with.panels["secrets"]["title"] == "Secrets"
+        assert "api_key" in ext_with.secrets
+        assert "secrets" not in ext_with.panels
+        assert "__panel__secrets" not in ext_with.tools
+
+        ext_legacy = Extension("legacy-secret-app")
+        ext_legacy.secret(
+            name="api_key",
+            description="API key for upstream service",
+            required=True,
+            legacy_worker_panel=True,
+        )(lambda: None)
+        assert "secrets" in ext_legacy.panels
+        assert ext_legacy.panels["secrets"]["slot"] == "right"
+        assert ext_legacy.panels["secrets"]["title"] == "Secrets"
 
     def test_default_slot(self):
         ext = Extension("test-app")

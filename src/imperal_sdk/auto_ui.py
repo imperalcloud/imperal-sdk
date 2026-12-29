@@ -3,9 +3,11 @@
 # Licensed under the AGPL-3.0 License. See LICENSE file for details.
 """Auto UI for the Imperal SDK: return values become UI components.
 
-Transforms standard Python return types (dicts, dataclasses, lists, primitives)
-into reactive Declarative IR components without writing custom frontend templates.
-Compatible with Python 3.6 through 3.14+.
+.. deprecated:: 6.20.0
+   ``imperal_sdk.auto_ui`` is deprecated in favor of the unified zero-worker
+   declarative layer (``imperal_sdk.views.ViewSpec`` + ``@ext.command`` +
+   ``imperal_sdk.sdl.Entity``). Existing imports remain functional for backward
+   compatibility and will be removed in SDK 8.0.0.
 """
 import sys
 from typing import Any, Dict, List, Optional, Union

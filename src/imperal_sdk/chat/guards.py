@@ -341,7 +341,11 @@ def _check_target_scope_guard(
     confirmation_required: bool,
 ) -> str | None:
     """Target scope guard — blocks cross-user actions without proper scopes."""
-    _caller_id = str(getattr(ctx.user, 'id', '')) if hasattr(ctx, 'user') and ctx.user else ''
+    _caller_id = (
+        str(getattr(ctx.user, "imperal_id", "") or getattr(ctx.user, "id", ""))
+        if hasattr(ctx, "user") and ctx.user
+        else ""
+    )
     _caller_email = str(getattr(ctx.user, 'email', '')) if hasattr(ctx, 'user') and ctx.user else ''
     _caller_scopes = getattr(ctx.user, 'scopes', ['*']) if hasattr(ctx, 'user') and ctx.user else ['*']
     # v1.6.0: ``ctx.skeleton_data`` removed. Connected-email enumeration

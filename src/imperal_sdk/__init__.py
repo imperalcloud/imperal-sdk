@@ -1,7 +1,7 @@
 """Imperal Cloud SDK — build extensions for the Imperal platform."""
 from typing import TYPE_CHECKING
 
-__version__ = "6.19.7"
+__version__ = "6.20.0"
 
 # 5.2.2 (2026-06-11): the package root resolves its public surface lazily
 # (PEP 562). The eager imports pulled the HTTP transport (Context / client
@@ -121,6 +121,17 @@ _LAZY_ATTRS = {
     "ValidationIssue": "imperal_sdk.validator",
     "validate_source_tree": "imperal_sdk.validator_v1_6_0",
     "validate_manifest_v1_6_0": "imperal_sdk.validator_v1_6_0",
+    # Zero-Worker Declarative Views & Commands (6.20.0)
+    "ViewSpec": "imperal_sdk.views.spec",
+    "ViewSource": "imperal_sdk.views.spec",
+    "ViewColumn": "imperal_sdk.views.spec",
+    "ViewField": "imperal_sdk.views.spec",
+    "ViewBlock": "imperal_sdk.views.spec",
+    "ViewAction": "imperal_sdk.views.spec",
+    "CommandDecl": "imperal_sdk.views.spec",
+    "CommandResult": "imperal_sdk.views.spec",
+    "BudgetLines": "imperal_sdk.views.projection",
+    "project_view_to_text": "imperal_sdk.views.projection",
     # Secrets (importable from the root since 5.1.0; not in __all__ —
     # preserved as-is)
     "SecretSpec": "imperal_sdk.secrets",

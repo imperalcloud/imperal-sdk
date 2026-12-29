@@ -84,14 +84,21 @@ def mint_call_token(
     return _b64e(payload) + "." + _b64e(sig)
 
 
-async def _verify_common(
+# Default maximum number of requests allowed per turn-scoped multi-use token
+# (e.g. ctx.cache get/set/delete within a single tool invocation).
+DEFAULT_MULTI_USE_MAX_USES = 64
+# Upper bound on token lifetime for multi-use verification so a misconfigured
+# long-lived token cannot bypass turn-scoped freshness.
+DEFAULT_MULTI_USE_MAX_TTL_SECONDS = 300
+
+
+def _verify_signature_and_claims(
     token: str,
     hmac_secrets: list[bytes],
-    redis,
-) -> CallTokenClaims:
-    """Shared verify path: signature + structure + expiry + replay.
+) -> tuple[CallTokenClaims, int]:
+    """Verify structure, length, HMAC signature, schema, and expiry.
 
-    Callers add scope checks (tool_type, app_id, user_id) on top.
+    Returns ``(claims, now)`` without touching Redis replay state.
     """
     if len(token) > _MAX_TOKEN_LEN:
         raise CallTokenError("token length exceeds limit")
@@ -121,6 +128,20 @@ async def _verify_common(
     # equal ⇒ expired.
     if claims.exp <= now:
         raise CallTokenError("call token expired")
+
+    return claims, now
+
+
+async def _verify_common(
+    token: str,
+    hmac_secrets: list[bytes],
+    redis,
+) -> CallTokenClaims:
+    """Shared single-use verify path: signature + structure + expiry + replay.
+
+    Callers add scope checks (tool_type, app_id, user_id) on top.
+    """
+    claims, now = _verify_signature_and_claims(token, hmac_secrets)
 
     # Replay protection: SETNX jti with TTL of remaining validity.
     ttl = max(1, claims.exp - now)
@@ -172,4 +193,56 @@ async def verify_call_token_any_tool_type(
         raise CallTokenError("app_id mismatch")
     if claims.user_id != required_user_id:
         raise CallTokenError("user_id mismatch")
+    return claims
+
+
+async def verify_call_token_multi_use(
+    token: str,
+    required_app_id: str,
+    required_user_id: str,
+    hmac_secrets: list[bytes],
+    redis=None,
+    *,
+    required_tool_type: ToolType | None = None,
+    max_uses: int | None = DEFAULT_MULTI_USE_MAX_USES,
+    max_ttl_seconds: int = DEFAULT_MULTI_USE_MAX_TTL_SECONDS,
+) -> CallTokenClaims:
+    """Verify a bounded multi-use turn-scoped call token (e.g. ``ctx.cache``).
+
+    Replaces the gateway's private ``_b64d``/signature fork in
+    ``app/extcache/router.py`` so both sides share one audited implementation:
+    - Verifies HMAC-SHA256 signature with rotation list, schema, and expiry.
+    - Enforces ``app_id`` + ``user_id`` (and optional ``tool_type``) scope.
+    - Enforces an upper TTL bound (``exp - iat <= max_ttl_seconds``).
+    - When ``redis`` is supplied and ``max_uses`` is set, enforces a bounded
+      per-``jti`` call budget via atomic Redis ``INCR`` + ``EXPIRE`` so a
+      turn token can serve multiple cache calls (``get`` + ``set`` + ``delete``)
+      without allowing unbounded replay.
+    """
+    claims, now = _verify_signature_and_claims(token, hmac_secrets)
+    if max_ttl_seconds > 0 and (claims.exp - claims.iat) > max_ttl_seconds:
+        raise CallTokenError("call token ttl exceeds multi-use limit")
+    if required_tool_type is not None and claims.tool_type != required_tool_type:
+        raise CallTokenError("tool_type mismatch")
+    if claims.app_id != required_app_id:
+        raise CallTokenError("app_id mismatch")
+    if claims.user_id != required_user_id:
+        raise CallTokenError("user_id mismatch")
+
+    if redis is not None and max_uses is not None:
+        if max_uses < 1:
+            raise CallTokenError("invalid max_uses")
+        ttl = max(1, claims.exp - now)
+        key = f"imperal:calltoken:uses:{claims.jti}"
+        if hasattr(redis, "incr"):
+            count = int(await redis.incr(key))
+            if count == 1 and hasattr(redis, "expire"):
+                await redis.expire(key, ttl)
+            if count > max_uses:
+                raise CallTokenError("call token use limit exceeded")
+        else:
+            acquired = await redis.set(key, "1", nx=True, ex=ttl)
+            if not acquired and max_uses == 1:
+                raise CallTokenError("call token use limit exceeded")
+
     return claims

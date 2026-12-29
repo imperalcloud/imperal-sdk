@@ -1,7 +1,7 @@
 """Imperal SDK · UI Actions."""
 from __future__ import annotations
 
-from .base import UIAction
+from .base import UIAction, validate_safe_url
 
 
 def Call(function: str, **params) -> UIAction:
@@ -11,7 +11,8 @@ def Call(function: str, **params) -> UIAction:
 
 def Navigate(path: str) -> UIAction:
     """Client-side navigation."""
-    return UIAction(action="navigate", params={"path": path})
+    safe_path = validate_safe_url(path, field="Navigate.path")
+    return UIAction(action="navigate", params={"path": safe_path})
 
 
 def Send(message: str) -> UIAction:
@@ -21,7 +22,8 @@ def Send(message: str) -> UIAction:
 
 def Open(url: str) -> UIAction:
     """Open URL in new browser tab."""
-    return UIAction(action="open", params={"url": url})
+    safe_url = validate_safe_url(url, field="Open.url")
+    return UIAction(action="open", params={"url": safe_url})
 
 
 def TrayResponse(badge=None, panel=None, icon_color=None):

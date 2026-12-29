@@ -1,5 +1,11 @@
 """IR panel model — Tier-1 static-tree render (Task E1).
 
+.. deprecated:: 6.20.0
+   ``imperal_sdk.ir.ui`` is deprecated in favor of the unified zero-worker
+   declarative layer (``imperal_sdk.views.ViewSpec`` + ``@ext.command``).
+   Existing imports remain functional for backward compatibility and will be
+   removed in SDK 8.0.0.
+
 Defines ``IRPanel`` and the discriminated ``Render`` union used in the IR
 envelope's ``ui`` slot.  Slot names are validated against the canonical
 ``ALLOWED_PANEL_SLOTS`` frozenset so bad slot strings are caught at

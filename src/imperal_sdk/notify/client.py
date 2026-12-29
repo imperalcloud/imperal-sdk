@@ -25,11 +25,27 @@ from imperal_sdk._shared_http import shared_http
 
 class NotifyClient:
     def __init__(self, gateway_url: str, auth_token: str = "", user_id: str = "",
-                 service_token: str = "", extension_id: str = ""):
+                 service_token: str = "", extension_id: str = "",
+                 tenant_id: str = "default"):
         self._gateway_url = gateway_url.rstrip("/")
+        self._service_token = service_token or auth_token
         self._auth_token = auth_token or service_token
         self._user_id = user_id
         self._extension_id = extension_id
+        self._tenant_id = tenant_id
+
+    def _headers(self) -> dict[str, str]:
+        """Build canonical Gateway headers (P2-1: X-Service-Token + X-Acting-User)."""
+        headers: dict[str, str] = {}
+        if self._service_token:
+            headers["X-Service-Token"] = self._service_token
+        if self._user_id:
+            headers["X-Acting-User"] = self._user_id
+        if self._extension_id:
+            headers["X-Extension-ID"] = self._extension_id
+        if self._tenant_id:
+            headers["X-Tenant-ID"] = self._tenant_id
+        return headers
 
     def for_user(self, user_id: str) -> "NotifyClient":
         """Return a copy of this client bound to a different acting-user.
@@ -69,12 +85,14 @@ class NotifyClient:
             payload["extension_id"] = self._extension_id
         payload.update(kwargs)
         async with shared_http() as client:
-            await client.post(
+            resp = await client.post(
                 f"{self._gateway_url}/v1/internal/notify",
                 json=payload,
-                headers={"Authorization": f"Bearer {self._auth_token}"},
+                headers=self._headers(),
                 timeout=10,
             )
+            if hasattr(resp, "status_code") and isinstance(resp.status_code, int) and resp.status_code >= 400:
+                resp.raise_for_status()
 
     async def send(self, message: str, channel: str = "in_app", **kwargs) -> None:
         """Alias for ``__call__``. Accepts a named ``channel`` parameter.

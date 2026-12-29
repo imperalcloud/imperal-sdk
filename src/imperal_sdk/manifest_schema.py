@@ -277,6 +277,12 @@ class TrayDecl(BaseModel):
     order: Optional[int] = None
     badge_style: Optional[str] = None
     icon_color: Optional[str] = None
+    # Zero-worker declarative tray fields (v6.20.0)
+    source: Optional[Dict[str, Any]] = None
+    badge_expr: Optional[str] = None
+    view_id: Optional[str] = None
+    command: Optional[str] = None
+    declarative: Optional[bool] = None
 
     @field_validator("zone")
     @classmethod
@@ -334,6 +340,10 @@ class MenuItemDecl(BaseModel):
     path: Optional[str] = None
     order: Optional[int] = None
     danger: Optional[bool] = None
+    # Zero-worker declarative menu fields (v6.20.0)
+    view_id: Optional[str] = None
+    command: Optional[str] = None
+    declarative: Optional[bool] = None
 
     @field_validator("section")
     @classmethod
@@ -436,6 +446,7 @@ class FileSink(BaseModel):
 # (this file is already ≥300 lines). Imported here so callers can use
 # ``from imperal_sdk.manifest_schema import UINode, Panel`` as advertised.
 from imperal_sdk.manifest_schema_ui import Panel, UINode  # noqa: F401 (re-export)
+from imperal_sdk.views.spec import CommandDecl, ViewSpec  # noqa: F401 (re-export)
 
 
 # === Root model =======================================================
@@ -521,6 +532,12 @@ class Manifest(BaseModel):
     # panels (slot + serialized ui tree). Validated via the Panel model, which
     # enforces ALLOWED_PANEL_SLOTS and the Input.type enum on any present tree.
     panels: Optional[List["Panel"]] = None
+
+    # Zero-Worker Declarative UI & Commands (v6.20.0). Additive lists so
+    # pre-6.20 manifests stay valid; hosts render views directly from Gateway
+    # Store/Signals and invoke @ext.command mutations without worker UI code.
+    views: Optional[List[ViewSpec]] = None
+    commands: Optional[List[CommandDecl]] = None
 
     # --- Marketplace merge (https://docs.imperal.io) ---
     #

@@ -3,9 +3,11 @@
 # Licensed under the AGPL-3.0 License.
 """ICNLI Fluid Terminal Canvas — Ephemeral Stage Primitive (v6.1.0).
 
-Represents an ephemeral, interactive UI stage rendered dynamically
-within the neo-terminal chat stream. Evaporates into a deterministic terminal
-audit receipt when conversational context shifts or execution completes.
+.. deprecated:: 6.20.0
+   ``imperal_sdk.ui.stage`` is deprecated in favor of the unified zero-worker
+   declarative layer (``imperal_sdk.views.ViewSpec`` + ``@ext.command``).
+   Existing imports remain functional for backward compatibility and will be
+   removed in SDK 8.0.0.
 """
 from __future__ import annotations
 

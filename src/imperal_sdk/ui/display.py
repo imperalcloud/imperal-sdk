@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from typing import Any
-from .base import UINode, UIAction
+from .base import UINode, UIAction, validate_safe_url, validate_safe_classname
 
 
 def Text(content: str, variant: str = "body", truncate: bool = False,
@@ -19,7 +19,7 @@ def Text(content: str, variant: str = "body", truncate: bool = False,
     if truncate:
         props["truncate"] = True
     if className:
-        props["className"] = className
+        props["className"] = validate_safe_classname(className, field="Text.className")
     return UINode(type="Text", props=props)
 
 
@@ -33,7 +33,7 @@ def Icon(name: str, size: int = 16, color: str = "", className: str = "") -> UIN
     """
     props: dict[str, Any] = {"name": name, "size": size, "color": color}
     if className:
-        props["className"] = className
+        props["className"] = validate_safe_classname(className, field="Icon.className")
     return UINode(type="Icon", props=props)
 
 
@@ -61,7 +61,8 @@ def Image(src: str, alt: str = "", width: str = "", height: str = "",
           on_click: UIAction | None = None, object_fit: str = "",
           caption: str = "") -> UINode:
     """Image element with optional click action and styling."""
-    props: dict[str, Any] = {"src": src}
+    safe_src = validate_safe_url(src, field="Image.src")
+    props: dict[str, Any] = {"src": safe_src}
     if alt: props["alt"] = alt
     if width: props["width"] = width
     if height: props["height"] = height
@@ -117,13 +118,19 @@ def Html(
     max_height: int = 0,
     theme: str = "dark",
 ) -> UINode:
-    """Raw HTML block.
+    """Sandboxed HTML block (always isolated in an iframe).
 
-    sandbox: True isolates in an iframe.
+    sandbox: MUST remain True (P2-3 XSS guard). Passing ``sandbox=False``
+    raises ``ValueError``.
     max_height: scroll container height (0 = auto-size).
     theme: "dark" (default, transparent bg) or "light" (white bg, for email).
     """
-    props: dict[str, Any] = {"content": content, "sandbox": sandbox}
+    if not sandbox:
+        raise ValueError(
+            "ui.Html(sandbox=False) is forbidden: raw unsandboxed HTML creates "
+            "an XSS vector. Render inside sandbox=True iframe instead."
+        )
+    props: dict[str, Any] = {"content": content, "sandbox": True}
     if max_height: props["max_height"] = max_height
     if theme != "dark": props["theme"] = theme
     return UINode(type="Html", props=props)
@@ -146,8 +153,9 @@ def Video(
     poster: thumbnail image shown before playback.
     controls: show play/pause/seek/volume (default True).
     """
-    props: dict[str, Any] = {"src": src, "controls": controls}
-    if poster: props["poster"] = poster
+    safe_src = validate_safe_url(src, field="Video.src")
+    props: dict[str, Any] = {"src": safe_src, "controls": controls}
+    if poster: props["poster"] = validate_safe_url(poster, field="Video.poster")
     if title: props["title"] = title
     if autoplay: props["autoplay"] = autoplay
     if loop: props["loop"] = loop
@@ -169,7 +177,8 @@ def Audio(
     src: audio URL (mp3, wav, ogg).
     controls: show play/pause/seek/volume (default True).
     """
-    props: dict[str, Any] = {"src": src, "controls": controls}
+    safe_src = validate_safe_url(src, field="Audio.src")
+    props: dict[str, Any] = {"src": safe_src, "controls": controls}
     if title: props["title"] = title
     if autoplay: props["autoplay"] = autoplay
     if loop: props["loop"] = loop

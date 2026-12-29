@@ -42,13 +42,15 @@ class AIClient:
         return clone
 
     async def complete(self, prompt: str, model: str = "claude-sonnet-4-6", **kwargs) -> CompletionResult:
-        headers = {}
+        headers: dict[str, str] = {}
         if self._service_token:
             headers["X-Service-Token"] = self._service_token
         elif self._auth_token:
             headers["Authorization"] = f"Bearer {self._auth_token}"
         if self._acting_user:
             headers["X-Acting-User"] = self._acting_user
+        if self._extension_id:
+            headers["X-Extension-ID"] = self._extension_id
 
         async with shared_http() as client:
             resp = await client.post(

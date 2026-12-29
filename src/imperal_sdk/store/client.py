@@ -77,7 +77,14 @@ class StoreClient:
         return clone
 
     def _headers(self) -> dict:
-        return {"X-Service-Token": self._auth_token, "X-Extension-ID": self._extension_id, "X-Tenant-ID": self._tenant_id}
+        h = {
+            "X-Service-Token": self._auth_token,
+            "X-Extension-ID": self._extension_id,
+            "X-Tenant-ID": self._tenant_id,
+        }
+        if self._user_id and self._user_id != "__system__":
+            h["X-Acting-User"] = self._user_id
+        return h
 
     def _split_path(self, path: str) -> tuple[str, str]:
         """Split 'collection/doc_id' into (collection, doc_id)."""

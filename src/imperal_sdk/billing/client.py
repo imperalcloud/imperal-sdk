@@ -84,7 +84,11 @@ class BillingClient:
         return {"Authorization": f"Bearer {self._auth_token}"}
 
     def _uid(self, user: Any = None) -> str:
-        return self._user_id or (getattr(user, "id", "") if user else "")
+        if self._user_id:
+            return self._user_id
+        if user is None:
+            return ""
+        return str(getattr(user, "imperal_id", "") or getattr(user, "id", "") or "")
 
     async def check_limits(self, user: Any = None) -> LimitsResult:
         uid = self._uid(user)

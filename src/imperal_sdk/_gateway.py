@@ -40,6 +40,11 @@ log = logging.getLogger("imperal_sdk.gateway")
 # hanging the whole workflow.
 DEFAULT_TIMEOUT = 15.0
 
+# HTTP methods safe to retry automatically on transient transport failure.
+# Non-idempotent methods (POST, PATCH, DELETE) must NOT be retried by default
+# to prevent duplicate mutations, charges, or masked delete outcomes.
+_IDEMPOTENT_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "PUT"})
+
 # Zero-Trust SSE termination event names emitted by Auth Gateway stream_guard.
 ZERO_TRUST_REVOCATION_EVENTS = frozenset({
     "access_revoked",
@@ -198,12 +203,15 @@ class GatewayClient:
                     timeout: float = DEFAULT_TIMEOUT,
                     resource: str = "",
                     transport: Any | None = None,
-                    extra_headers: dict[str, str] | None = None) -> Any:
+                    extra_headers: dict[str, str] | None = None,
+                    idempotent: bool | None = None) -> Any:
         """One authenticated gateway call. Returns parsed JSON.
 
         Raises :class:`NotFoundError` on 404, :class:`AuthError` on 401/403,
         :class:`APIError` on any other non-2xx. Transient transport failures
-        are retried by the shared policy before any of that.
+        are retried by the shared policy ONLY for idempotent methods
+        (``GET``/``HEAD``/``OPTIONS``/``PUT``) unless ``idempotent=True`` is
+        passed explicitly.
         """
         if not self._gateway_url:
             raise APIError(
@@ -211,26 +219,37 @@ class GatewayClient:
                 "was built without one (typically a mock context).", 0,
                 "no_gateway")
 
+        method_upper = method.upper()
         url = f"{self._gateway_url}{path}"
-        op = f"{method} {path}"
+        op = f"{method_upper} {path}"
         headers = self._headers()
         if extra_headers:
             headers.update(extra_headers)
 
         if transport is not None:
             return await transport.request(
-                method, url, headers=headers,
+                method_upper, url, headers=headers,
                 params=params, json_data=json, timeout=timeout, op=op,
             )
+
+        should_retry = (
+            method_upper in _IDEMPOTENT_METHODS
+            if idempotent is None
+            else bool(idempotent)
+        )
 
         async def _once():
             async with shared_http(timeout=timeout) as client:
                 return await client.request(
-                    method, url, params=params, json=json,
+                    method_upper, url, params=params, json=json,
                     headers=headers,
                 )
 
-        resp = await retry_transient(_once, op=op)
+        resp = (
+            await retry_transient(_once, op=op)
+            if should_retry
+            else await _once()
+        )
 
         if resp.status_code == 404:
             raise NotFoundError(resource or path, str(params or json or ""))

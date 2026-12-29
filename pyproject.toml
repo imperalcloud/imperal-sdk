@@ -111,6 +111,8 @@ packages = ["src/imperal_sdk"]
 "src/imperal_sdk/schemas/file_info.schema.json" = "imperal_sdk/schemas/file_info.schema.json"
 "src/imperal_sdk/schemas/http_response.schema.json" = "imperal_sdk/schemas/http_response.schema.json"
 "src/imperal_sdk/schemas/metered_event.schema.json" = "imperal_sdk/schemas/metered_event.schema.json"
+"src/imperal_sdk/schemas/view_spec.schema.json" = "imperal_sdk/schemas/view_spec.schema.json"
+"src/imperal_sdk/schemas/command_result.schema.json" = "imperal_sdk/schemas/command_result.schema.json"
 "src/imperal_sdk/schemas/ir.schema.json" = "imperal_sdk/schemas/ir.schema.json"
 "src/imperal_sdk/schemas/tool_contract.json" = "imperal_sdk/schemas/tool_contract.json"
 "src/imperal_sdk/schemas/ui_children/tabs.json" = "imperal_sdk/schemas/ui_children/tabs.json"
@@ -135,3 +137,6 @@ packages = ["src/imperal_sdk"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+markers = [
+    "federal: Federal contract invariant tests",
+]

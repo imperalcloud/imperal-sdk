@@ -245,6 +245,20 @@ def generate_manifest(ext: Extension) -> dict:
         panels_block.append(entry)
     manifest["panels"] = panels_block
 
+    # Zero-Worker Declarative UI & Commands (v6.20.0) — emitted only when
+    # declared, keeping pre-6.20 manifests byte-identical.
+    if getattr(ext, "views", None):
+        manifest["views"] = [
+            v.to_manifest() if hasattr(v, "to_manifest") else v
+            for v in ext.views.values()
+        ]
+
+    if getattr(ext, "commands", None):
+        manifest["commands"] = [
+            c.to_manifest() if hasattr(c, "to_manifest") else c
+            for c in ext.commands.values()
+        ]
+
     return manifest
 
 
@@ -260,6 +274,7 @@ GENERATOR_OWNED_FIELDS = frozenset({
     "events", "exposed", "lifecycle", "lifecycle_hooks", "tray",
     "menu",
     "migrations_dir", "config_defaults", "secrets", "panels",
+    "views", "commands",
     "file_sinks", "search_providers",
 })
 

@@ -744,5 +744,80 @@ def _describe_next_fires(cron: str, count: int = 3) -> list[str]:
     return found
 
 
+@cli.command(name="migrate-views")
+@click.argument("path", default=".")
+@click.option("--as-json", "as_json", is_flag=True, default=False, help="Output generated ViewSpec skeletons as JSON")
+def migrate_views(path: str, as_json: bool = False):
+    """Inspect legacy worker-rendered @ext.panel/@ext.tray/@ext.menu_item and emit zero-worker ViewSpec skeletons."""
+    target = os.path.abspath(path)
+    if target not in sys.path:
+        sys.path.insert(0, target)
+    try:
+        import importlib
+        main_mod = importlib.import_module("main")
+        ext = getattr(main_mod, "ext")
+    except Exception as exc:
+        click.echo(f"Error: could not load `ext` from {target}/main.py: {exc}", err=True)
+        raise SystemExit(1)
+
+    suggestions: list[dict] = []
+    for panel_id, meta in (getattr(ext, "panels", {}) or {}).items():
+        suggestions.append({
+            "kind": "view",
+            "legacy_panel_id": panel_id,
+            "view_spec": {
+                "view_id": panel_id.replace("_", "-").lower(),
+                "title": meta.get("title") or panel_id.replace("_", " ").title(),
+                "layout": "list",
+                "slot": meta.get("slot", "center"),
+                "icon": meta.get("icon", ""),
+                "source": {"kind": "store", "collection": f"{ext.app_id}_{panel_id}"},
+                "refresh": "on_command",
+            },
+        })
+    for tray_id, tdef in (getattr(ext, "tray_items", {}) or {}).items():
+        if getattr(tdef, "declarative", False):
+            continue
+        suggestions.append({
+            "kind": "tray",
+            "tray_id": tray_id,
+            "suggested_call": (
+                f'ext.tray("{tray_id}", icon="{tdef.icon}", zone="{tdef.zone}", '
+                f'declarative=True, source={{"kind": "signal", "signal_key": "{ext.app_id}:{tray_id}"}})'
+            ),
+        })
+    for item_id, mdef in (getattr(ext, "menu_items", {}) or {}).items():
+        if getattr(mdef, "declarative", False) or mdef.path:
+            continue
+        suggestions.append({
+            "kind": "menu_item",
+            "item_id": item_id,
+            "suggested_call": (
+                f'ext.menu_item("{item_id}", label="{mdef.label}", icon="{mdef.icon}", '
+                f'declarative=True, view_id="{item_id}")'
+            ),
+        })
+
+    if as_json:
+        click.echo(json.dumps({"app_id": ext.app_id, "migrations": suggestions}, indent=2))
+        return
+
+    if not suggestions:
+        click.echo(f"{ext.app_id}: already zero-worker clean (no legacy worker panels/tray/menu items found).")
+        return
+
+    click.echo(f"{ext.app_id}: found {len(suggestions)} legacy worker UI item(s) ready to migrate to zero-worker ViewSpec:\n")
+    for item in suggestions:
+        if item["kind"] == "view":
+            vs = item["view_spec"]
+            click.echo(
+                f"  - panel '{item['legacy_panel_id']}' -> ext.view(\"{vs['view_id']}\", "
+                f"title=\"{vs['title']}\", slot=\"{vs['slot']}\", layout=\"list\", "
+                f"source={vs['source']})"
+            )
+        else:
+            click.echo(f"  - {item['kind']} -> {item['suggested_call']}")
+
+
 if __name__ == "__main__":
     cli()

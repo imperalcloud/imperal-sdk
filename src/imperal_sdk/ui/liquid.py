@@ -3,15 +3,11 @@
 # Licensed under the AGPL-3.0 License.
 """ICNLI Liquid Intent UI — Adaptive, Surface-Agnostic Morphing Interfaces.
 
-Part of the ICNLI protocol foundation for Imperal Cloud OS.
-Instead of designing static screens (buttons, layouts, forms), developers declare
-the semantic state of an intention, its affordances, cognitive context, and urgency.
-The platform's Projector automatically morphs this intent into the optimal representation
-across all connected surfaces:
-- Terminal (PTY ANSI / TUI key-driven blocks)
-- Web Panel (Topological graph, rich tables, interactive cards)
-- Telegram (Urgent action cards, confirmation gates, inline buttons)
-- Ambient / Voice (Spoken essence, hands-free consent)
+.. deprecated:: 6.20.0
+   ``imperal_sdk.ui.liquid`` is deprecated in favor of the unified zero-worker
+   declarative layer (``imperal_sdk.views.ViewSpec`` + ``@ext.command`` +
+   ``imperal_sdk.sdl.Entity``). Existing imports remain functional for backward
+   compatibility and will be removed in SDK 8.0.0.
 """
 from __future__ import annotations
 

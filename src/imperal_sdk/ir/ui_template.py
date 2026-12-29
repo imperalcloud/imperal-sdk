@@ -1,3 +1,11 @@
+"""Tier-2 IR UI template resolver.
+
+.. deprecated:: 6.20.0
+   ``imperal_sdk.ir.ui_template`` is deprecated in favor of the unified
+   zero-worker declarative layer (``imperal_sdk.views.ViewSpec`` +
+   ``@ext.command``). Existing imports remain functional for backward
+   compatibility and will be removed in SDK 8.0.0.
+"""
 from __future__ import annotations
 
 from typing import Any

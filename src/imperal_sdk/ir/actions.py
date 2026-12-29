@@ -98,7 +98,8 @@ _WHOLE_BINDING = re.compile(r"^\s*\{\{\s*[\w.]+\s*\}\}\s*$")
 def _validate_object(value: Any, schema: dict) -> list[str]:
     """Validate *value* against a ``type:object`` schema fragment.
 
-    Covers: required key list, per-property type checks.
+    Covers: required key list, per-property type checks, array ``items``
+    type/object checks, and ``additionalProperties: false`` enforcement (P3-3).
     Returns a list of human-readable error strings (empty = valid).
     """
     errors: list[str] = []
@@ -106,11 +107,18 @@ def _validate_object(value: Any, schema: dict) -> list[str]:
     if not isinstance(value, dict):
         return [f"expected object, got {type(value).__name__}"]
 
+    properties = schema.get("properties", {})
+
     for key in schema.get("required", []):
         if key not in value:
             errors.append(f"missing required property '{key}'")
 
-    for prop_name, prop_schema in schema.get("properties", {}).items():
+    if schema.get("additionalProperties") is False:
+        extra_keys = sorted(k for k in value if k not in properties)
+        for extra in extra_keys:
+            errors.append(f"unexpected additional property '{extra}'")
+
+    for prop_name, prop_schema in properties.items():
         if prop_name not in value:
             continue
         val = value[prop_name]
@@ -123,6 +131,26 @@ def _validate_object(value: Any, schema: dict) -> list[str]:
                 f"'{prop_name}': expected {prop_type}, "
                 f"got {type(val).__name__}"
             )
+            continue
+        if prop_type == "array" and isinstance(val, list):
+            item_schema = prop_schema.get("items")
+            if isinstance(item_schema, dict):
+                item_type = item_schema.get("type")
+                for idx, item in enumerate(val):
+                    if isinstance(item, str) and _WHOLE_BINDING.match(item):
+                        continue
+                    if item_type is not None and not _type_ok(item, item_type):
+                        errors.append(
+                            f"'{prop_name}[{idx}]': expected {item_type}, "
+                            f"got {type(item).__name__}"
+                        )
+                    elif item_type == "object" and isinstance(item, dict) and (
+                        "required" in item_schema
+                        or "properties" in item_schema
+                        or item_schema.get("additionalProperties") is False
+                    ):
+                        for sub_err in _validate_object(item, item_schema):
+                            errors.append(f"'{prop_name}[{idx}]': {sub_err}")
 
     return errors
 

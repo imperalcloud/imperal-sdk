@@ -41,9 +41,13 @@ class SkeletonClient:
         self._call_token = call_token
 
     def _headers(self) -> dict:
-        h = {"X-Service-Token": self._token}
+        h: dict[str, str] = {"X-Service-Token": self._token}
         if self._call_token:
             h["Authorization"] = f"ImperalCallToken {self._call_token}"
+        if self._user_id:
+            h["X-Acting-User"] = self._user_id
+        if self._extension_id:
+            h["X-Extension-ID"] = self._extension_id
         return h
 
     async def get(self, section: str) -> Any:
