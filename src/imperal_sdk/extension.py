@@ -1174,6 +1174,8 @@ class Extension:
         default_width: int | None = None,
         min_width: int | None = None,
         max_width: int | None = None,
+        priority: str = "normal",
+        skeleton: Any = None,
     ):
         """Declare a zero-worker declarative UI view (``ViewSpec``).
 
@@ -1224,6 +1226,10 @@ class Extension:
                 payload["min_width"] = min_width
             if max_width is not None:
                 payload["max_width"] = max_width
+            if priority != "normal":
+                payload["priority"] = priority
+            if skeleton is not None:
+                payload["skeleton"] = skeleton
             spec = ViewSpec.model_validate(payload)
         self._views[spec.view_id] = spec
         return spec

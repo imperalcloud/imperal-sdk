@@ -1,7 +1,8 @@
 """Imperal SDK · Feedback UI Components."""
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
+import re
 from .base import UINode, UIAction
 
 
@@ -268,3 +269,94 @@ def AgentPresence(
     if needs is not None:
         props["needs"] = needs
     return UINode(type="AgentPresence", props=props)
+
+
+_DEFERRED_ID_RE = re.compile(r"^[a-z][a-z0-9_-]{0,63}$")
+_DEFERRED_FN_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]{0,63}$")
+DEFERRED_PRIORITIES: tuple[str, ...] = ("critical", "normal", "deferred")
+
+
+def Deferred(
+    id: str,
+    *,
+    load: UIAction,
+    skeleton: Any = None,
+    priority: Literal["critical", "normal", "deferred"] = "deferred",
+    title: str = "",
+) -> UINode:
+    """Transitional progressive-loading placeholder node for ``@ext.panel`` trees.
+
+    Renders a structural skeleton immediately (0ms) and triggers ``load``
+    (a validated ``ui.Call(...)`` action) asynchronously to swap in the resolved
+    subtree without blocking the initial panel response.
+
+    Validation rules (fail-closed):
+    - ``id``: safe identifier matching ``^[a-z][a-z0-9_-]{0,63}$``.
+    - ``load``: must be a ``UIAction`` created by ``ui.Call(...)`` with
+      ``action == "call"``, a safe function name (``^[a-zA-Z_][a-zA-Z0-9_]{0,63}$``),
+      and a ``dict`` of JSON-serialisable params.
+    - ``skeleton``: optional ``ViewSkeletonHint``, compatible dict
+      (``variant``, ``rows`` 1..20, ``columns`` 1..8, safe CSS ``height``),
+      or string preset (``auto|list|table|form|metrics|kv|markdown|timeline|card``).
+    - ``priority``: ``"critical" | "normal" | "deferred"`` (default ``"deferred"``).
+    - ``title``: optional plain-text heading shown above the skeleton (<=120 chars,
+      no control characters or raw HTML tags).
+    """
+    from imperal_sdk.views.spec import ViewSkeletonHint
+
+    if not isinstance(id, str) or not _DEFERRED_ID_RE.match(id):
+        raise ValueError(
+            f"ui.Deferred id must match ^[a-z][a-z0-9_-]{{0,63}}$, got {id!r}"
+        )
+
+    if not isinstance(load, UIAction):
+        raise ValueError(
+            "ui.Deferred load must be a UIAction created via ui.Call(...)"
+        )
+    if load.action != "call":
+        raise ValueError(
+            f"ui.Deferred load action must be 'call' (ui.Call), got {load.action!r}"
+        )
+    fn_name = load.params.get("function")
+    if not isinstance(fn_name, str) or not _DEFERRED_FN_RE.match(fn_name):
+        raise ValueError(
+            f"ui.Deferred load function must match ^[a-zA-Z_][a-zA-Z0-9_]{{0,63}}$, got {fn_name!r}"
+        )
+    call_params = load.params.get("params", {})
+    if not isinstance(call_params, dict):
+        raise ValueError("ui.Deferred load params must be a dict")
+
+    if priority not in DEFERRED_PRIORITIES:
+        raise ValueError(
+            f"ui.Deferred priority must be one of {DEFERRED_PRIORITIES}, got {priority!r}"
+        )
+
+    if skeleton is None:
+        hint = ViewSkeletonHint()
+    elif isinstance(skeleton, ViewSkeletonHint):
+        hint = skeleton
+    elif isinstance(skeleton, str):
+        hint = ViewSkeletonHint(variant=skeleton)  # type: ignore[arg-type]
+    elif isinstance(skeleton, dict):
+        hint = ViewSkeletonHint.model_validate(skeleton)
+    else:
+        raise ValueError(
+            "ui.Deferred skeleton must be None, a preset string, a dict, or ViewSkeletonHint"
+        )
+
+    if not isinstance(title, str):
+        raise ValueError("ui.Deferred title must be a string")
+    if len(title) > 120:
+        raise ValueError("ui.Deferred title must be <= 120 characters")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in title) or "<" in title or ">" in title:
+        raise ValueError("ui.Deferred title must be plain text without control chars or HTML brackets")
+
+    props: dict[str, Any] = {
+        "id": id,
+        "load": load,
+        "skeleton": hint.model_dump(mode="json", exclude_none=True),
+        "priority": priority,
+    }
+    if title:
+        props["title"] = title
+    return UINode(type="Deferred", props=props)

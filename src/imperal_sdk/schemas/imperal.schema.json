@@ -200,7 +200,7 @@
     },
     "FileSink": {
       "additionalProperties": false,
-      "description": "One entry in ``manifest['file_sinks']`` — File Mage L3 (the mage).\n\nDeclares that this app can RECEIVE an uploaded file: which tool accepts it,\nwhat file kinds, and how the file maps into the tool's args. Webbee reads\nthe file + the live set of installed apps' declared sinks and dispatches\nthe right destination tool via the normal agentic loop — the routing\nintelligence is the brain over this ONE declared contract, never a kernel\nrules table (Rule 13). A new app becomes a valid destination the day it\ndeclares a sink — zero kernel change.",
+      "description": "One entry in ``manifest['file_sinks']`` \u2014 File Mage L3 (the mage).\n\nDeclares that this app can RECEIVE an uploaded file: which tool accepts it,\nwhat file kinds, and how the file maps into the tool's args. Webbee reads\nthe file + the live set of installed apps' declared sinks and dispatches\nthe right destination tool via the normal agentic loop \u2014 the routing\nintelligence is the brain over this ONE declared contract, never a kernel\nrules table (Rule 13). A new app becomes a valid destination the day it\ndeclares a sink \u2014 zero kernel change.",
       "properties": {
         "tool": {
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
@@ -343,7 +343,7 @@
     },
     "MenuItemDecl": {
       "additionalProperties": false,
-      "description": "One entry in `manifest['menu']` — Ф3 user-menu contribution.\n\nMirrors :meth:`imperal_sdk.extension.MenuItemDef.to_manifest` exactly, so\nthe emitted shape round-trips through :func:`validate_manifest_dict`\n(the symmetry rule that TrayDecl/SecretDecl already follow).",
+      "description": "One entry in `manifest['menu']` \u2014 \u04243 user-menu contribution.\n\nMirrors :meth:`imperal_sdk.extension.MenuItemDef.to_manifest` exactly, so\nthe emitted shape round-trips through :func:`validate_manifest_dict`\n(the symmetry rule that TrayDecl/SecretDecl already follow).",
       "properties": {
         "item_id": {
           "pattern": "^[a-z][a-z0-9_-]+$",
@@ -460,7 +460,7 @@
     },
     "OAuthDecl": {
       "additionalProperties": false,
-      "description": "One entry in `manifest['oauth']` — unified OAuth-connect declaration.",
+      "description": "One entry in `manifest['oauth']` \u2014 unified OAuth-connect declaration.",
       "properties": {
         "provider": {
           "minLength": 1,
@@ -501,7 +501,7 @@
     },
     "Panel": {
       "additionalProperties": true,
-      "description": "One entry in ``manifest['panels']`` (Ф2, additive).\n\n``tree`` is the serialized UINode tree the panel renders. At build time\nit is present only for panels declaring a static tree; runtime-rendered\npanels emit ``{}`` (``maybe_publish_panels`` reads the live runtime node,\nnot this metadata). When a tree IS present it is validated, so an\n``Input`` with an illegal ``type`` is rejected at manifest validation.\n\n``icon``/``refresh``/``center_overlay`` mirror the ``@ext.panel(...)``\ndecorator kwargs of the same name — ``Extension.panel()`` always stores\nthem on ``ext._panels[panel_id]`` (they have defaults, so they are\npresent even when the caller doesn't pass them explicitly), and\n``generate_manifest()`` re-emits the entire decorator metadata dict\n(fixed 2026-07-12 after automations' workshop panel silently lost\n``center_overlay: true`` on rebuild). ``default_width``/``min_width``/\n``max_width`` are the additional sidebar-sizing kwargs extensions pass\nvia ``**kwargs`` (see imperal-ext-billing's left sidebar panel).\n``extra=\"allow\"`` keeps this model in sync with any further ad hoc\nkwargs a panel decorator forwards, instead of requiring a schema edit\nfor every new one — panel metadata is intentionally open-ended.",
+      "description": "One entry in ``manifest['panels']`` (\u04242, additive).\n\n``tree`` is the serialized UINode tree the panel renders. At build time\nit is present only for panels declaring a static tree; runtime-rendered\npanels emit ``{}`` (``maybe_publish_panels`` reads the live runtime node,\nnot this metadata). When a tree IS present it is validated, so an\n``Input`` with an illegal ``type`` is rejected at manifest validation.\n\n``icon``/``refresh``/``center_overlay`` mirror the ``@ext.panel(...)``\ndecorator kwargs of the same name \u2014 ``Extension.panel()`` always stores\nthem on ``ext._panels[panel_id]`` (they have defaults, so they are\npresent even when the caller doesn't pass them explicitly), and\n``generate_manifest()`` re-emits the entire decorator metadata dict\n(fixed 2026-07-12 after automations' workshop panel silently lost\n``center_overlay: true`` on rebuild). ``default_width``/``min_width``/\n``max_width`` are the additional sidebar-sizing kwargs extensions pass\nvia ``**kwargs`` (see imperal-ext-billing's left sidebar panel).\n``extra=\"allow\"`` keeps this model in sync with any further ad hoc\nkwargs a panel decorator forwards, instead of requiring a schema edit\nfor every new one \u2014 panel metadata is intentionally open-ended.",
       "properties": {
         "slot": {
           "title": "Slot",
@@ -685,7 +685,7 @@
     },
     "SecretDecl": {
       "additionalProperties": false,
-      "description": "One entry in `manifest['secrets']` — EXT-SECRETS-V1 (v4.2.2+).\n\nMirrors :class:`imperal_sdk.secrets.spec.SecretSpec` after\n``to_manifest_dict()``. The Pydantic model exists so\n:func:`validate_manifest_dict` round-trips the emitted shape — closes\nthe `I-MANIFEST-EMITTER-SCHEMA-SYMMETRIC` drift gap that lived\nsilently from v4.2.2 → v4.2.7.",
+      "description": "One entry in `manifest['secrets']` \u2014 EXT-SECRETS-V1 (v4.2.2+).\n\nMirrors :class:`imperal_sdk.secrets.spec.SecretSpec` after\n``to_manifest_dict()``. The Pydantic model exists so\n:func:`validate_manifest_dict` round-trips the emitted shape \u2014 closes\nthe `I-MANIFEST-EMITTER-SCHEMA-SYMMETRIC` drift gap that lived\nsilently from v4.2.2 \u2192 v4.2.7.",
       "properties": {
         "name": {
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
@@ -792,7 +792,7 @@
     },
     "Tool": {
       "additionalProperties": false,
-      "description": "One entry in `manifest['tools']`.\n\nFederal v4.0.0 — typed dispatch fields (action_type, chain_callable,\neffects, params_schema, return_schema, event) declared at top level so\nthe kernel chain planner can route deterministically without\nre-deriving from extension code.",
+      "description": "One entry in `manifest['tools']`.\n\nFederal v4.0.0 \u2014 typed dispatch fields (action_type, chain_callable,\neffects, params_schema, return_schema, event) declared at top level so\nthe kernel chain planner can route deterministically without\nre-deriving from extension code.",
       "properties": {
         "name": {
           "minLength": 1,
@@ -976,7 +976,7 @@
     },
     "TrayDecl": {
       "additionalProperties": false,
-      "description": "One entry in `manifest['tray']` (M10).\n\n``zone``/``order`` (Ф3) are what let the host lay the tray out as three\nlabelled groups instead of one undifferentiated row. Both are optional so\nmanifests emitted before Ф3 still validate; the host defaults a missing\n``zone`` to ``\"status\"``.",
+      "description": "One entry in `manifest['tray']` (M10).\n\n``zone``/``order`` (\u04243) are what let the host lay the tray out as three\nlabelled groups instead of one undifferentiated row. Both are optional so\nmanifests emitted before \u04243 still validate; the host defaults a missing\n``zone`` to ``\"status\"``.",
       "properties": {
         "tray_id": {
           "pattern": "^[a-z][a-z0-9_-]+$",
@@ -1332,6 +1332,27 @@
           ],
           "default": null,
           "title": "Empty Text"
+        },
+        "priority": {
+          "default": "normal",
+          "enum": [
+            "critical",
+            "normal",
+            "deferred"
+          ],
+          "title": "Priority",
+          "type": "string"
+        },
+        "skeleton": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ViewSkeletonHint"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -1479,6 +1500,72 @@
         "label"
       ],
       "title": "ViewField",
+      "type": "object"
+    },
+    "ViewSkeletonHint": {
+      "additionalProperties": false,
+      "description": "Structural skeleton hint for instant 0ms rendering before data hydration.",
+      "properties": {
+        "variant": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "list",
+            "table",
+            "form",
+            "metrics",
+            "kv",
+            "markdown",
+            "timeline",
+            "card"
+          ],
+          "title": "Variant",
+          "type": "string"
+        },
+        "rows": {
+          "anyOf": [
+            {
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rows"
+        },
+        "columns": {
+          "anyOf": [
+            {
+              "maximum": 8,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Columns"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "maxLength": 24,
+              "pattern": "^(?:auto|0|(?:[0-9]{1,4}(?:\\.[0-9]{1,2})?)(?:px|rem|em|vh|dvh|svh|lvh|%|ch))$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height"
+        }
+      },
+      "title": "ViewSkeletonHint",
       "type": "object"
     },
     "ViewSource": {
@@ -1808,6 +1895,27 @@
           ],
           "default": null,
           "title": "Max Width"
+        },
+        "priority": {
+          "default": "normal",
+          "enum": [
+            "critical",
+            "normal",
+            "deferred"
+          ],
+          "title": "Priority",
+          "type": "string"
+        },
+        "skeleton": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ViewSkeletonHint"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [

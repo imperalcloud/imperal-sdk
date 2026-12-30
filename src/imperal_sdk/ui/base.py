@@ -16,6 +16,8 @@ MAX_UI_BYTES = 512 * 1024  # 512 KiB
 _SAFE_URL_SCHEMES = frozenset({"https", "http"})
 _SAFE_LINK_SCHEMES = frozenset({"https", "http", "mailto", "tel"})
 _SAFE_CLASSNAME_RE = re.compile(r"^[A-Za-z0-9_:\-/\[\]\.\s]+$")
+SAFE_CSS_LENGTH_PATTERN = r"^(?:auto|0|(?:[0-9]{1,4}(?:\.[0-9]{1,2})?)(?:px|rem|em|vh|dvh|svh|lvh|%|ch))$"
+_SAFE_CSS_LENGTH_RE = re.compile(SAFE_CSS_LENGTH_PATTERN)
 
 
 def validate_safe_url(
@@ -74,6 +76,29 @@ def validate_safe_classname(class_name: str, *, field: str = "className") -> str
             f"{field}: invalid characters in className {class_name!r}"
         )
     return class_name
+
+
+def validate_safe_css_length(value: str, *, field: str = "height") -> str:
+    """Validate a bounded, injection-free CSS length value for skeleton/layout hints.
+
+    Allows ``auto``, ``0``, or a non-negative number (up to 4 integer digits and
+    2 fractional digits) with an explicit safe unit: ``px``, ``rem``, ``em``,
+    ``vh``, ``dvh``, ``svh``, ``lvh``, ``%``, or ``ch``.
+
+    Rejects CSS functions (``calc``, ``url``, ``var``, ``expression``), negative
+    values, semicolons, quotes, HTML/JS characters, and control characters.
+    """
+    if not isinstance(value, str):
+        raise ValueError(f"{field}: CSS length must be a string")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
+        raise ValueError(f"{field}: CSS length contains forbidden control characters")
+    cleaned = value.strip()
+    if not cleaned or len(cleaned) > 24 or not _SAFE_CSS_LENGTH_RE.match(cleaned):
+        raise ValueError(
+            f"{field}: invalid CSS length {value!r}; expected 'auto', '0', or a "
+            "non-negative length with unit (px, rem, em, vh, dvh, svh, lvh, %, ch)"
+        )
+    return cleaned
 
 
 class _SerializeState:

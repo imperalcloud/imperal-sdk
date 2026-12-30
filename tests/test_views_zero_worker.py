@@ -220,3 +220,211 @@ def test_cli_migrate_views_outputs_json_skeletons(tmp_path: Path):
     assert "tray" in kinds
     view_item = next(item for item in data if item["kind"] == "view")
     assert view_item["view_spec"]["view_id"] == "overview"
+
+
+def test_view_spec_and_block_priority_and_skeleton_hint_contract():
+    from imperal_sdk import ViewBlock, ViewSkeletonHint, ViewSpec, ui
+    from imperal_sdk.views.spec import get_view_spec_schema
+
+    hint = ViewSkeletonHint(variant="table", rows=6, columns=4, height="320px")
+    assert hint.variant == "table"
+    assert hint.rows == 6
+    assert hint.columns == 4
+    assert hint.height == "320px"
+
+    # Safe CSS length edge cases
+    for valid_len in ("auto", "0", "16px", "12.5rem", "2.25em", "50%", "40dvh", "80vh", "24ch"):
+        assert ViewSkeletonHint(height=valid_len).height == valid_len
+
+    # Unsafe / invalid CSS length values must fail closed
+    for bad_len in (
+        "-10px",
+        "calc(100% - 20px)",
+        "url(javascript:alert(1))",
+        "var(--evil)",
+        "100px; background:red",
+        "expression(alert(1))",
+        "100px\ncolor:red",
+        "99999px",
+        "100vw",
+        "<script>",
+        "100",
+    ):
+        with pytest.raises(ValueError):
+            ViewSkeletonHint(height=bad_len)
+
+    # Bounds and extra="forbid"
+    with pytest.raises(ValueError):
+        ViewSkeletonHint(rows=0)
+    with pytest.raises(ValueError):
+        ViewSkeletonHint(rows=21)
+    with pytest.raises(ValueError):
+        ViewSkeletonHint(columns=0)
+    with pytest.raises(ValueError):
+        ViewSkeletonHint(columns=9)
+    with pytest.raises(ValueError):
+        ViewSkeletonHint(variant="invalid")  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        ViewSkeletonHint.model_validate({"variant": "card", "extra_field": 1})
+
+    ext = Extension(
+        "instant-notes",
+        version="1.0.0",
+        display_name="Instant Notes",
+        description="Tests priority and ViewSkeletonHint on ViewSpec and ViewBlock.",
+    )
+    spec = ext.view(
+        "notes-dashboard",
+        title="Notes Dashboard",
+        layout="dashboard",
+        slot="center",
+        priority="critical",
+        skeleton={"variant": "metrics", "rows": 2, "columns": 4, "height": "140px"},
+        blocks=[
+            ViewBlock(
+                id="summary-metrics",
+                kind="metrics",
+                priority="critical",
+                skeleton=ViewSkeletonHint(variant="metrics", rows=1, columns=3, height="96px"),
+            ),
+            ViewBlock(
+                id="recent-table",
+                kind="table",
+                priority="normal",
+                skeleton=ViewSkeletonHint(variant="table", rows=8, columns=4, height="24rem"),
+            ),
+            ViewBlock(
+                id="activity-feed",
+                kind="timeline",
+                priority="deferred",
+                skeleton=ViewSkeletonHint(variant="timeline", rows=5, height="auto"),
+            ),
+        ],
+    )
+    assert isinstance(spec, ViewSpec)
+    assert spec.priority == "critical"
+    assert spec.skeleton is not None and spec.skeleton.variant == "metrics"
+    assert [b.priority for b in spec.blocks] == ["critical", "normal", "deferred"]
+
+    manifest = generate_manifest(ext)
+    issues = validate_manifest_dict(manifest)
+    assert issues == []
+    view_json = manifest["views"][0]
+    assert view_json["priority"] == "critical"
+    assert view_json["skeleton"] == {
+        "variant": "metrics",
+        "rows": 2,
+        "columns": 4,
+        "height": "140px",
+    }
+    assert view_json["blocks"][2]["priority"] == "deferred"
+    assert view_json["blocks"][2]["skeleton"] == {"variant": "timeline", "rows": 5, "height": "auto"}
+
+    # JSON Schema keeps additionalProperties: false everywhere
+    schema = get_view_spec_schema()
+    assert schema["additionalProperties"] is False
+    assert schema["$defs"]["ViewBlock"]["additionalProperties"] is False
+    assert schema["$defs"]["ViewSkeletonHint"]["additionalProperties"] is False
+    assert "priority" in schema["properties"]
+    assert "skeleton" in schema["properties"]
+    assert "priority" in schema["$defs"]["ViewBlock"]["properties"]
+    assert "skeleton" in schema["$defs"]["ViewBlock"]["properties"]
+
+    # Ensure transitional ui.Deferred is exported under ui.*
+    assert hasattr(ui, "Deferred")
+
+
+def test_ui_deferred_node_validation_and_serialization():
+    from imperal_sdk import ViewSkeletonHint, ui
+    from imperal_sdk.manifest_schema_ui import Panel, UINode as ManifestUINode
+
+    # 1. Valid with string preset
+    node_str = ui.Deferred(
+        "recent-activity",
+        load=ui.Call("load_recent_activity", limit=10),
+        skeleton="timeline",
+        priority="deferred",
+        title="Recent Activity",
+    )
+    wire = node_str.to_dict()
+    assert wire == {
+        "type": "Deferred",
+        "props": {
+            "id": "recent-activity",
+            "load": {"action": "call", "function": "load_recent_activity", "params": {"limit": 10}},
+            "skeleton": {"variant": "timeline"},
+            "priority": "deferred",
+            "title": "Recent Activity",
+        },
+    }
+    # Valid inside manifest_schema_ui.UINode and Panel.tree
+    ManifestUINode.model_validate(wire)
+    Panel.model_validate({"slot": "right", "tree": wire})
+
+    # 2. Valid with ViewSkeletonHint and dict and default None
+    node_hint = ui.Deferred(
+        "metrics_box",
+        load=ui.Call("get_metrics"),
+        skeleton=ViewSkeletonHint(variant="metrics", rows=2, columns=3, height="180px"),
+        priority="critical",
+    )
+    assert node_hint.to_dict()["props"]["skeleton"] == {
+        "variant": "metrics",
+        "rows": 2,
+        "columns": 3,
+        "height": "180px",
+    }
+    node_dict = ui.Deferred(
+        "table_box",
+        load=ui.Call("get_rows"),
+        skeleton={"variant": "table", "rows": 5, "columns": 4, "height": "20rem"},
+        priority="normal",
+    )
+    assert node_dict.to_dict()["props"]["skeleton"]["variant"] == "table"
+    node_default = ui.Deferred("auto-box", load=ui.Call("get_auto"))
+    assert node_default.to_dict()["props"]["skeleton"] == {"variant": "auto"}
+    assert node_default.to_dict()["props"]["priority"] == "deferred"
+
+    # 3. Fail-closed validation checks
+    for bad_id in ("", "1bad", "BadId", "bad id", "bad<script>", "a" * 65):
+        with pytest.raises(ValueError, match="ui.Deferred id"):
+            ui.Deferred(bad_id, load=ui.Call("ok_fn"))
+
+    with pytest.raises(ValueError, match="UIAction"):
+        ui.Deferred("ok-id", load={"action": "call", "function": "ok_fn"})  # type: ignore[arg-type]
+
+    with pytest.raises(ValueError, match="must be 'call'"):
+        ui.Deferred("ok-id", load=ui.Open("https://imperal.io"))
+
+    with pytest.raises(ValueError, match="must be 'call'"):
+        ui.Deferred("ok-id", load=ui.Navigate("/ext/notes"))
+
+    with pytest.raises(ValueError, match="load function"):
+        ui.Deferred("ok-id", load=ui.Call("bad fn()"))
+
+    with pytest.raises(ValueError, match="priority"):
+        ui.Deferred("ok-id", load=ui.Call("ok_fn"), priority="urgent")  # type: ignore[arg-type]
+
+    with pytest.raises(ValueError):
+        ui.Deferred("ok-id", load=ui.Call("ok_fn"), skeleton="unknown_preset")
+
+    with pytest.raises(ValueError):
+        ui.Deferred("ok-id", load=ui.Call("ok_fn"), skeleton={"variant": "card", "height": "calc(100%)"})
+
+    with pytest.raises(ValueError):
+        ui.Deferred("ok-id", load=ui.Call("ok_fn"), skeleton={"variant": "card", "html": "<img onerror=1>"})
+
+    with pytest.raises(ValueError, match="plain text"):
+        ui.Deferred("ok-id", load=ui.Call("ok_fn"), title="<b>Injected</b>")
+
+    # Manifest UINode validator also rejects forged Deferred payloads
+    with pytest.raises(ValueError):
+        ManifestUINode.model_validate(
+            {
+                "type": "Deferred",
+                "props": {
+                    "id": "ok-id",
+                    "load": {"action": "open", "url": "https://evil.example"},
+                },
+            }
+        )

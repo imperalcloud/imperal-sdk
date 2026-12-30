@@ -21,12 +21,14 @@ from imperal_sdk.devtools.reference._introspect import (
 def collect() -> dict[str, dict[str, Any]]:
     import imperal_sdk.ui as ui
     from imperal_sdk.ui.input_components import INPUT_TYPES, FILEUPLOAD_VARIANTS
+    from imperal_sdk.ui.feedback import DEFERRED_PRIORITIES
 
     # Declared per-param enums whose single source is a code constant rather
     # than a Literal annotation. Merged on top of any auto-detected Literals.
     enum_overrides: dict[str, dict[str, list[str]]] = {
         "ui.Input": {"type": list(INPUT_TYPES)},
         "ui.FileUpload": {"variant": list(FILEUPLOAD_VARIANTS)},
+        "ui.Deferred": {"priority": list(DEFERRED_PRIORITIES)},
     }
 
     symbols: dict[str, dict[str, Any]] = {}

@@ -2,6 +2,15 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.21.0 - 2026-12-30
+
+### Added
+- Instant-skeleton & progressive hydration contract on `ViewSpec` / `ViewBlock` (`imperal_sdk.views`):
+  - Added `ViewSkeletonHint` (`extra="forbid"`, `variant` in `auto|list|table|form|metrics|kv|markdown|timeline|card`, `rows` 1..20, `columns` 1..8, safe CSS `height` validated via `validate_safe_css_length`).
+  - Added `priority: Literal["critical", "normal", "deferred"] = "normal"` and optional `skeleton: Optional[ViewSkeletonHint] = None` to both `ViewSpec` and `ViewBlock`, plus matching kwargs on `ext.view(...)`.
+- Transitional `ui.Deferred(id, load=ui.Call(...), skeleton=..., priority=..., title=...)` node in `imperal_sdk.ui` for progressive loading in existing `@ext.panel` trees, with fail-closed validation on `id`, `ui.Call` action, `ViewSkeletonHint`/preset, `priority`, and plain-text `title` (also enforced in `manifest_schema_ui.UINode`).
+- Regenerated Draft 2020-12 JSON Schemas (`view_spec.schema.json`, `imperal.schema.json`) preserving `additionalProperties: false`, plus refreshed `sdk-reference.json` and `sdk_claims.json`.
+
 ## 6.20.0 - 2026-12-29
 
 ### Added

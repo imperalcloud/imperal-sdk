@@ -209,6 +209,27 @@
           ],
           "default": null,
           "title": "Empty Text"
+        },
+        "priority": {
+          "default": "normal",
+          "enum": [
+            "critical",
+            "normal",
+            "deferred"
+          ],
+          "title": "Priority",
+          "type": "string"
+        },
+        "skeleton": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ViewSkeletonHint"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -356,6 +377,72 @@
         "label"
       ],
       "title": "ViewField",
+      "type": "object"
+    },
+    "ViewSkeletonHint": {
+      "additionalProperties": false,
+      "description": "Structural skeleton hint for instant 0ms rendering before data hydration.",
+      "properties": {
+        "variant": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "list",
+            "table",
+            "form",
+            "metrics",
+            "kv",
+            "markdown",
+            "timeline",
+            "card"
+          ],
+          "title": "Variant",
+          "type": "string"
+        },
+        "rows": {
+          "anyOf": [
+            {
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rows"
+        },
+        "columns": {
+          "anyOf": [
+            {
+              "maximum": 8,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Columns"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "maxLength": 24,
+              "pattern": "^(?:auto|0|(?:[0-9]{1,4}(?:\\.[0-9]{1,2})?)(?:px|rem|em|vh|dvh|svh|lvh|%|ch))$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height"
+        }
+      },
+      "title": "ViewSkeletonHint",
       "type": "object"
     },
     "ViewSource": {
@@ -685,6 +772,27 @@
       ],
       "default": null,
       "title": "Max Width"
+    },
+    "priority": {
+      "default": "normal",
+      "enum": [
+        "critical",
+        "normal",
+        "deferred"
+      ],
+      "title": "Priority",
+      "type": "string"
+    },
+    "skeleton": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ViewSkeletonHint"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

@@ -55,6 +55,24 @@ class UINode(BaseModel):
                     f"ui.Input props['type'] '{v}' must be one of "
                     f"{list(INPUT_TYPES)}"
                 )
+        elif self.type == "Deferred":
+            from imperal_sdk.ui.base import UIAction
+            from imperal_sdk.ui.feedback import Deferred
+
+            load_raw = self.props.get("load")
+            if not isinstance(load_raw, dict):
+                raise ValueError("ui.Deferred props['load'] must be an object with action='call'")
+            load_action = UIAction(
+                action=str(load_raw.get("action", "")),
+                params={k: v for k, v in load_raw.items() if k != "action"},
+            )
+            Deferred(
+                self.props.get("id", ""),
+                load=load_action,
+                skeleton=self.props.get("skeleton"),
+                priority=self.props.get("priority", "deferred"),
+                title=self.props.get("title", ""),
+            )
         return self
 
 

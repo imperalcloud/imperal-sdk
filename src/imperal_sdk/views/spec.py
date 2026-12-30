@@ -15,7 +15,11 @@ from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from imperal_sdk.types.contributions import ALLOWED_PANEL_SLOTS
-from imperal_sdk.ui.base import validate_safe_url
+from imperal_sdk.ui.base import (
+    SAFE_CSS_LENGTH_PATTERN,
+    validate_safe_css_length,
+    validate_safe_url,
+)
 
 ViewLayout = Literal[
     "list", "detail", "table", "form", "dashboard", "markdown", "timeline", "empty"
@@ -33,13 +37,44 @@ ViewFieldKind = Literal[
 ViewBlockKind = Literal[
     "markdown", "table", "list", "form", "metrics", "kv", "timeline", "empty"
 ]
+ViewPriority = Literal["critical", "normal", "deferred"]
+ViewSkeletonVariant = Literal[
+    "auto", "list", "table", "form", "metrics", "kv", "markdown", "timeline", "card"
+]
 ViewActionVariant = Literal["primary", "secondary", "ghost", "danger"]
 ViewActionScope = Literal["global", "row", "selection"]
 ViewRefreshMode = Literal["manual", "on_signal", "on_command", "interval"]
 CommandActionType = Literal["read", "write", "destructive"]
 
+VIEW_PRIORITIES: tuple[str, ...] = ("critical", "normal", "deferred")
+VIEW_SKELETON_VARIANTS: tuple[str, ...] = (
+    "auto", "list", "table", "form", "metrics", "kv", "markdown", "timeline", "card"
+)
+
 _ID_PATTERN = r"^[a-z][a-z0-9_-]{0,63}$"
 _CMD_NAME_PATTERN = r"^[a-zA-Z_][a-zA-Z0-9_]{0,63}$"
+
+
+class ViewSkeletonHint(BaseModel):
+    """Structural skeleton hint for instant 0ms rendering before data hydration."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    variant: ViewSkeletonVariant = "auto"
+    rows: Optional[int] = Field(default=None, ge=1, le=20)
+    columns: Optional[int] = Field(default=None, ge=1, le=8)
+    height: Optional[str] = Field(
+        default=None,
+        max_length=24,
+        pattern=SAFE_CSS_LENGTH_PATTERN,
+    )
+
+    @field_validator("height", mode="before")
+    @classmethod
+    def _validate_height(cls, v: Any) -> Optional[str]:
+        if v is None:
+            return None
+        return validate_safe_css_length(v, field="ViewSkeletonHint.height")
 
 
 class ViewSource(BaseModel):
@@ -136,6 +171,8 @@ class ViewBlock(BaseModel):
     actions: List[ViewAction] = Field(default_factory=list)
     template: Optional[str] = None
     empty_text: Optional[str] = None
+    priority: ViewPriority = "normal"
+    skeleton: Optional[ViewSkeletonHint] = None
 
 
 class ViewSpec(BaseModel):
@@ -165,6 +202,8 @@ class ViewSpec(BaseModel):
     default_width: Optional[int] = Field(default=None, ge=160, le=2400)
     min_width: Optional[int] = Field(default=None, ge=120, le=2400)
     max_width: Optional[int] = Field(default=None, ge=160, le=3840)
+    priority: ViewPriority = "normal"
+    skeleton: Optional[ViewSkeletonHint] = None
 
     @field_validator("slot")
     @classmethod

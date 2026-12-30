@@ -22,7 +22,7 @@ from .data import (
 )
 from .display import Text, Icon, Header, Image, Code, Markdown, Empty, Divider, Html, Video, Audio
 from .interactive import Button, BackButton, Card, Menu, Modal, MODAL_SIZES, Dialog, Tooltip, Link, SlideOver
-from .feedback import Alert, Toast, Progress, Chart, Loading, Error, Ghost, AgentPresence
+from .feedback import Alert, Toast, Progress, Chart, Loading, Error, Ghost, AgentPresence, Deferred
 from .input_components import (
     Input, Password, Form, Select, MultiSelect, Toggle,
     Slider, DatePicker, FileUpload, TextArea, RichEditor, TagInput,
@@ -49,7 +49,7 @@ __all__ = [
     # extensions already shipped against it (2026-08-15).
     "Button", "BackButton", "Card", "Menu", "Modal", "MODAL_SIZES", "Dialog", "Tooltip", "Link", "SlideOver",
     # Feedback
-    "Alert", "Toast", "Progress", "Chart", "Loading", "Error", "Ghost", "AgentPresence",
+    "Alert", "Toast", "Progress", "Chart", "Loading", "Error", "Ghost", "AgentPresence", "Deferred",
     # Input
     "Input", "Password", "Form", "Select", "MultiSelect", "Toggle",
     "Slider", "DatePicker", "FileUpload", "TextArea", "RichEditor", "TagInput",

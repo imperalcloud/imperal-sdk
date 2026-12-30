@@ -1,39 +1,39 @@
 {
-  "_sdk_version": "6.20.0",
+  "_sdk_version": "6.21.0",
   "constants": {
     "max_call_depth": {
-      "value": 7,
-      "counts_root": true
+      "counts_root": true,
+      "value": 7
     }
   },
   "decorator_roles": {
     "action_type": "consumed",
+    "background": "advisory",
     "chain_callable": "consumed",
     "data_model": "consumed",
+    "effects": "advisory",
     "event": "consumed",
     "id_projection": "consumed",
-    "effects": "advisory",
-    "background": "advisory",
     "long_running": "advisory"
   },
   "http_payloads": {
+    "POST /v1/billing/change-plan": [
+      "plan_id",
+      "period"
+    ],
     "POST /v1/billing/internal/usage/track": [
       "meter",
       "quantity",
       "user_id",
       "tenant_id"
     ],
-    "POST /v1/billing/change-plan": [
-      "plan_id",
-      "period"
-    ],
+    "POST /v1/billing/payment-methods/setup": [],
     "POST /v1/billing/topup": [
       "tokens",
       "price_cents",
       "save_payment_method",
       "off_session"
     ],
-    "POST /v1/billing/payment-methods/setup": [],
     "POST /v1/internal/notify": [
       "user_id",
       "message",
