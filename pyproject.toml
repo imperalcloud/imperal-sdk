@@ -136,6 +136,7 @@ packages = ["src/imperal_sdk"]
 "src/imperal_sdk/schemas/actions/conditional.json" = "imperal_sdk/schemas/actions/conditional.json"
 
 [tool.pytest.ini_options]
+pythonpath = ["src"]
 asyncio_mode = "auto"
 markers = [
     "federal: Federal contract invariant tests",

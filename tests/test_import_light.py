@@ -17,16 +17,23 @@ Contracts:
      defining module exports; submodules stay reachable as root attributes;
      star-import works; unknown names raise AttributeError.
 """
+import os
+from pathlib import Path
 import subprocess
 import sys
 
 import imperal_sdk
 
+_SRC_DIR = str(Path(__file__).resolve().parents[1] / "src")
+
 
 def _probe(code: str) -> str:
+    env = os.environ.copy()
+    existing = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = f"{_SRC_DIR}{os.pathsep}{existing}" if existing else _SRC_DIR
     r = subprocess.run(
         [sys.executable, "-c", code],
-        capture_output=True, text=True, timeout=120,
+        capture_output=True, text=True, timeout=120, env=env,
     )
     out = (r.stdout or "").strip()
     if r.returncode != 0 and not out:
