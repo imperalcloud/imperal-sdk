@@ -5,7 +5,9 @@ import json
 import pathlib
 
 import httpx
-import respx
+import pytest
+
+respx = pytest.importorskip("respx")
 
 from imperal_sdk.devtools.generate_sdk_claims import generate_claims
 from imperal_sdk.devtools.contract_checks import (

@@ -11,7 +11,8 @@ import time
 
 import httpx
 import pytest
-import respx
+
+respx = pytest.importorskip("respx")
 
 from imperal_sdk import ui
 from imperal_sdk.errors import APIError, AuthError

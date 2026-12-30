@@ -175,6 +175,7 @@ def test_depth_never_grows_through_a_module_level_use_as_the_whole_file():
 def test_a_reference_is_not_looked_for_in_every_file_of_its_package():
     """Live 2026-11-27 (a terminal's stall file): a home folder indexed as one workspace stood for minutes in
     ``_member_elsewhere`` -- each reference asked every file of its package in turn. The lookup is one table."""
+    pytest.importorskip("tree_sitter_language_pack")
     import time
     files = {"a.cs": "public partial class Repo {\n    public void Open() { Flush(); Missing(); }\n}\n",
              "b.cs": "public partial class Repo {\n    public void Flush() { }\n}\n"}

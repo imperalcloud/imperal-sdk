@@ -7,7 +7,9 @@
 import json
 
 import httpx
-import respx
+import pytest
+
+respx = pytest.importorskip("respx")
 
 from imperal_sdk.notify.client import NotifyClient
 

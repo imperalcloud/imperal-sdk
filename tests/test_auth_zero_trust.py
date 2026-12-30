@@ -16,7 +16,8 @@ from pathlib import Path
 
 import httpx
 import pytest
-import respx
+
+respx = pytest.importorskip("respx")
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, x25519
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF

@@ -35,7 +35,9 @@ def test_subscription_info():
 
 import json
 import httpx
-import respx
+import pytest
+
+respx = pytest.importorskip("respx")
 from imperal_sdk.billing.client import BillingClient
 
 _GW = "http://gw.test"

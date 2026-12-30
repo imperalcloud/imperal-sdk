@@ -24,7 +24,8 @@ from pathlib import Path
 
 import httpx
 import pytest
-import respx
+
+respx = pytest.importorskip("respx")
 
 from imperal_sdk.auth import (
     AUTH_PROTOCOL_VERSION,

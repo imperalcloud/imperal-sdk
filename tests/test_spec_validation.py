@@ -103,11 +103,11 @@ def test_openapi_dir_has_all_imperal_specs(openapi_specs):
                          ids=lambda p: p.stem)
 def test_openapi_spec_is_valid(spec_path):
     """openapi-spec-validator runs the full OpenAPI 3.x validation."""
-    from openapi_spec_validator import validate
+    openapi_spec_validator = pytest.importorskip("openapi_spec_validator")
 
     spec = json.loads(spec_path.read_text())
     # Raises OpenAPIValidationError on any spec-level violation.
-    validate(spec)
+    openapi_spec_validator.validate(spec)
 
 
 @pytest.mark.parametrize("spec_path", sorted(OPENAPI_DIR.glob("*.json")),

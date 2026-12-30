@@ -6,6 +6,8 @@ from __future__ import annotations
 import pytest
 import httpx
 
+pytest.importorskip("respx")
+
 from imperal_sdk.store.client import StoreClient
 from imperal_sdk.store.exceptions import StoreUnavailable
 
