@@ -507,7 +507,6 @@ class Context:
                 "context (likely a test harness or dev-mode dispatch)."
             )
 
-        url = f"{gateway_url.rstrip('/')}/v1/internal/chat/inject"
         body = {
             "ext_id": ext_id,
             "user_id": user_id,
@@ -516,12 +515,24 @@ class Context:
         }
         if refresh_panels:
             body["refresh_panels"] = refresh_panels
-        headers = {
-            "X-Service-Token": service_token,
-            "X-Acting-User": user_id,
-        }
-        async with shared_http(timeout=10.0) as c:
-            resp = await c.post(url, json=body, headers=headers)
+
+        from imperal_sdk._gateway import GatewayClient
+
+        gw = GatewayClient(
+            gateway_url=gateway_url,
+            service_token=service_token,
+            user_id=user_id,
+            extension_id=ext_id,
+            tenant_id=self.tenant,
+        )
+        resp = await gw._request_raw(
+            "POST",
+            "/v1/internal/chat/inject",
+            json=body,
+            timeout=10.0,
+            idempotent=False,
+            http_factory=shared_http,
+        )
         if resp.status_code >= 400:
             from imperal_sdk.errors import APIError
             raise APIError(

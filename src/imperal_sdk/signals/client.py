@@ -6,16 +6,16 @@ Used by ``ctx.signals.emit(key, value, **metadata)``.
 from __future__ import annotations
 
 import asyncio
-import copy
 import logging
 from typing import Any, Callable, Coroutine
 
-from imperal_sdk.errors import APIError, AuthError
+from imperal_sdk._gateway import GatewayClient, raise_for_gateway_status
+from imperal_sdk.errors import APIError
 
 log = logging.getLogger("imperal_sdk.signals")
 
 
-class SignalsClient:
+class SignalsClient(GatewayClient):
     """Reactive signal client attached to Context (ctx.signals)."""
 
     def __init__(
@@ -26,34 +26,14 @@ class SignalsClient:
         tenant_id: str = "",
         extension_id: str = "",
     ):
-        self._gateway_url = gateway_url.rstrip("/") if gateway_url else ""
-        self._service_token = service_token
-        self._user_id = user_id or ""
-        self._tenant_id = tenant_id or ""
-        self._extension_id = extension_id or ""
+        super().__init__(
+            gateway_url=gateway_url,
+            service_token=service_token,
+            user_id=user_id,
+            extension_id=extension_id,
+            tenant_id=tenant_id,
+        )
         self._local_subscribers: dict[str, list[Callable[[str, Any], Coroutine[Any, Any, None]]]] = {}
-
-    def for_user(self, user_id: str) -> "SignalsClient":
-        """Return a copy of this client bound to a different acting-user."""
-        uid = (user_id or "").strip()
-        if not uid:
-            raise ValueError("for_user() needs a non-empty user_id")
-        clone = copy.copy(self)
-        clone._user_id = uid
-        return clone
-
-    def _headers(self, acting_user: str = "") -> dict[str, str]:
-        h: dict[str, str] = {}
-        if self._service_token:
-            h["X-Service-Token"] = self._service_token
-        eff_user = (acting_user or self._user_id or "").strip()
-        if eff_user:
-            h["X-Acting-User"] = eff_user
-        if self._tenant_id:
-            h["X-Tenant-ID"] = self._tenant_id
-        if self._extension_id:
-            h["X-Extension-ID"] = self._extension_id
-        return h
 
     async def emit(
         self,
@@ -93,7 +73,7 @@ class SignalsClient:
         # If gateway is configured, post to signals endpoint with mandatory X-Acting-User
         if self._gateway_url:
             eff_user = (user_id or self._user_id or "").strip()
-            if not eff_user:
+            if not eff_user or eff_user == "__system__":
                 msg = (
                     f"signals.emit({signal_key!r}): X-Acting-User is required by gateway "
                     "but SignalsClient has no user_id bound"
@@ -108,17 +88,15 @@ class SignalsClient:
                     "error": "missing_acting_user",
                 }
 
-            from imperal_sdk._shared_http import shared_http
-
-            headers = self._headers(acting_user=eff_user)
             try:
-                async with shared_http() as client:
-                    resp = await client.post(
-                        f"{self._gateway_url}/api/v1/signals/emit",
-                        json=payload,
-                        headers=headers,
-                        timeout=5.0,
-                    )
+                resp = await self._request_raw(
+                    "POST",
+                    "/api/v1/signals/emit",
+                    json=payload,
+                    timeout=5.0,
+                    acting_user=eff_user,
+                    idempotent=False,
+                )
             except Exception as exc:
                 log.warning("signals.emit remote post failed for %r: %s", signal_key, exc)
                 if raise_on_error:
@@ -130,22 +108,6 @@ class SignalsClient:
                     "error": str(exc),
                 }
 
-            if resp.status_code in (401, 403):
-                detail = (resp.text or "")[:300]
-                log.warning(
-                    "signals.emit auth rejected (%s) for %r: %s",
-                    resp.status_code, signal_key, detail,
-                )
-                if raise_on_error:
-                    raise AuthError(f"Signal emit unauthorized ({resp.status_code}): {detail}")
-                return {
-                    "ok": False,
-                    "key": signal_key,
-                    "remote_delivered": False,
-                    "status_code": resp.status_code,
-                    "error": detail or "unauthorized",
-                }
-
             if resp.status_code >= 400:
                 detail = (resp.text or "")[:300]
                 log.warning(
@@ -153,16 +115,17 @@ class SignalsClient:
                     resp.status_code, signal_key, detail,
                 )
                 if raise_on_error:
-                    raise APIError(
-                        f"Signal emit failed ({resp.status_code}): {detail}",
-                        resp.status_code,
+                    raise_for_gateway_status(
+                        resp,
+                        op=f"Signal emit ({signal_key})",
+                        resource=signal_key,
                     )
                 return {
                     "ok": False,
                     "key": signal_key,
                     "remote_delivered": False,
                     "status_code": resp.status_code,
-                    "error": detail or "gateway_error",
+                    "error": detail or ("unauthorized" if resp.status_code in (401, 403) else "gateway_error"),
                 }
 
             return {"ok": True, "key": signal_key, "remote_delivered": True}

@@ -1,141 +1,60 @@
 # Copyright (c) 2026 Imperal, Inc., Valentin Scerbacov, and contributors
 # Licensed under the AGPL-3.0 License. See LICENSE file for details.
-"""Extension validator — checks V1-V24 + V31 rules.
+"""Extension validator - checks V1-V24 + V31-V36 rules.
 
 Used by ``imperal validate`` CLI and the Dev Portal publish gate.
 Returns structured report with errors, warnings, and info.
+
+Rule implementations are modularized across internal submodules:
+  - ``_validator_models``   - dataclasses, patterns, PEP 563 annotation helpers
+  - ``_validator_chat``     - chat function, AST, and typed return rules
+  - ``_validator_contract`` - icon SVG, lifecycle, scope, file_sink, zero-worker rules
 """
 from __future__ import annotations
 
-import os
-import re
-from dataclasses import dataclass, field
+from imperal_sdk._validator_chat import (
+    _SkeletonAccessVisitor,
+    _v23_v24_check_data_model_presence,
+    check_chat_contract_rules,
+    check_chat_function_rules,
+    check_direct_llm_imports,
+    check_skeleton_access_ast,
+    check_structured_error_codes_and_names,
+)
+from imperal_sdk._validator_contract import (
+    check_declared_scopes,
+    check_file_sinks,
+    check_icon_svg,
+    check_lifecycle_signatures,
+    check_system_allowlist,
+    check_zero_worker_integrity,
+)
+from imperal_sdk._validator_models import (
+    APP_ID_PATTERN,
+    SEMVER_PATTERN,
+    VALID_ACTION_TYPES,
+    ValidationIssue,
+    ValidationReport,
+    _FN_PREFIX,
+    _ext_functions,
+    _is_basemodel_subclass,
+    _looks_like_action_result,
+    _resolve_hints,
+)
 
-APP_ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]*[a-z0-9]$")
-SEMVER_PATTERN = re.compile(r"^\d+\.\d+\.\d+")
-VALID_ACTION_TYPES = {"read", "write", "destructive"}
-_FN_PREFIX = "fn_"
-
-
-# === PEP 563 / forward-reference helper =================================
-# Validator inspects function annotations. Under
-# ``from __future__ import annotations`` (the Python 3.10+ default style)
-# every annotation is a STRING, not a class. ``typing.get_type_hints``
-# resolves those strings via the function's ``__globals__`` back to real
-# classes; without it, ``isinstance(ann, type)`` is always False and every
-# type-based check misfires (false positive on V6, false negative on V5).
-
-def _resolve_hints(func) -> dict:
-    """Return ``typing.get_type_hints(func)`` or ``{}`` on failure.
-
-    Never raises. Failures are silent — callers fall back to raw
-    ``__annotations__`` when the hint dict is missing the key they need.
-    """
-    try:
-        import typing
-        return typing.get_type_hints(func)
-    except Exception:
-        # Common failure modes: circular imports, forward refs to private
-        # classes, string annotations referencing modules not imported in
-        # this context. None of them are validator bugs — we degrade to
-        # substring fallback and keep running.
-        return {}
+_SYNTHETIC_PREFIXES = ("__panel__", "__widget__", "__tray__", "__menu__", "__webhook__")
 
 
-def _looks_like_action_result(value) -> bool:
-    """True iff ``value`` is the ActionResult class or a subclass of it.
-
-    Accepts class references (after PEP 563 resolution) AND string
-    annotations (pre-resolution fallback). Substring match on 'ActionResult'
-    is intentionally lenient — subclasses, aliased re-exports, and
-    typing.Union / Optional wrappers are all acceptable.
-    """
-    if value is None:
-        return False
-    try:
-        from imperal_sdk.chat.action_result import ActionResult as _AR
-        if isinstance(value, type) and issubclass(value, _AR):
-            return True
-    except Exception:
-        pass
-    if "ActionResult" in str(value):
-        return True
-    return False
-
-
-def _is_basemodel_subclass(value) -> bool:
-    """True iff ``value`` is a Pydantic BaseModel subclass (post-resolution)."""
-    if not isinstance(value, type):
-        return False
-    try:
-        from pydantic import BaseModel
-        return issubclass(value, BaseModel)
-    except (TypeError, ImportError):
-        return False
-
-
-@dataclass
-class ValidationIssue:
-    """A single validation issue."""
-    rule: str       # "V1", "V2", etc.
-    level: str      # "ERROR", "WARN", "INFO"
-    message: str
-    file: str = ""
-    line: int = 0
-    fix: str = ""
-
-    def get(self, key: str, default=None):
-        """Dict-style .get() for compatibility with manifest-rule consumers.
-
-        Aliases:
-          ``severity`` → ``level``   (manifest rules use "severity" key)
-          ``detail``   → ``message`` (manifest rules use "detail" key)
-        All other keys map to the matching attribute name.
-        """
-        _ALIASES = {"severity": "level", "detail": "message"}
-        attr = _ALIASES.get(key, key)
-        return getattr(self, attr, default)
-
-
-@dataclass
-class ValidationReport:
-    """Result of validating an extension."""
-    app_id: str
-    version: str
-    issues: list[ValidationIssue] = field(default_factory=list)
-    function_count: int = 0
-    tool_count: int = 0
-    event_count: int = 0
-
-    @property
-    def errors(self) -> list[ValidationIssue]:
-        return [i for i in self.issues if i.level == "ERROR"]
-
-    @property
-    def warnings(self) -> list[ValidationIssue]:
-        return [i for i in self.issues if i.level == "WARN"]
-
-    @property
-    def is_valid(self) -> bool:
-        return len(self.errors) == 0
-
-
-def validate_extension(ext) -> ValidationReport:
-    """Validate an Extension instance against V1-V24 + V31 rules.
-
-    Args:
-        ext: An Extension instance (with app_id, version, tools, etc.)
-
-    Returns:
-        ValidationReport with all issues found.
-    """
-    report = ValidationReport(
-        app_id=getattr(ext, "app_id", "unknown"),
-        version=getattr(ext, "version", "0.0.0"),
-    )
-
-    # V1: app_id format — must be [a-z0-9][a-z0-9-]*[a-z0-9], min 2 chars
-    app_id = getattr(ext, "app_id", "")
+def _check_core_identity_and_metadata(
+    report: ValidationReport,
+    ext,
+    app_id: str,
+    version: str,
+    tools: dict,
+    chat_extensions: dict,
+) -> None:
+    """Validate V1-V3, V8-V9, V12-V15 core extension metadata rules."""
+    # V1: app_id format - must be [a-z0-9][a-z0-9-]*[a-z0-9], min 2 chars
     if not app_id or not APP_ID_PATTERN.match(app_id):
         safe = app_id.lower().replace(" ", "-") if app_id else ""
         fix_msg = f"Change app_id to '{safe}'" if safe else "Set app_id to a valid lowercase identifier"
@@ -146,36 +65,12 @@ def validate_extension(ext) -> ValidationReport:
         ))
 
     # V2: version must be semver
-    version = getattr(ext, "version", "")
     if not version or not SEMVER_PATTERN.match(version):
         report.issues.append(ValidationIssue(
             rule="V2", level="ERROR",
             message=f"version '{version}' must be valid semver (e.g. '1.0.0')",
             fix="Set version to a valid semver string",
         ))
-
-    # Count registered @ext.tool entries. Exclude synthetic tools that the
-    # SDK auto-registers internally (e.g. __panel__secrets from the
-    # EXT-SECRETS-V1 unconditional synthetic Secrets panel) — those are
-    # platform-provided, not user-authored, and shouldn't count toward V3
-    # "at least one tool" or marketplace tool counts.
-    _all_tools = getattr(ext, "_tools", {})
-    _SYNTHETIC_PREFIXES = ("__panel__", "__widget__", "__tray__", "__menu__", "__webhook__")
-    tools = {
-        name: t for name, t in _all_tools.items()
-        if not any(name.startswith(p) for p in _SYNTHETIC_PREFIXES)
-    }
-    report.tool_count = len(tools)
-
-    # Collect all ChatExtension instances registered on this extension
-    chat_extensions: dict = getattr(ext, "_chat_extensions", {})
-
-    # Aggregate all @chat.function definitions across every ChatExtension
-    functions: dict = {}
-    for ce in chat_extensions.values():
-        funcs = getattr(ce, "_functions", {})
-        functions.update(funcs)
-    report.function_count = len(functions)
 
     # V3: must have at least one @ext.tool or ChatExtension
     if not tools and not chat_extensions:
@@ -185,108 +80,7 @@ def validate_extension(ext) -> ValidationReport:
             fix="Add a @ext.tool or create a ChatExtension",
         ))
 
-    # V4, V5, V6, V10, V11: check each @chat.function
-    for fname, fdef in functions.items():
-        # V4: explicit action_type
-        action_type = getattr(fdef, "action_type", "")
-        if action_type not in VALID_ACTION_TYPES:
-            report.issues.append(ValidationIssue(
-                rule="V4", level="ERROR",
-                message=(
-                    f"@chat.function '{fname}' must have explicit action_type "
-                    f"('read', 'write', or 'destructive'), got '{action_type}'"
-                ),
-                fix=f"Add action_type='read' (or 'write'/'destructive') to @chat.function('{fname}')",
-            ))
-
-        # V5: must return ActionResult — PEP 563 safe.
-        func = getattr(fdef, "func", None)
-        if func:
-            _v5_hints = _resolve_hints(func)
-            _v5_ret = _v5_hints.get("return")
-            _v5_raw = getattr(func, "__annotations__", {}).get("return", "")
-            _v5_ok = _looks_like_action_result(_v5_ret) or (
-                _v5_ret is None and "ActionResult" in str(_v5_raw)
-            )
-            if not _v5_ok:
-                report.issues.append(ValidationIssue(
-                    rule="V5", level="ERROR",
-                    message=f"@chat.function '{fname}' must return ActionResult",
-                    fix="Add return type annotation: -> ActionResult",
-                ))
-
-        # V6: params should be Pydantic BaseModel (WARN for now, ERROR in v2)
-        if func:
-            import inspect
-            sig = inspect.signature(func)
-            params_list = [
-                p for p in sig.parameters.values()
-                if p.name not in ("ctx", "self")
-            ]
-            _v6_hints = _resolve_hints(func)
-            has_pydantic_param = False
-            for p in params_list:
-                resolved = _v6_hints.get(p.name, p.annotation)
-                if resolved is inspect.Parameter.empty:
-                    continue
-                if _is_basemodel_subclass(resolved):
-                    has_pydantic_param = True
-                    break
-            if params_list and not has_pydantic_param:
-                report.issues.append(ValidationIssue(
-                    rule="V6", level="WARN",
-                    message=f"@chat.function '{fname}' params should be a Pydantic BaseModel subclass",
-                    fix=(
-                        f"Create a Pydantic model for params: "
-                        f"class {fname.title().replace('_', '')}Params(BaseModel): ..."
-                    ),
-                ))
-
-        # V10: write/destructive without event=
-        event = getattr(fdef, "event", "")
-        if action_type in ("write", "destructive") and not event:
-            short_name = fname[len(_FN_PREFIX):] if fname.startswith(_FN_PREFIX) else fname
-            suggested_event = f"{app_id}.{short_name}"
-            report.issues.append(ValidationIssue(
-                rule="V10", level="WARN",
-                message=f"@chat.function '{fname}' (action_type='{action_type}') has no event=",
-                fix=f"Add event='{suggested_event}' to the decorator",
-            ))
-
-        # V11: missing docstring
-        func = getattr(fdef, "func", None)
-        if func and not getattr(func, "__doc__", None):
-            report.issues.append(ValidationIssue(
-                rule="V11", level="WARN",
-                message=f"@chat.function '{fname}' missing docstring",
-                fix="Add a docstring to the function",
-            ))
-
-    # V7: no direct import anthropic/openai — check each ChatExtension's module source
-    for ce in chat_extensions.values():
-        tool_func = getattr(ce, "_entry_func", None) or getattr(ce, "_handle", None)
-        if tool_func:
-            import inspect
-            try:
-                source = inspect.getsource(inspect.getmodule(tool_func))
-                for banned in ("import anthropic", "import openai", "from anthropic", "from openai"):
-                    if banned in source:
-                        report.issues.append(ValidationIssue(
-                            rule="V7", level="ERROR",
-                            message=f"Direct '{banned}' found. Use ctx.ai or get_llm_provider() instead",
-                            fix="Replace direct LLM imports with ctx.ai.complete() or get_llm_provider()",
-                        ))
-                        break
-            except (TypeError, OSError):
-                pass
-
-    # Count events: functions with event= + @ext.on_event handlers
-    event_count = sum(1 for f in functions.values() if getattr(f, "event", ""))
-    for _eh in getattr(ext, "_event_handlers", []):
-        event_count += 1
-    report.event_count = event_count
-
-    # V8: imperal.json manifest check — filesystem only, warn in runtime validation
+    # V8: imperal.json manifest check - filesystem only, warn in runtime validation
     report.issues.append(ValidationIssue(
         rule="V8", level="WARN",
         message="Cannot verify imperal.json manifest (runtime validation)",
@@ -310,11 +104,9 @@ def validate_extension(ext) -> ValidationReport:
             fix="Consider adding @ext.on_install for first-time setup",
         ))
 
-    # V13: tool names starting with "refresh_" that are NOT prefixed
-    # "skeleton_refresh_" will not be picked up by the platform's auto-derive
-    # skeleton_sections convention.
-    _tools = getattr(ext, "_tools", {})
-    for tool_name in _tools.keys():
+    # V13: skeleton refresh/alert naming convention
+    all_tools = getattr(ext, "_tools", {})
+    for tool_name in all_tools.keys():
         if not isinstance(tool_name, str):
             continue
         if tool_name.startswith("refresh_") and not tool_name.startswith("skeleton_refresh_"):
@@ -346,23 +138,8 @@ def validate_extension(ext) -> ValidationReport:
                 ),
             ))
 
-    # === V14-V22 contract ===============================================
-    # Every extension that passes these is guaranteed to work with the
-    # platform's typed-dispatch chain pipeline. No silent write failures,
-    # no LLM-router guessing, no hallucinated capabilities.
-
-    display_name = getattr(ext, "display_name", "") or ""
+    # V14 - extension description >= 40 chars, != app_id
     description = getattr(ext, "description", "") or ""
-    icon_path = getattr(ext, "icon", "") or ""
-    actions_explicit = getattr(ext, "actions_explicit", True)
-
-    def _ext_functions(chat_ext):
-        funcs = getattr(chat_ext, "functions", None)
-        if funcs is None:
-            funcs = getattr(chat_ext, "_functions", {})
-        return funcs or {}
-
-    # V14 — extension description ≥40 chars, ≠ app_id
     if not description or len(description.strip()) < 40 or description.strip() == app_id:
         report.issues.append(ValidationIssue(
             rule="V14", level="ERROR",
@@ -377,7 +154,8 @@ def validate_extension(ext) -> ValidationReport:
             ),
         ))
 
-    # V15 — extension display_name ≥3 chars, ≠ app_id
+    # V15 - extension display_name >= 3 chars, != app_id
+    display_name = getattr(ext, "display_name", "") or ""
     if not display_name or len(display_name.strip()) < 3:
         report.issues.append(ValidationIssue(
             rule="V15", level="ERROR",
@@ -401,635 +179,91 @@ def validate_extension(ext) -> ValidationReport:
             fix="Use 'Notes' instead of 'notes', 'Mail Inbox' instead of 'mail-inbox', etc.",
         ))
 
-    # V16 — every @chat.function description ≥20 chars (skip __* synthetic)
-    chat_extensions: dict = getattr(ext, "_chat_extensions", {})
-    for chat_tool_name, chat_ext in (chat_extensions or {}).items():
-        for fn_name, fn_def in _ext_functions(chat_ext).items():
-            if fn_name.startswith("__"):
-                continue
-            fn_desc = (getattr(fn_def, "description", "") or "").strip()
-            if len(fn_desc) < 20:
-                report.issues.append(ValidationIssue(
-                    rule="V16", level="ERROR",
-                    message=(
-                        f"@chat.function {fn_name!r} (tool {chat_tool_name}) "
-                        f"description must be ≥20 chars (got len={len(fn_desc)})"
-                    ),
-                    fix=(
-                        "Set @chat.function(description='...') to a sentence "
-                        "describing inputs, outputs, and when to use it. The "
-                        "LLM uses this to choose tools."
-                    ),
-                ))
 
-    # V17 — every @chat.function has explicit Pydantic params model
-    for chat_tool_name, chat_ext in (chat_extensions or {}).items():
-        for fn_name, fn_def in _ext_functions(chat_ext).items():
-            if fn_name.startswith("__"):
-                continue
-            if getattr(fn_def, "_pydantic_model", None) is None:
-                report.issues.append(ValidationIssue(
-                    rule="V17", level="ERROR",
-                    message=(
-                        f"@chat.function {fn_name!r} must declare a Pydantic "
-                        f"BaseModel param (V17 — no **kwargs, no Any)"
-                    ),
-                    fix=(
-                        "Define `class XParams(BaseModel): ...` and use it as "
-                        "the typed handler arg: `async def fn(ctx, params: XParams)`. "
-                        "SDK auto-derives params schema from the model."
-                    ),
-                ))
+def validate_extension(ext) -> ValidationReport:
+    """Validate an Extension instance against V1-V24 + V31-V36 rules.
 
-    # V18 — every @chat.function declares a typed return annotation.
-    for chat_tool_name, chat_ext in (chat_extensions or {}).items():
-        for fn_name, fn_def in _ext_functions(chat_ext).items():
-            if fn_name.startswith("__"):
-                continue
-            hints = _resolve_hints(fn_def.func)
-            ret = hints.get("return") if hints else None
-            if ret is None:
-                ret = (getattr(fn_def.func, "__annotations__", {}) or {}).get("return")
-            ok = (
-                _looks_like_action_result(ret)
-                or _is_basemodel_subclass(ret)
-                or getattr(fn_def, "_return_model", None) is not None
-            )
-            if not ok:
-                report.issues.append(ValidationIssue(
-                    rule="V18", level="ERROR",
-                    message=(
-                        f"@chat.function {fn_name!r} must declare a typed return "
-                        f"annotation: ``-> ActionResult`` (or subclass / Pydantic model)"
-                    ),
-                    fix=(
-                        "Annotate the handler return as ``-> ActionResult``. "
-                        "Platform reads return_schema from manifest for typed dispatch."
-                    ),
-                ))
+    Args:
+        ext: An Extension instance (with app_id, version, tools, etc.)
 
-    # V19 — actions_explicit + chain_callable on writes/destructive
-    if not actions_explicit:
-        report.issues.append(ValidationIssue(
-            rule="V19", level="ERROR",
-            message=(
-                f"Extension {app_id!r} must set actions_explicit=True"
-            ),
-            fix=(
-                "Set Extension(actions_explicit=True). Declares that every "
-                "write/destructive @chat.function is chain-callable as a typed "
-                "structured call — closes the chain-planner BYOLLM-router gap."
-            ),
-        ))
-    else:
-        for chat_tool_name, chat_ext in (chat_extensions or {}).items():
-            for fn_name, fn_def in _ext_functions(chat_ext).items():
-                if fn_name.startswith("__"):
-                    continue
-                _fn_action = getattr(fn_def, "action_type", "read")
-                _fn_chain = getattr(fn_def, "chain_callable", True)
-                if _fn_action in ("write", "destructive") and not _fn_chain:
-                    report.issues.append(ValidationIssue(
-                        rule="V19", level="ERROR",
-                        message=(
-                            f"@chat.function {fn_name!r} (action_type={_fn_action}) "
-                            f"must have chain_callable=True under actions_explicit=True"
-                        ),
-                        fix=(
-                            "Default is True for writes — only set chain_callable=False "
-                            "if you genuinely need LLM-router routing (very rare)."
-                        ),
-                    ))
+    Returns:
+        ValidationReport with all issues found.
+    """
+    app_id = getattr(ext, "app_id", "")
+    version = getattr(ext, "version", "")
+    report = ValidationReport(
+        app_id=app_id or "unknown",
+        version=version or "0.0.0",
+    )
 
-    # V20 — every write/destructive @chat.function should declare effects
-    # (WARN-level). effects is advisory declared-intent metadata retained for
-    # ext convention; the kernel does not consume it today.
-    for chat_tool_name, chat_ext in (chat_extensions or {}).items():
-        for fn_name, fn_def in _ext_functions(chat_ext).items():
-            if fn_name.startswith("__"):
-                continue
-            _fn_action20 = getattr(fn_def, "action_type", "read")
-            _fn_effects20 = getattr(fn_def, "effects", []) or []
-            if _fn_action20 in ("write", "destructive") and not _fn_effects20:
-                report.issues.append(ValidationIssue(
-                    rule="V20", level="WARN",
-                    message=(
-                        f"@chat.function {fn_name!r} ({_fn_action20}) "
-                        f"should declare effects=['create:resource'] etc."
-                    ),
-                    fix=(
-                        "Pass effects=['create:note'] or ['delete:folder'] etc. "
-                        "Advisory declared-intent metadata (not consumed by the "
-                        "kernel today; retained for extension convention)."
-                    ),
-                ))
-
-    # V21 — required SVG icon.
-    if not icon_path:
-        report.issues.append(ValidationIssue(
-            rule="V21", level="ERROR",
-            message=(
-                f"Extension {app_id!r} must declare icon='icon.svg' "
-                f"(V21 — required SVG marketplace icon)"
-            ),
-            fix=(
-                "Add an icon.svg file to your extension dir + set "
-                "Extension(icon='icon.svg'). Must be valid SVG with viewBox, "
-                "max 100KB, no embedded base64 raster."
-            ),
-        ))
-    elif not icon_path.lower().endswith(".svg"):
-        report.issues.append(ValidationIssue(
-            rule="V21", level="ERROR",
-            message=f"Extension icon {icon_path!r} must be SVG (.svg extension)",
-            fix="V21 — only SVG icons accepted. Convert raster to SVG.",
-        ))
-    else:
-        import os as _os
-        import xml.etree.ElementTree as _ET
-        candidate = None
-        for cand in (icon_path, _os.path.join(_os.getcwd(), icon_path)):
-            if _os.path.exists(cand):
-                candidate = cand
-                break
-        if candidate is not None:
-            try:
-                sz = _os.path.getsize(candidate)
-            except OSError:
-                sz = 0
-            if sz > 100 * 1024:
-                report.issues.append(ValidationIssue(
-                    rule="V21", level="ERROR",
-                    message=f"Icon {icon_path!r} is {sz} bytes — max 100KB",
-                    fix="Optimize SVG (remove metadata, simplify paths) or split assets.",
-                ))
-            try:
-                tree = _ET.parse(candidate)
-                root = tree.getroot()
-                local_tag = root.tag.rsplit("}", 1)[-1]
-                if local_tag != "svg":
-                    report.issues.append(ValidationIssue(
-                        rule="V21", level="ERROR",
-                        message=f"Icon {icon_path!r} root element is <{local_tag}>, must be <svg>",
-                        fix="V21 — root element must be <svg>.",
-                    ))
-                if not root.attrib.get("viewBox"):
-                    report.issues.append(ValidationIssue(
-                        rule="V21", level="ERROR",
-                        message=f"Icon {icon_path!r} missing viewBox attribute on <svg>",
-                        fix="V21 — viewBox required for multi-size rendering.",
-                    ))
-                for img in root.iter():
-                    img_local = img.tag.rsplit("}", 1)[-1]
-                    if img_local != "image":
-                        continue
-                    href = (
-                        img.attrib.get("href")
-                        or img.attrib.get("{http://www.w3.org/1999/xlink}href")
-                        or ""
-                    )
-                    if href.startswith("data:image") and "base64" in href:
-                        report.issues.append(ValidationIssue(
-                            rule="V21", level="ERROR",
-                            message=(
-                                f"Icon {icon_path!r} contains embedded base64 "
-                                f"raster in <image href=...>"
-                            ),
-                            fix="V21 — pure SVG only, no embedded PNG/JPEG.",
-                        ))
-                        break
-            except _ET.ParseError as exc:
-                report.issues.append(ValidationIssue(
-                    rule="V21", level="ERROR",
-                    message=f"Icon {icon_path!r} is not valid XML: {exc}",
-                    fix="V21 — must parse as well-formed SVG XML.",
-                ))
-
-    # V22 — lifecycle hook signatures match SDK contract
-    _LIFECYCLE_REQUIRED_KW = {
-        "on_install": set(),
-        "on_uninstall": set(),
-        "on_refresh": {"message"},
-        "on_upgrade": {"from_version"},
+    all_tools = getattr(ext, "_tools", {})
+    tools = {
+        name: t for name, t in all_tools.items()
+        if not any(name.startswith(p) for p in _SYNTHETIC_PREFIXES)
     }
-    lifecycle = getattr(ext, "_lifecycle", {}) or {}
-    for hook_name, hook_def in lifecycle.items():
-        required = _LIFECYCLE_REQUIRED_KW.get(hook_name)
-        if required is None:
-            continue
-        try:
-            import inspect as _insp
-            sig = _insp.signature(hook_def.func)
-            params = set(sig.parameters.keys())
-            missing = required - params
-            has_var_kw = any(
-                p.kind == _insp.Parameter.VAR_KEYWORD
-                for p in sig.parameters.values()
-            )
-            if missing and not has_var_kw:
-                report.issues.append(ValidationIssue(
-                    rule="V22", level="ERROR",
-                    message=(
-                        f"Lifecycle hook {hook_name!r} missing required kwargs: "
-                        f"{sorted(missing)}."
-                    ),
-                    fix=(
-                        f"Add {', '.join(sorted(missing))}=None to the hook signature, "
-                        f"or accept **kwargs."
-                    ),
-                ))
-        except (ValueError, TypeError):
-            pass
+    report.tool_count = len(tools)
 
-    # V24 — handler bodies must NOT access ``ctx.skeleton.*``. Skeleton is the
-    # LLM context cache; handlers use ``ctx.api`` for real backend ops. AST
-    # walk catches actual ``ctx.skeleton`` attribute access expressions and
-    # ignores incidental matches inside string literals or comments.
-    import ast as _ast
-    import inspect as _insp
+    chat_extensions: dict = getattr(ext, "_chat_extensions", {}) or {}
+    functions: dict = {}
+    for ce in chat_extensions.values():
+        functions.update(getattr(ce, "_functions", {}))
+    report.function_count = len(functions)
 
-    class _SkeletonAccessVisitor(_ast.NodeVisitor):
-        def __init__(self):
-            self.hits: list[int] = []
+    report.event_count = (
+        sum(1 for f in functions.values() if getattr(f, "event", ""))
+        + len(getattr(ext, "_event_handlers", []) or [])
+    )
 
-        def visit_Attribute(self, node: _ast.Attribute) -> None:
-            if node.attr == "skeleton":
-                inner = node.value
-                if isinstance(inner, _ast.Name) and inner.id == "ctx":
-                    self.hits.append(node.lineno)
-            self.generic_visit(node)
+    # Core identity, lifecycle, skeleton naming, display metadata (V1-V3, V8-V9, V12-V15)
+    _check_core_identity_and_metadata(report, ext, app_id, version, tools, chat_extensions)
 
-    for chat_tool_name, chat_ext in (chat_extensions or {}).items():
-        for fn_name, fn_def in _ext_functions(chat_ext).items():
-            if fn_name.startswith("__"):
-                continue
-            try:
-                src = _insp.getsource(fn_def.func)
-            except (OSError, TypeError):
-                continue
-            try:
-                tree = _ast.parse(_insp.cleandoc(src) if src.lstrip() != src else src)
-            except SyntaxError:
-                continue
-            visitor = _SkeletonAccessVisitor()
-            visitor.visit(tree)
-            if visitor.hits:
-                report.issues.append(ValidationIssue(
-                    rule="V24-AST", level="ERROR",
-                    message=(
-                        f"@chat.function {fn_name!r} accesses ctx.skeleton at "
-                        f"line(s) {visitor.hits} — forbidden. Skeleton is the "
-                        f"LLM context cache (read by router/narrator), not a "
-                        f"data source."
-                    ),
-                    fix=(
-                        "Use ctx.api.<...>() to fetch from the real backend. "
-                        "Skeleton is updated AFTER actions via @ext.skeleton "
-                        "refresh functions, not read inline by handlers."
-                    ),
-                ))
+    # Chat function rules & AST checks (V4-V7, V10-V11, V16-V20, V23-V24, V24-AST, V32-V33)
+    check_chat_function_rules(report, app_id, functions)
+    check_direct_llm_imports(report, chat_extensions)
+    actions_explicit = getattr(ext, "actions_explicit", True)
+    check_chat_contract_rules(report, app_id, chat_extensions, actions_explicit)
+    check_skeleton_access_ast(report, chat_extensions)
 
-    # V31 — ``system=True`` reserved for first-party platform extensions.
-    # System apps are auto-installed for every user, never shown in the
-    # marketplace, and cannot be uninstalled. Allowing a third-party
-    # developer to set this flag would let them slip past discovery and
-    # claim platform-level trust they have not been granted. The Dev Portal
-    # enforces an author allowlist server-side; this validator catches the
-    # mistake locally so the developer sees the error before publish.
-    if bool(getattr(ext, "system", False)):
-        author = (os.environ.get("IMPERAL_AUTHOR_ID") or "").strip()
-        # Allowlist is sourced from env at install time; empty default means
-        # the SDK does not ship an embedded list of first-party authors.
-        _allowlist_raw = (os.environ.get("IMPERAL_FIRSTPARTY_AUTHOR_IDS") or "").strip()
-        _allowlist = {a.strip() for a in _allowlist_raw.split(",") if a.strip()}
-        if author and _allowlist and author not in _allowlist:
-            report.issues.append(ValidationIssue(
-                rule="V31", level="ERROR",
-                message=(
-                    f"Extension(system=True) is reserved for first-party "
-                    f"platform extensions. Author {author!r} is not in the "
-                    f"first-party allowlist."
-                ),
-                fix=(
-                    "Drop ``system=True`` from your Extension(...) call. "
-                    "Your app will publish through the normal marketplace "
-                    "flow and users will install it explicitly."
-                ),
-            ))
-
-    # === V23 + V24 — Federal Typed Return Contract (v5.0.1) ============
-    #
-    # V23: every @chat.function(action_type="read", ...) MUST declare
-    #      ``data_model`` (or ``-> ActionResult[T]`` / ``-> SomeBaseModel``)
-    #      so the platform can validate ``$REF`` paths against schema and
-    #      prevent naming drift between input/output field names.
-    #
-    # V24: write/destructive tools SHOULD declare ``data_model`` — WARN-only;
-    #      can be promoted post-soak.
-    #
-    # Soak severity is env-toggled via IMPERAL_VALIDATOR_V23_SEVERITY
-    # (default "error" since 2026-06-17 P5-final; set "warn" to opt out).
     try:
-        _chat_exts = getattr(ext, "_chat_extensions", {}) or {}
-        for _tool_name, _chat_ext in _chat_exts.items():
-            _fns = getattr(_chat_ext, "_functions", {}) or {}
-            _v23_v24_check_data_model_presence(report, [ext], _fns)
-    except Exception:
-        # Defensive: never let the new check block existing V1-V22+V31.
-        pass
-
-    # === V32 — structured error codes (WARN, 2026-07-17) ================
-    #
-    # Every error that reaches the user must carry a stable structured code
-    # (platform taxonomy or app-declared) — it is what the error taxonomy,
-    # self-diagnosis and honest narration key on. A code-less
-    # ``ActionResult.error(...)`` still works (the kernel stamps
-    # EXT_UNSTRUCTURED_ERROR at the dispatch boundary), but it degrades the
-    # user's diagnosis to prose parsing. WARN-only for now: currently
-    # deployed extensions predate ``code=`` — promote to ERROR post-soak.
-    try:
-        import inspect as _inspect
-        _chat_exts = getattr(ext, "_chat_extensions", {}) or {}
-        for _tool_name, _chat_ext in _chat_exts.items():
-            _fns = getattr(_chat_ext, "_functions", {}) or {}
-            for _fn_name, _fn_def in _fns.items():
-                _handler = getattr(_fn_def, "handler", None) or getattr(_fn_def, "fn", None) or _fn_def
-                try:
-                    _src = _inspect.getsource(_handler)
-                except (OSError, TypeError):
-                    continue
-                for _m in re.finditer(r"ActionResult\s*\.\s*error\s*\(", _src):
-                    # Bounded look-ahead over the call's argument text: enough
-                    # for real-world call sites without a full AST pass.
-                    _window = _src[_m.end():_m.end() + 400]
-                    if "code=" not in _window.split("ActionResult")[0]:
-                        report.issues.append(ValidationIssue(
-                            rule="V32", level="WARN",
-                            message=(
-                                f"{_fn_name}: ActionResult.error(...) without a "
-                                f"structured code= — the kernel will stamp "
-                                f"EXT_UNSTRUCTURED_ERROR"
-                            ),
-                            fix=(
-                                "Pass code= with a platform taxonomy code "
-                                "(imperal_sdk.chat.error_codes) or an "
-                                "app-declared code (^[A-Z][A-Z0-9_]{2,63}$); "
-                                "keep the message as plain prose — never fold "
-                                "the code into the text."
-                            ),
-                        ))
-                        break  # one WARN per function is enough signal
-    except Exception:
-        # Defensive: never let the new check block existing rules.
-        pass
-
-    # === V33 — provider tool-name length (WARN, 2026-07-17) =============
-    #
-    # Providers cap tool names at 64 chars, and the platform's LLM-facing
-    # name is ``f"{app_id}__{tool}"``. The kernel aliases over-limit names
-    # at the provider boundary (I-TOOL-NAME-PROVIDER-SAFE) so nothing
-    # breaks — but the model then reasons over a hash-suffixed alias
-    # instead of your real tool name. Keep len(app_id) + 2 + len(tool)
-    # within 64 for first-class naming.
-    try:
-        _app_id33 = str(getattr(ext, "app_id", "") or "")
-        _chat_exts = getattr(ext, "_chat_extensions", {}) or {}
-        for _tool_name, _chat_ext in _chat_exts.items():
-            _fns = getattr(_chat_ext, "_functions", {}) or {}
-            for _fn_name in _fns:
-                _llm_name = f"{_app_id33}__{_fn_name}"
-                if len(_llm_name) > 64:
-                    report.issues.append(ValidationIssue(
-                        rule="V33", level="WARN",
-                        message=(
-                            f"{_fn_name}: LLM-facing name '{_llm_name}' is "
-                            f"{len(_llm_name)} chars — over the 64-char "
-                            f"provider cap; the kernel will alias it"
-                        ),
-                        fix=(
-                            "Shorten the tool name (or the app_id) so "
-                            "len(app_id) + 2 + len(tool) <= 64. The kernel "
-                            "alias keeps it working, but the model sees a "
-                            "hash-suffixed alias instead of your real name."
-                        ),
-                    ))
-    except Exception:
-        # Defensive: never let the new check block existing rules.
-        pass
-
-    # === V34 — scope surface declared, never wildcard (2026-07-17) ======
-    #
-    # An extension that declares NO capabilities AND no per-tool scopes makes
-    # the kernel fall back to a wildcard ("*") scope grant — the loader logs
-    # "[SCOPES] Extension '...' declared no scopes — using wildcard fallback",
-    # and tool.required_scopes ⊆ declared enforcement is toothless. This is a
-    # security-relevant contract, exactly like error codes and notifications:
-    # a platform/system app is auto-installed for EVERY user with broad reach,
-    # so for system=True apps a missing scope surface is an ERROR (blocks the
-    # deploy — impossible to ship a system app on wildcard). Third-party
-    # marketplace apps get a WARN during soak. Mirrors the kernel's
-    # _extract_declared_scopes union (extension capabilities ∪ per-tool scopes).
-    try:
-        _declared = set()
-        for _cap in (getattr(ext, "capabilities", None) or []):
-            if isinstance(_cap, str) and _cap.strip():
-                _declared.add(_cap.strip())
-        for _tdef in (getattr(ext, "_tools", {}) or {}).values():
-            for _s in (getattr(_tdef, "scopes", None) or []):
-                if isinstance(_s, str) and _s.strip():
-                    _declared.add(_s.strip())
-        if not _declared:
-            _is_system = bool(getattr(ext, "system", False))
-            report.issues.append(ValidationIssue(
-                rule="V34", level=("ERROR" if _is_system else "WARN"),
-                message=(
-                    f"'{getattr(ext, 'app_id', '?')}' declares no capabilities "
-                    f"and no per-tool scopes — the kernel falls back to a "
-                    f"WILDCARD scope grant"
-                    + (" (system apps must not ship wildcard)" if _is_system else "")
-                ),
-                fix=(
-                    "Add capabilities=[...] to Extension(...) (e.g. "
-                    "'<domain>:read'/'<domain>:write') or scopes=[...] to each "
-                    "@ext.tool, so the kernel enforces "
-                    "tool.required_scopes ⊆ declared instead of wildcard."
-                ),
-            ))
-    except Exception:
-        # Defensive: never let the new check block existing rules.
-        pass
-
-    # === V35 — file_sink references a real tool (ERROR, 2026-07-18) ======
-    #
-    # File Mage L3: a declared file_sink routes an uploaded file to
-    # ``sink.tool``. If that tool is not one of THIS app's own tools, the
-    # mage would try to dispatch a tool that does not exist — a hard deploy
-    # error (same rigor as the manifest-SSOT gate). The app's tool surface =
-    # non-synthetic @ext.tool names ∪ every @chat.function name.
-    try:
-        _surface = set(tools.keys()) | set(functions.keys())
-        for _sink in (getattr(ext, "_file_sinks", {}) or {}).values():
-            _stool = str(getattr(_sink, "tool", "") or "")
-            if _stool and _stool not in _surface:
-                report.issues.append(ValidationIssue(
-                    rule="V35", level="ERROR",
-                    message=(
-                        f"file_sink references unknown tool '{_stool}' — not a "
-                        f"tool of this app"
-                    ),
-                    fix=(
-                        "Declare the tool with @ext.tool / @chat.function, or "
-                        "fix the file_sink's tool name to an existing tool."
-                    ),
-                ))
-    except Exception:
-        # Defensive: never let the new check block existing rules.
-        pass
-
-    # === V36 — zero-worker views/commands referential integrity (v6.20.0) ===
-    try:
-        _declared_views = getattr(ext, "_views", {}) or {}
-        _declared_cmds = getattr(ext, "_commands", {}) or {}
-        _callable_surface = set(tools.keys()) | set(functions.keys()) | set(_declared_cmds.keys())
-
-        for _vid, _vspec in _declared_views.items():
-            # Check view.source command references
-            _src = getattr(_vspec, "source", None)
-            if _src is not None and getattr(_src, "kind", None) == "command":
-                _cmd_name = getattr(_src, "command", "") or ""
-                if _cmd_name and _cmd_name not in _callable_surface:
-                    report.issues.append(ValidationIssue(
-                        rule="V36", level="ERROR",
-                        message=(
-                            f"view '{_vid}' source references unknown command '{_cmd_name}'"
-                        ),
-                        fix=(
-                            "Declare the command with @ext.command / @ext.tool / @chat.function "
-                            "or fix ViewSource.command."
-                        ),
-                    ))
-            # Check view.actions command references
-            for _act in (getattr(_vspec, "actions", None) or []):
-                _acmd = getattr(_act, "command", None)
-                if _acmd and _acmd not in _callable_surface:
-                    report.issues.append(ValidationIssue(
-                        rule="V36", level="ERROR",
-                        message=(
-                            f"view '{_vid}' action '{getattr(_act, 'id', '?')}' "
-                            f"references unknown command '{_acmd}'"
-                        ),
-                        fix=(
-                            "Declare the command with @ext.command / @ext.tool / @chat.function "
-                            "or update ViewAction.command."
-                        ),
-                    ))
-            # Check block-level source / actions
-            for _blk in (getattr(_vspec, "blocks", None) or []):
-                _bsrc = getattr(_blk, "source", None)
-                if _bsrc is not None and getattr(_bsrc, "kind", None) == "command":
-                    _bcmd = getattr(_bsrc, "command", "") or ""
-                    if _bcmd and _bcmd not in _callable_surface:
-                        report.issues.append(ValidationIssue(
-                            rule="V36", level="ERROR",
-                            message=(
-                                f"view '{_vid}' block '{getattr(_blk, 'id', '?')}' "
-                                f"references unknown command '{_bcmd}'"
-                            ),
-                            fix="Declare the referenced command or fix ViewBlock.source.command.",
-                        ))
-
-        # Check declarative tray & menu_item references
-        for _tid, _tdef in (getattr(ext, "_tray", {}) or {}).items():
-            if getattr(_tdef, "declarative", False):
-                _tvid = getattr(_tdef, "view_id", None)
-                if _tvid and _tvid not in _declared_views:
-                    report.issues.append(ValidationIssue(
-                        rule="V36", level="ERROR",
-                        message=f"declarative tray '{_tid}' references unknown view_id '{_tvid}'",
-                        fix="Declare the target view via ext.view(...) or fix tray view_id.",
-                    ))
-                _tcmd = getattr(_tdef, "command", None)
-                if _tcmd and _tcmd not in _callable_surface:
-                    report.issues.append(ValidationIssue(
-                        rule="V36", level="ERROR",
-                        message=f"declarative tray '{_tid}' references unknown command '{_tcmd}'",
-                        fix="Declare the target command via @ext.command or fix tray command.",
-                    ))
-        for _mid, _mdef in (getattr(ext, "_menu_items", {}) or {}).items():
-            if getattr(_mdef, "declarative", False):
-                _mvid = getattr(_mdef, "view_id", None)
-                if _mvid and _mvid not in _declared_views:
-                    report.issues.append(ValidationIssue(
-                        rule="V36", level="ERROR",
-                        message=f"declarative menu_item '{_mid}' references unknown view_id '{_mvid}'",
-                        fix="Declare the target view via ext.view(...) or fix menu_item view_id.",
-                    ))
-                _mcmd = getattr(_mdef, "command", None)
-                if _mcmd and _mcmd not in _callable_surface:
-                    report.issues.append(ValidationIssue(
-                        rule="V36", level="ERROR",
-                        message=f"declarative menu_item '{_mid}' references unknown command '{_mcmd}'",
-                        fix="Declare the target command via @ext.command or fix menu_item command.",
-                    ))
+        for _tool_name, chat_ext in chat_extensions.items():
+            fns = getattr(chat_ext, "_functions", {}) or {}
+            _v23_v24_check_data_model_presence(report, [ext], fns)
     except Exception:
         pass
+
+    check_structured_error_codes_and_names(report, app_id, chat_extensions)
+
+    # Platform & zero-worker contract checks (V21-V22, V31, V34-V36)
+    icon_path = getattr(ext, "icon", "") or ""
+    check_icon_svg(report, app_id, icon_path)
+    check_lifecycle_signatures(report, getattr(ext, "_lifecycle", {}) or {})
+    check_system_allowlist(report, ext)
+    check_declared_scopes(report, ext)
+    check_file_sinks(report, ext, tools, functions)
+    check_zero_worker_integrity(report, ext, tools, functions)
 
     return report
 
 
-def _v23_v24_check_data_model_presence(report, extensions, functions):
-    """Apply V23 (read) + V24 (write/destructive) ``data_model`` rules to each
-    @chat.function in the given functions dict (name -> FunctionDef)."""
-    _v23_severity = os.environ.get("IMPERAL_VALIDATOR_V23_SEVERITY", "error").lower()
-    # P5-final (2026-06-17): V23 defaults to ERROR. Only an explicit env "warn"
-    # downgrades it; anything else (including unset) resolves to ERROR.
-    _v23_level = "WARN" if _v23_severity == "warn" else "ERROR"
-    for fn_name, fn_def in (functions or {}).items():
-        _action_type = getattr(fn_def, "action_type", "read")
-        _return_model = getattr(fn_def, "_return_model", None)
-        if _return_model is not None:
-            continue
-        if _action_type == "read":
-            # Declarative-UI builders (@chat.function(ui_builder=True)) return ui.*
-            # output, not an SDL entity — exempt from the data_model requirement.
-            if getattr(fn_def, "_ui_builder", False):
-                continue
-            report.issues.append(ValidationIssue(
-                rule="V23", level=_v23_level,
-                message=(
-                    f"@chat.function {fn_name!r} (action_type=read) is "
-                    f"missing data_model declaration. Read tools must "
-                    f"declare typed return shape so the platform can "
-                    f"validate $REF paths and prevent naming drift."
-                ),
-                fix=(
-                    "Add `data_model=YourEntityRecord` kwarg to the "
-                    "@chat.function decorator OR change return annotation "
-                    "to `-> ActionResult[YourEntityRecord]`. Define "
-                    "YourEntityRecord as a Pydantic BaseModel with field "
-                    "names mirroring your input *Params model for "
-                    "round-trip symmetry."
-                ),
-            ))
-        elif _action_type in ("write", "destructive"):
-            report.issues.append(ValidationIssue(
-                rule="V24", level="WARN",
-                message=(
-                    f"@chat.function {fn_name!r} (action_type="
-                    f"{_action_type}) lacks data_model declaration. "
-                    f"Recommended: typing write/destructive returns so "
-                    f"narrator + audit ledger see the resulting entity "
-                    f"shape."
-                ),
-                fix=(
-                    "Add `data_model=YourEntityRecord` kwarg or use "
-                    "`-> ActionResult[YourEntityRecord]` return annotation."
-                ),
-            ))
-
-
 # Re-export for consumers that import from imperal_sdk.validator directly.
 # ``validate_manifest_dict`` lives in ``manifest_schema.py`` (avoids circular
-# import at module load time — manifest_schema already defers its own
+# import at module load time - manifest_schema already defers its own
 # ``ValidationIssue`` import inside the function body).
 from imperal_sdk.manifest_schema import validate_manifest_dict  # noqa: E402,F401
+
+__all__ = [
+    "APP_ID_PATTERN",
+    "SEMVER_PATTERN",
+    "VALID_ACTION_TYPES",
+    "ValidationIssue",
+    "ValidationReport",
+    "validate_extension",
+    "validate_manifest_dict",
+    "_FN_PREFIX",
+    "_SkeletonAccessVisitor",
+    "_ext_functions",
+    "_is_basemodel_subclass",
+    "_looks_like_action_result",
+    "_resolve_hints",
+    "_v23_v24_check_data_model_presence",
+]

@@ -36,7 +36,7 @@ def test_api_surface_no_skeleton_update_no_db():
     s = generate_surface()
     assert "update" not in s.get("skeleton", [])   # SkeletonClient read-only since v1.6.0
     assert "db" not in s                            # ctx.db removed in Phase A
-    assert s.get("skeleton") == ["get"]             # the only skeleton method
+    assert s.get("skeleton") == ["for_user", "get"]  # read-only + GatewayClient.for_user rebind
 
 
 def test_chain_callable_docstring_unconditional_true():

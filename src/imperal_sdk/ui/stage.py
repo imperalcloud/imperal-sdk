@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 
+import warnings
 from typing import Any, Callable, Dict, List, Optional, Union
 
 from imperal_sdk.ui.base import UINode, _serialize
@@ -42,6 +43,12 @@ class Stage(UINode):
         status: str = "active",
         **extra_props: Any,
     ) -> None:
+        warnings.warn(
+            "imperal_sdk.ui.stage.Stage is deprecated since 6.20.0; "
+            "use imperal_sdk.views.ViewSpec + @ext.command instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         children: List[UINode] = []
         if content is not None:
             if isinstance(content, list):

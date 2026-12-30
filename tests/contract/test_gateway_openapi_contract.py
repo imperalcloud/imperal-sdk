@@ -77,7 +77,7 @@ def _collect_sdk_http_calls() -> list[tuple[str, int, str, str]]:
             if attr in {"get", "post", "put", "patch", "delete", "head", "options"} and node.args:
                 method = attr.upper()
                 url_arg = node.args[0]
-            elif attr in {"_call", "_call_conditional", "request", "pop_headers"} and len(node.args) >= 2:
+            elif attr in {"_call", "_call_conditional", "_request_raw", "request", "pop_headers"} and len(node.args) >= 2:
                 if isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
                     method = node.args[0].value.upper()
                     url_arg = node.args[1]
@@ -149,3 +149,126 @@ def test_sdk_key_request_body_fields_match_gateway_openapi_schema():
         props = set(body["properties"])
         missing = fields - props
         assert not missing, f"{method} {path} missing expected schema properties: {sorted(missing)}"
+
+
+def test_gateway_openapi_snapshot_includes_v621_and_response_schemas():
+    """Verify synced gateway snapshot covers progressive streaming, billing policy, and response schemas."""
+    snap = _load_snapshot()
+    routes = snap["routes"]
+
+    # Progressive NDJSON batch stream & internal billing control routes
+    for path, method, required_body in [
+        ("/v1/extensions/{app_id}/batch/stream", "POST", {"calls", "user_id"}),
+        ("/v1/internal/billing/plans", "POST", {"name", "price", "interval"}),
+        ("/v1/internal/billing/policy", "PUT", {"requires_plan", "starter_grant_tokens"}),
+        ("/v1/internal/chat/inject", "POST", {"ext_id", "user_id", "text", "msg_type"}),
+    ]:
+        assert path in routes, f"Missing route {path} in gateway OpenAPI snapshot"
+        assert method in routes[path], f"Missing method {method} on {path}"
+        props = set(routes[path][method]["body"]["properties"])
+        missing = required_body - props
+        assert not missing, f"{method} {path} missing expected body fields: {sorted(missing)}"
+
+    # Key response schemas must be captured and match expected fields
+    expected_responses = [
+        ("/v1/auth/login", "POST", {"access_token", "refresh_token", "token_type"}),
+        ("/v1/auth/token", "POST", {"access_token", "refresh_token", "token_type"}),
+        ("/v1/auth/handoff/redeem", "POST", {"access_token", "imperal_id", "email"}),
+        ("/v1/agencies/{agency_id}", "GET", {"agency_id", "display_name"}),
+    ]
+    for path, method, resp_fields in expected_responses:
+        if path not in routes or method not in routes[path]:
+            continue
+        resp = routes[path][method].get("response")
+        assert resp is not None, f"{method} {path} missing response schema in snapshot"
+        missing = resp_fields - set(resp["properties"])
+        assert not missing, f"{method} {path} missing response fields: {sorted(missing)}"
+
+
+def test_all_gateway_clients_share_canonical_headers_and_system_user_guard():
+    """P1-8 & P2-1 contract gate: every consolidated gateway client inherits GatewayClient
+    and produces identical canonical X-Service-Token / X-Acting-User / X-Extension-ID /
+    X-Tenant-ID headers without leaking __system__ or legacy Bearer tokens."""
+    from imperal_sdk._gateway import GatewayClient
+    from imperal_sdk.ai.client import AIClient
+    from imperal_sdk.apps.client import AppsClient
+    from imperal_sdk.billing.client import BillingClient
+    from imperal_sdk.cache.client import CacheClient
+    from imperal_sdk.collab.client import CollabClient
+    from imperal_sdk.conversations.client import ConversationsClient
+    from imperal_sdk.notify.client import NotifyClient
+    from imperal_sdk.rbac.client import RBACClient
+    from imperal_sdk.realtime.client import RealtimeClient
+    from imperal_sdk.signals.client import SignalsClient
+    from imperal_sdk.skeleton.client import SkeletonClient
+    from imperal_sdk.storage.client import StorageClient
+    from imperal_sdk.store.client import StoreClient
+    from imperal_sdk.users.client import UsersClient
+
+    standard_clients = [
+        AppsClient,
+        BillingClient,
+        CollabClient,
+        ConversationsClient,
+        NotifyClient,
+        RBACClient,
+        RealtimeClient,
+        SignalsClient,
+        SkeletonClient,
+        StorageClient,
+        StoreClient,
+        UsersClient,
+    ]
+    for cls in standard_clients:
+        assert issubclass(cls, GatewayClient), f"{cls.__name__} must inherit GatewayClient"
+        c = cls(
+            gateway_url="http://gw.internal",
+            service_token="svc-tok",
+            user_id="imp_u_alice",
+            extension_id="ext-demo",
+            tenant_id="tenant-1",
+        )
+        hdrs = c._headers()
+        assert hdrs.get("X-Service-Token") == "svc-tok", f"{cls.__name__} missing X-Service-Token"
+        assert hdrs.get("X-Acting-User") == "imp_u_alice", f"{cls.__name__} missing X-Acting-User"
+        assert hdrs.get("X-Extension-ID") == "ext-demo", f"{cls.__name__} missing X-Extension-ID"
+        assert hdrs.get("X-Tenant-ID") == "tenant-1", f"{cls.__name__} missing X-Tenant-ID"
+        assert "Authorization" not in hdrs, f"{cls.__name__} must not send Bearer when service_token is set"
+
+        # System pseudo-identity must never be forwarded as X-Acting-User
+        sys_c = c.for_user("__system__")
+        assert "X-Acting-User" not in sys_c._headers(), f"{cls.__name__} leaked __system__ as X-Acting-User"
+
+        # Rebinding for_user must not mutate the original client
+        bob = c.for_user("imp_u_bob")
+        assert bob._headers().get("X-Acting-User") == "imp_u_bob"
+        assert c._headers().get("X-Acting-User") == "imp_u_alice"
+
+    # AIClient & CacheClient use custom constructor signatures but still inherit GatewayClient
+    assert issubclass(AIClient, GatewayClient)
+    ai = AIClient(
+        gateway_url="http://gw.internal",
+        service_token="svc-tok",
+        extension_id="ext-demo",
+        acting_user="imp_u_alice",
+    )
+    ai_hdrs = ai._headers()
+    assert ai_hdrs["X-Service-Token"] == "svc-tok"
+    assert ai_hdrs["X-Acting-User"] == "imp_u_alice"
+    assert ai_hdrs["X-Extension-ID"] == "ext-demo"
+    assert "X-Acting-User" not in ai.for_user("__system__")._headers()
+
+    assert issubclass(CacheClient, GatewayClient)
+    cache = CacheClient(
+        app_id="ext-demo",
+        user_id="imp_u_alice",
+        gw_url="http://gw.internal",
+        service_token="svc-tok",
+        call_token="call-tok",
+    )
+    cache_hdrs = cache._headers()
+    assert cache_hdrs["X-Service-Token"] == "svc-tok"
+    assert cache_hdrs["Authorization"] == "ImperalCallToken call-tok"
+    assert cache_hdrs["X-Acting-User"] == "imp_u_alice"
+    assert cache_hdrs["X-Extension-ID"] == "ext-demo"
+

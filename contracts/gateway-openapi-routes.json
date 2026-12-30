@@ -1,6 +1,6 @@
 {
-  "http_path_count": 439,
-  "openapi_sha256": "e0d40510dd166fdd30500a9bc66399261d156aa19a11104a30081e4cde777c5c",
+  "http_path_count": 454,
+  "openapi_sha256": "f9659398db92ca64510af14dd752b3fc30c3c8c88d458b9790339182114aae26",
   "routes": {
     "/api/v1/signals/emit": {
       "POST": {
@@ -317,6 +317,22 @@
             "agency_id",
             "display_name"
           ]
+        },
+        "response": {
+          "properties": [
+            "agency_id",
+            "created_at",
+            "display_name",
+            "domain",
+            "settings",
+            "theme"
+          ],
+          "required": [
+            "agency_id",
+            "created_at",
+            "display_name"
+          ],
+          "status": 201
         }
       }
     },
@@ -324,7 +340,24 @@
       "GET": {}
     },
     "/v1/agencies/{agency_id}": {
-      "GET": {}
+      "GET": {
+        "response": {
+          "properties": [
+            "agency_id",
+            "created_at",
+            "display_name",
+            "domain",
+            "settings",
+            "theme"
+          ],
+          "required": [
+            "agency_id",
+            "created_at",
+            "display_name"
+          ],
+          "status": 200
+        }
+      }
     },
     "/v1/agencies/{agency_id}/settings": {
       "PUT": {
@@ -337,6 +370,22 @@
             "retention_days"
           ],
           "required": []
+        },
+        "response": {
+          "properties": [
+            "agency_id",
+            "created_at",
+            "display_name",
+            "domain",
+            "settings",
+            "theme"
+          ],
+          "required": [
+            "agency_id",
+            "created_at",
+            "display_name"
+          ],
+          "status": 200
         }
       }
     },
@@ -350,6 +399,22 @@
             "radius"
           ],
           "required": []
+        },
+        "response": {
+          "properties": [
+            "agency_id",
+            "created_at",
+            "display_name",
+            "domain",
+            "settings",
+            "theme"
+          ],
+          "required": [
+            "agency_id",
+            "created_at",
+            "display_name"
+          ],
+          "status": 200
         }
       }
     },
@@ -467,6 +532,58 @@
           "required": [
             "label"
           ]
+        },
+        "response": {
+          "properties": [
+            "label",
+            "ok",
+            "session_id",
+            "vault_synced"
+          ],
+          "required": [
+            "label",
+            "session_id"
+          ],
+          "status": 200
+        }
+      }
+    },
+    "/v1/agent/sessions/{session_id}/memory-policy": {
+      "GET": {
+        "query": [
+          "owner_id"
+        ],
+        "response": {
+          "properties": [
+            "memory_access",
+            "ok",
+            "owner_id",
+            "session_id",
+            "source"
+          ],
+          "required": [
+            "memory_access",
+            "owner_id",
+            "session_id"
+          ],
+          "status": 200
+        }
+      },
+      "PATCH": {
+        "response": {
+          "properties": [
+            "memory_access",
+            "ok",
+            "owner_id",
+            "session_id",
+            "source"
+          ],
+          "required": [
+            "memory_access",
+            "owner_id",
+            "session_id"
+          ],
+          "status": 200
         }
       }
     },
@@ -677,6 +794,15 @@
             "redirect_uri",
             "state"
           ]
+        },
+        "response": {
+          "properties": [
+            "code"
+          ],
+          "required": [
+            "code"
+          ],
+          "status": 200
         }
       }
     },
@@ -712,6 +838,25 @@
           "required": [
             "code_challenge"
           ]
+        },
+        "response": {
+          "properties": [
+            "device_code",
+            "expires_in",
+            "interval",
+            "user_code",
+            "verification_uri",
+            "verification_uri_complete"
+          ],
+          "required": [
+            "device_code",
+            "expires_in",
+            "interval",
+            "user_code",
+            "verification_uri",
+            "verification_uri_complete"
+          ],
+          "status": 200
         }
       }
     },
@@ -768,6 +913,20 @@
             "code_verifier",
             "redirect_uri"
           ]
+        },
+        "response": {
+          "properties": [
+            "access_token",
+            "expires_in",
+            "refresh_token",
+            "token_type"
+          ],
+          "required": [
+            "access_token",
+            "expires_in",
+            "refresh_token"
+          ],
+          "status": 200
         }
       }
     },
@@ -788,6 +947,15 @@
           "required": [
             "email"
           ]
+        },
+        "response": {
+          "properties": [
+            "message"
+          ],
+          "required": [
+            "message"
+          ],
+          "status": 200
         }
       }
     },
@@ -798,6 +966,19 @@
             "next_path"
           ],
           "required": []
+        },
+        "response": {
+          "properties": [
+            "code",
+            "expires_in",
+            "next_path"
+          ],
+          "required": [
+            "code",
+            "expires_in",
+            "next_path"
+          ],
+          "status": 200
         }
       }
     },
@@ -812,6 +993,31 @@
           "required": [
             "code"
           ]
+        },
+        "response": {
+          "properties": [
+            "access_token",
+            "attributes",
+            "email",
+            "expires_in",
+            "imperal_id",
+            "next_path",
+            "refresh_token",
+            "role",
+            "session_id",
+            "tenant_id",
+            "token_type"
+          ],
+          "required": [
+            "access_token",
+            "email",
+            "expires_in",
+            "imperal_id",
+            "refresh_token",
+            "role",
+            "tenant_id"
+          ],
+          "status": 200
         }
       }
     },
@@ -834,6 +1040,20 @@
             "email",
             "password"
           ]
+        },
+        "response": {
+          "properties": [
+            "access_token",
+            "expires_in",
+            "refresh_token",
+            "token_type"
+          ],
+          "required": [
+            "access_token",
+            "expires_in",
+            "refresh_token"
+          ],
+          "status": 200
         }
       }
     },
@@ -890,11 +1110,49 @@
           "required": [
             "refresh_token"
           ]
+        },
+        "response": {
+          "properties": [
+            "message"
+          ],
+          "required": [
+            "message"
+          ],
+          "status": 200
         }
       }
     },
     "/v1/auth/me": {
-      "GET": {}
+      "GET": {
+        "response": {
+          "properties": [
+            "agency_id",
+            "attributes",
+            "auth_method",
+            "can_self_delete",
+            "cases_user_id",
+            "created_at",
+            "email",
+            "imperal_id",
+            "is_active",
+            "is_protected_owner",
+            "last_login",
+            "org_id",
+            "role",
+            "scopes",
+            "tenant_id"
+          ],
+          "required": [
+            "auth_method",
+            "created_at",
+            "email",
+            "imperal_id",
+            "role",
+            "tenant_id"
+          ],
+          "status": 200
+        }
+      }
     },
     "/v1/auth/me/change-password": {
       "POST": {
@@ -907,6 +1165,15 @@
             "current_password",
             "new_password"
           ]
+        },
+        "response": {
+          "properties": [
+            "message"
+          ],
+          "required": [
+            "message"
+          ],
+          "status": 200
         }
       }
     },
@@ -928,6 +1195,20 @@
           "required": [
             "refresh_token"
           ]
+        },
+        "response": {
+          "properties": [
+            "access_token",
+            "expires_in",
+            "refresh_token",
+            "token_type"
+          ],
+          "required": [
+            "access_token",
+            "expires_in",
+            "refresh_token"
+          ],
+          "status": 200
         }
       }
     },
@@ -943,6 +1224,20 @@
             "email",
             "password"
           ]
+        },
+        "response": {
+          "properties": [
+            "access_token",
+            "expires_in",
+            "refresh_token",
+            "token_type"
+          ],
+          "required": [
+            "access_token",
+            "expires_in",
+            "refresh_token"
+          ],
+          "status": 201
         }
       }
     },
@@ -956,6 +1251,15 @@
           "required": [
             "email"
           ]
+        },
+        "response": {
+          "properties": [
+            "message"
+          ],
+          "required": [
+            "message"
+          ],
+          "status": 200
         }
       }
     },
@@ -970,11 +1274,30 @@
             "new_password",
             "token"
           ]
+        },
+        "response": {
+          "properties": [
+            "message"
+          ],
+          "required": [
+            "message"
+          ],
+          "status": 200
         }
       }
     },
     "/v1/auth/sessions": {
-      "GET": {}
+      "GET": {
+        "response": {
+          "properties": [
+            "sessions"
+          ],
+          "required": [
+            "sessions"
+          ],
+          "status": 200
+        }
+      }
     },
     "/v1/auth/sessions/current/device-key": {
       "DELETE": {},
@@ -1028,6 +1351,15 @@
             "user_agent"
           ],
           "required": []
+        },
+        "response": {
+          "properties": [
+            "session_id"
+          ],
+          "required": [
+            "session_id"
+          ],
+          "status": 200
         }
       }
     },
@@ -1041,7 +1373,17 @@
       "POST": {}
     },
     "/v1/auth/sessions/{session_id}/valid": {
-      "GET": {}
+      "GET": {
+        "response": {
+          "properties": [
+            "valid"
+          ],
+          "required": [
+            "valid"
+          ],
+          "status": 200
+        }
+      }
     },
     "/v1/auth/signup": {
       "POST": {
@@ -1065,6 +1407,23 @@
             "nickname",
             "password"
           ]
+        },
+        "response": {
+          "properties": [
+            "email",
+            "email_verified",
+            "imperal_id",
+            "message",
+            "status_token"
+          ],
+          "required": [
+            "email",
+            "email_verified",
+            "imperal_id",
+            "message",
+            "status_token"
+          ],
+          "status": 201
         }
       }
     },
@@ -1256,7 +1615,19 @@
       }
     },
     "/v1/billing/auto-topup": {
-      "GET": {},
+      "GET": {
+        "response": {
+          "properties": [
+            "enabled",
+            "payment_method_id",
+            "recharge_cents",
+            "recharge_tokens",
+            "threshold_pct"
+          ],
+          "required": [],
+          "status": 200
+        }
+      },
       "PUT": {
         "body": {
           "properties": [
@@ -1274,7 +1645,25 @@
       }
     },
     "/v1/billing/balance": {
-      "GET": {}
+      "GET": {
+        "response": {
+          "properties": [
+            "balance",
+            "cap",
+            "included_tokens",
+            "plan",
+            "status"
+          ],
+          "required": [
+            "balance",
+            "cap",
+            "included_tokens",
+            "plan",
+            "status"
+          ],
+          "status": 200
+        }
+      }
     },
     "/v1/billing/cancel": {
       "POST": {}
@@ -1420,7 +1809,20 @@
           "period",
           "plan",
           "provider"
-        ]
+        ],
+        "response": {
+          "properties": [
+            "client_secret",
+            "provider",
+            "publishable_key",
+            "redirect_url"
+          ],
+          "required": [
+            "client_secret",
+            "publishable_key"
+          ],
+          "status": 200
+        }
       }
     },
     "/v1/billing/payment-methods/{pm_id}": {
@@ -1449,7 +1851,17 @@
       "GET": {}
     },
     "/v1/billing/portal": {
-      "POST": {}
+      "POST": {
+        "response": {
+          "properties": [
+            "url"
+          ],
+          "required": [
+            "url"
+          ],
+          "status": 200
+        }
+      }
     },
     "/v1/billing/pricing-schema": {
       "GET": {}
@@ -1496,7 +1908,28 @@
       }
     },
     "/v1/billing/subscription": {
-      "GET": {}
+      "GET": {
+        "response": {
+          "properties": [
+            "billing_mode",
+            "billing_note",
+            "cancel_at_period_end",
+            "card_required",
+            "contract_amount_cents",
+            "expires_at",
+            "plan",
+            "started_at",
+            "status"
+          ],
+          "required": [
+            "expires_at",
+            "plan",
+            "started_at",
+            "status"
+          ],
+          "status": 200
+        }
+      }
     },
     "/v1/billing/topup": {
       "POST": {
@@ -1513,11 +1946,47 @@
             "price_cents",
             "tokens"
           ]
+        },
+        "response": {
+          "properties": [
+            "client_secret",
+            "payment_intent_id",
+            "provider",
+            "publishable_key",
+            "redirect_url",
+            "requires_action",
+            "succeeded"
+          ],
+          "required": [
+            "client_secret",
+            "payment_intent_id",
+            "publishable_key"
+          ],
+          "status": 200
         }
       }
     },
     "/v1/billing/topup-config": {
-      "GET": {}
+      "GET": {
+        "response": {
+          "properties": [
+            "custom_max_cents",
+            "custom_min_cents",
+            "providers",
+            "publishable_key",
+            "tiers",
+            "token_rate"
+          ],
+          "required": [
+            "custom_max_cents",
+            "custom_min_cents",
+            "publishable_key",
+            "tiers",
+            "token_rate"
+          ],
+          "status": 200
+        }
+      }
     },
     "/v1/billing/topup/confirm": {
       "POST": {
@@ -1532,10 +2001,44 @@
       }
     },
     "/v1/billing/usage": {
-      "GET": {}
+      "GET": {
+        "response": {
+          "properties": [
+            "exceeded",
+            "limits",
+            "plan",
+            "usage"
+          ],
+          "required": [
+            "exceeded",
+            "limits",
+            "plan",
+            "usage"
+          ],
+          "status": 200
+        }
+      }
     },
     "/v1/billing/wallet": {
-      "GET": {}
+      "GET": {
+        "response": {
+          "properties": [
+            "balance",
+            "cap",
+            "included_tokens",
+            "plan",
+            "status"
+          ],
+          "required": [
+            "balance",
+            "cap",
+            "included_tokens",
+            "plan",
+            "status"
+          ],
+          "status": 200
+        }
+      }
     },
     "/v1/billing/wallet/history": {
       "GET": {
@@ -1634,6 +2137,78 @@
     "/v1/chat/projects/{project_id}/members": {
       "GET": {}
     },
+    "/v1/chat/projects/{project_id}/notes": {
+      "GET": {
+        "query": [
+          "owner_id"
+        ]
+      },
+      "POST": {
+        "body": {
+          "properties": [
+            "citations",
+            "owner_id",
+            "tags",
+            "text"
+          ],
+          "required": [
+            "text"
+          ]
+        },
+        "query": [
+          "owner_id"
+        ]
+      }
+    },
+    "/v1/chat/projects/{project_id}/notes/{note_id}": {
+      "DELETE": {
+        "query": [
+          "owner_id"
+        ]
+      },
+      "PATCH": {
+        "body": {
+          "properties": [
+            "citations",
+            "owner_id",
+            "tags",
+            "text"
+          ],
+          "required": []
+        },
+        "query": [
+          "owner_id"
+        ]
+      }
+    },
+    "/v1/chat/projects/{project_id}/repos": {
+      "GET": {
+        "query": [
+          "owner_id"
+        ]
+      },
+      "POST": {
+        "body": {
+          "properties": [
+            "label",
+            "repo_key"
+          ],
+          "required": [
+            "repo_key"
+          ]
+        },
+        "query": [
+          "owner_id"
+        ]
+      }
+    },
+    "/v1/chat/projects/{project_id}/repos/{repo_key}": {
+      "DELETE": {
+        "query": [
+          "owner_id"
+        ]
+      }
+    },
     "/v1/chat/send": {
       "POST": {
         "body": {
@@ -1650,6 +2225,31 @@
           "required": [
             "text"
           ]
+        },
+        "response": {
+          "properties": [
+            "acting_as",
+            "assistant_message_id",
+            "assistant_seq",
+            "client_msg_id",
+            "conversation_id",
+            "message_id",
+            "ok",
+            "owner_id",
+            "surface",
+            "ts",
+            "user_message_id",
+            "user_seq",
+            "workflow_id"
+          ],
+          "required": [
+            "assistant_message_id",
+            "message_id",
+            "surface",
+            "ts",
+            "workflow_id"
+          ],
+          "status": 200
         }
       }
     },
@@ -1725,7 +2325,17 @@
       "POST": {}
     },
     "/v1/connections": {
-      "GET": {},
+      "GET": {
+        "response": {
+          "properties": [
+            "connections"
+          ],
+          "required": [
+            "connections"
+          ],
+          "status": 200
+        }
+      },
       "POST": {
         "body": {
           "properties": [
@@ -1741,6 +2351,32 @@
             "endpoint",
             "username"
           ]
+        },
+        "response": {
+          "properties": [
+            "created_at",
+            "endpoint",
+            "id",
+            "kind",
+            "label",
+            "last_error",
+            "last_error_at",
+            "last_error_code",
+            "last_ok_at",
+            "status",
+            "username"
+          ],
+          "required": [
+            "created_at",
+            "endpoint",
+            "id",
+            "kind",
+            "label",
+            "last_ok_at",
+            "status",
+            "username"
+          ],
+          "status": 200
         }
       }
     },
@@ -1751,7 +2387,19 @@
       "DELETE": {}
     },
     "/v1/connections/{cid}/test": {
-      "POST": {}
+      "POST": {
+        "response": {
+          "properties": [
+            "code",
+            "detail",
+            "ok"
+          ],
+          "required": [
+            "ok"
+          ],
+          "status": 200
+        }
+      }
     },
     "/v1/connectors/telegram/link": {
       "POST": {}
@@ -1777,6 +2425,7 @@
       "POST": {
         "body": {
           "properties": [
+            "owner_id",
             "primary_surface",
             "project_id",
             "title"
@@ -1793,7 +2442,12 @@
       }
     },
     "/v1/conversations/{conversation_id}": {
-      "DELETE": {},
+      "DELETE": {
+        "query": [
+          "force",
+          "owner_id"
+        ]
+      },
       "PATCH": {
         "body": {
           "properties": [
@@ -1885,6 +2539,44 @@
             "display_name",
             "git_url"
           ]
+        },
+        "response": {
+          "properties": [
+            "app_id",
+            "category",
+            "created_at",
+            "description",
+            "developer_id",
+            "display_name",
+            "git_url",
+            "icon",
+            "long_description",
+            "manifest_json",
+            "pricing_config",
+            "pricing_model",
+            "reject_reason",
+            "revenue_split_dev",
+            "short_description",
+            "status",
+            "updated_at"
+          ],
+          "required": [
+            "app_id",
+            "category",
+            "created_at",
+            "description",
+            "developer_id",
+            "display_name",
+            "git_url",
+            "icon",
+            "pricing_config",
+            "pricing_model",
+            "reject_reason",
+            "revenue_split_dev",
+            "status",
+            "updated_at"
+          ],
+          "status": 200
         }
       }
     },
@@ -1900,7 +2592,46 @@
           ]
         }
       },
-      "GET": {},
+      "GET": {
+        "response": {
+          "properties": [
+            "app_id",
+            "category",
+            "created_at",
+            "description",
+            "developer_id",
+            "display_name",
+            "git_url",
+            "icon",
+            "long_description",
+            "manifest_json",
+            "pricing_config",
+            "pricing_model",
+            "reject_reason",
+            "revenue_split_dev",
+            "short_description",
+            "status",
+            "updated_at"
+          ],
+          "required": [
+            "app_id",
+            "category",
+            "created_at",
+            "description",
+            "developer_id",
+            "display_name",
+            "git_url",
+            "icon",
+            "pricing_config",
+            "pricing_model",
+            "reject_reason",
+            "revenue_split_dev",
+            "status",
+            "updated_at"
+          ],
+          "status": 200
+        }
+      },
       "PUT": {
         "body": {
           "properties": [
@@ -1916,6 +2647,44 @@
             "short_description"
           ],
           "required": []
+        },
+        "response": {
+          "properties": [
+            "app_id",
+            "category",
+            "created_at",
+            "description",
+            "developer_id",
+            "display_name",
+            "git_url",
+            "icon",
+            "long_description",
+            "manifest_json",
+            "pricing_config",
+            "pricing_model",
+            "reject_reason",
+            "revenue_split_dev",
+            "short_description",
+            "status",
+            "updated_at"
+          ],
+          "required": [
+            "app_id",
+            "category",
+            "created_at",
+            "description",
+            "developer_id",
+            "display_name",
+            "git_url",
+            "icon",
+            "pricing_config",
+            "pricing_model",
+            "reject_reason",
+            "revenue_split_dev",
+            "status",
+            "updated_at"
+          ],
+          "status": 200
         }
       }
     },
@@ -1945,16 +2714,60 @@
       }
     },
     "/v1/developer/apps/{app_id}/submit": {
-      "POST": {}
+      "POST": {
+        "response": {
+          "properties": [
+            "checks",
+            "status"
+          ],
+          "required": [
+            "checks",
+            "status"
+          ],
+          "status": 200
+        }
+      }
     },
     "/v1/developer/apps/{app_id}/suspend": {
       "POST": {}
     },
     "/v1/developer/earnings": {
-      "GET": {}
+      "GET": {
+        "response": {
+          "properties": [
+            "paid_out",
+            "pending_payout",
+            "total_earnings",
+            "total_platform_share"
+          ],
+          "required": [
+            "paid_out",
+            "pending_payout",
+            "total_earnings",
+            "total_platform_share"
+          ],
+          "status": 200
+        }
+      }
     },
     "/v1/developer/earnings/{app_id}": {
-      "GET": {}
+      "GET": {
+        "response": {
+          "properties": [
+            "action_count",
+            "app_id",
+            "by_period",
+            "total_earnings"
+          ],
+          "required": [
+            "action_count",
+            "app_id",
+            "by_period",
+            "total_earnings"
+          ],
+          "status": 200
+        }
+      }
     },
     "/v1/developer/payouts": {
       "GET": {}
@@ -1972,7 +2785,29 @@
       }
     },
     "/v1/developer/profile": {
-      "GET": {}
+      "GET": {
+        "response": {
+          "properties": [
+            "apps_count",
+            "email",
+            "imperal_id",
+            "nickname",
+            "registered_at",
+            "tier",
+            "total_earnings"
+          ],
+          "required": [
+            "apps_count",
+            "email",
+            "imperal_id",
+            "nickname",
+            "registered_at",
+            "tier",
+            "total_earnings"
+          ],
+          "status": 200
+        }
+      }
     },
     "/v1/developer/register": {
       "POST": {
@@ -2008,7 +2843,36 @@
       }
     },
     "/v1/events/contract": {
-      "GET": {}
+      "GET": {
+        "response": {
+          "properties": [
+            "account_sse_path",
+            "catchup_messages_path",
+            "contract",
+            "control_events",
+            "conversation_actions",
+            "conversation_sse_path",
+            "sample_access_revoked",
+            "sample_account_control",
+            "sample_envelope",
+            "sample_live_activity",
+            "sample_send_response",
+            "sample_session_revoked",
+            "sample_stream_reconnect",
+            "sample_token_expired",
+            "sample_tool_activity",
+            "sample_usage",
+            "sample_user_message",
+            "schema_anchors",
+            "sse_doors",
+            "stream_event_types",
+            "stream_reconnect_reasons",
+            "version"
+          ],
+          "required": [],
+          "status": 200
+        }
+      }
     },
     "/v1/events/stats": {
       "GET": {}
@@ -2053,6 +2917,21 @@
         }
       }
     },
+    "/v1/extensions/{app_id}/batch/stream": {
+      "POST": {
+        "body": {
+          "properties": [
+            "calls",
+            "tenant_id",
+            "user_id"
+          ],
+          "required": [
+            "calls",
+            "user_id"
+          ]
+        }
+      }
+    },
     "/v1/extensions/{app_id}/call": {
       "POST": {
         "body": {
@@ -2066,6 +2945,19 @@
             "function",
             "user_id"
           ]
+        },
+        "response": {
+          "properties": [
+            "data",
+            "error",
+            "status",
+            "summary",
+            "ui"
+          ],
+          "required": [
+            "status"
+          ],
+          "status": 200
         }
       }
     },
@@ -2101,20 +2993,7 @@
           "project_id"
         ]
       },
-      "POST": {
-        "body": {
-          "properties": [
-            "conversation_id",
-            "file",
-            "owner_id",
-            "project_id",
-            "source_app"
-          ],
-          "required": [
-            "file"
-          ]
-        }
-      }
+      "POST": {}
     },
     "/v1/files/signed/{token}": {
       "GET": {}
@@ -2246,6 +3125,19 @@
           "required": [
             "prompt"
           ]
+        },
+        "response": {
+          "properties": [
+            "model",
+            "text",
+            "tokens_used"
+          ],
+          "required": [
+            "model",
+            "text",
+            "tokens_used"
+          ],
+          "status": 200
         }
       }
     },
@@ -2484,6 +3376,66 @@
         }
       }
     },
+    "/v1/internal/billing/plans": {
+      "GET": {
+        "query": [
+          "include_inactive"
+        ]
+      },
+      "POST": {
+        "body": {
+          "properties": [
+            "balance_cap",
+            "credits_rollover",
+            "discount_3yr",
+            "discount_annual",
+            "display_name",
+            "features",
+            "included_tokens",
+            "interval",
+            "is_active",
+            "is_public",
+            "limits",
+            "name",
+            "price",
+            "sort_order",
+            "storage_bytes",
+            "storage_label",
+            "topup_rate",
+            "trial_days"
+          ],
+          "required": [
+            "name"
+          ]
+        }
+      }
+    },
+    "/v1/internal/billing/plans/{plan_id}": {
+      "PUT": {
+        "body": {
+          "properties": [
+            "balance_cap",
+            "credits_rollover",
+            "discount_3yr",
+            "discount_annual",
+            "display_name",
+            "features",
+            "included_tokens",
+            "interval",
+            "is_active",
+            "is_public",
+            "limits",
+            "price",
+            "sort_order",
+            "storage_bytes",
+            "storage_label",
+            "topup_rate",
+            "trial_days"
+          ],
+          "required": []
+        }
+      }
+    },
     "/v1/internal/billing/platform-fees": {
       "GET": {},
       "PUT": {
@@ -2499,6 +3451,20 @@
             "premium",
             "standard"
           ]
+        }
+      }
+    },
+    "/v1/internal/billing/policy": {
+      "GET": {},
+      "PUT": {
+        "body": {
+          "properties": [
+            "requires_plan",
+            "starter_grant_tokens",
+            "starter_unlock_requires_card",
+            "topup_credits_rollover"
+          ],
+          "required": []
         }
       }
     },
@@ -2957,7 +3923,28 @@
         "query": [
           "app_id",
           "tenant_id"
-        ]
+        ],
+        "response": {
+          "properties": [
+            "app_id",
+            "config",
+            "enforced",
+            "role_defaults",
+            "scope",
+            "scope_id",
+            "tenant_id"
+          ],
+          "required": [
+            "app_id",
+            "config",
+            "enforced",
+            "role_defaults",
+            "scope",
+            "scope_id",
+            "tenant_id"
+          ],
+          "status": 200
+        }
       },
       "PUT": {
         "body": {
@@ -2973,7 +3960,28 @@
         "query": [
           "app_id",
           "tenant_id"
-        ]
+        ],
+        "response": {
+          "properties": [
+            "app_id",
+            "config",
+            "enforced",
+            "role_defaults",
+            "scope",
+            "scope_id",
+            "tenant_id"
+          ],
+          "required": [
+            "app_id",
+            "config",
+            "enforced",
+            "role_defaults",
+            "scope",
+            "scope_id",
+            "tenant_id"
+          ],
+          "status": 200
+        }
       }
     },
     "/v1/internal/contracts/focus": {
@@ -3217,19 +4225,7 @@
       }
     },
     "/v1/internal/storage/upload": {
-      "POST": {
-        "body": {
-          "properties": [
-            "extension_id",
-            "file",
-            "path",
-            "tenant_id"
-          ],
-          "required": [
-            "file"
-          ]
-        }
-      }
+      "POST": {}
     },
     "/v1/internal/store": {
       "POST": {
@@ -3248,6 +4244,24 @@
             "tenant_id",
             "user_id"
           ]
+        },
+        "response": {
+          "properties": [
+            "collection",
+            "created_at",
+            "data",
+            "etag",
+            "id",
+            "updated_at"
+          ],
+          "required": [
+            "collection",
+            "created_at",
+            "data",
+            "id",
+            "updated_at"
+          ],
+          "status": 201
         }
       }
     },
@@ -3284,7 +4298,18 @@
           "extension_id",
           "limit",
           "tenant_id"
-        ]
+        ],
+        "response": {
+          "properties": [
+            "next_cursor",
+            "truncated",
+            "user_ids"
+          ],
+          "required": [
+            "user_ids"
+          ],
+          "status": 200
+        }
       }
     },
     "/v1/internal/store/{collection}/query": {
@@ -3320,7 +4345,25 @@
         "query": [
           "extension_id",
           "tenant_id"
-        ]
+        ],
+        "response": {
+          "properties": [
+            "collection",
+            "created_at",
+            "data",
+            "etag",
+            "id",
+            "updated_at"
+          ],
+          "required": [
+            "collection",
+            "created_at",
+            "data",
+            "id",
+            "updated_at"
+          ],
+          "status": 200
+        }
       },
       "PATCH": {
         "body": {
@@ -3338,7 +4381,25 @@
         },
         "query": [
           "user_id"
-        ]
+        ],
+        "response": {
+          "properties": [
+            "collection",
+            "created_at",
+            "data",
+            "etag",
+            "id",
+            "updated_at"
+          ],
+          "required": [
+            "collection",
+            "created_at",
+            "data",
+            "id",
+            "updated_at"
+          ],
+          "status": 200
+        }
       }
     },
     "/v1/internal/surfaces/{user_id}": {
@@ -3421,6 +4482,26 @@
           "required": [
             "name"
           ]
+        },
+        "response": {
+          "properties": [
+            "created_at",
+            "id",
+            "key",
+            "key_prefix",
+            "name",
+            "notice",
+            "scopes"
+          ],
+          "required": [
+            "created_at",
+            "id",
+            "key",
+            "key_prefix",
+            "name",
+            "scopes"
+          ],
+          "status": 201
         }
       }
     },
@@ -3756,7 +4837,32 @@
       }
     },
     "/v1/memory/all": {
-      "GET": {}
+      "GET": {
+        "query": [
+          "agent_id",
+          "conversation_id",
+          "owner_id",
+          "project_id"
+        ]
+      }
+    },
+    "/v1/memory/authorize": {
+      "POST": {
+        "body": {
+          "properties": [
+            "agent_session_id",
+            "op",
+            "owner_id",
+            "project_id",
+            "repo_key",
+            "target_kind",
+            "viewer_id"
+          ],
+          "required": [
+            "target_kind"
+          ]
+        }
+      }
     },
     "/v1/memory/code/contracts": {
       "GET": {
@@ -3906,7 +5012,14 @@
       }
     },
     "/v1/memory/facts": {
-      "GET": {},
+      "GET": {
+        "query": [
+          "agent_id",
+          "conversation_id",
+          "owner_id",
+          "project_id"
+        ]
+      },
       "POST": {
         "body": {
           "properties": [
@@ -3925,6 +5038,7 @@
       "POST": {
         "body": {
           "properties": [
+            "force",
             "key",
             "project_id",
             "what"
@@ -4050,6 +5164,27 @@
         ]
       }
     },
+    "/v1/memory/preferences": {
+      "GET": {},
+      "PATCH": {
+        "body": {
+          "properties": [
+            "default_agent_policy",
+            "default_share_policy"
+          ],
+          "required": []
+        }
+      },
+      "PUT": {
+        "body": {
+          "properties": [
+            "default_agent_policy",
+            "default_share_policy"
+          ],
+          "required": []
+        }
+      }
+    },
     "/v1/memory/repo": {
       "DELETE": {
         "query": [
@@ -4089,6 +5224,32 @@
           "conversation_id",
           "owner_id",
           "project_id"
+        ]
+      }
+    },
+    "/v1/memory/repos/{repo_key}": {
+      "DELETE": {
+        "query": [
+          "owner_id"
+        ]
+      }
+    },
+    "/v1/memory/repos/{repo_key}/notes/{note_ref}": {
+      "DELETE": {
+        "query": [
+          "owner_id"
+        ]
+      },
+      "PATCH": {
+        "body": {
+          "properties": [
+            "citations",
+            "text"
+          ],
+          "required": []
+        },
+        "query": [
+          "owner_id"
         ]
       }
     },
@@ -4262,6 +5423,39 @@
           "required": [
             "name"
           ]
+        },
+        "response": {
+          "properties": [
+            "confirmation_policy",
+            "context_window",
+            "created_at",
+            "default_attributes",
+            "default_extensions",
+            "default_scopes",
+            "display_name",
+            "id",
+            "is_system",
+            "max_concurrent_tasks",
+            "monthly_action_limit",
+            "name",
+            "tenant_id"
+          ],
+          "required": [
+            "confirmation_policy",
+            "context_window",
+            "created_at",
+            "default_attributes",
+            "default_extensions",
+            "default_scopes",
+            "display_name",
+            "id",
+            "is_system",
+            "max_concurrent_tasks",
+            "monthly_action_limit",
+            "name",
+            "tenant_id"
+          ],
+          "status": 201
         }
       }
     },
@@ -4476,12 +5670,75 @@
             "name",
             "tenant_id"
           ]
+        },
+        "response": {
+          "properties": [
+            "allowed_auth_methods",
+            "can_resell",
+            "created_at",
+            "custom_pricing",
+            "db_backend",
+            "features",
+            "id",
+            "is_active",
+            "isolation",
+            "max_connections",
+            "name",
+            "parent_tenant_id",
+            "tenant_id",
+            "ui_config",
+            "updated_at"
+          ],
+          "required": [
+            "allowed_auth_methods",
+            "created_at",
+            "db_backend",
+            "id",
+            "isolation",
+            "max_connections",
+            "name",
+            "tenant_id",
+            "updated_at"
+          ],
+          "status": 201
         }
       }
     },
     "/v1/tenants/{tenant_id}": {
       "DELETE": {},
-      "GET": {},
+      "GET": {
+        "response": {
+          "properties": [
+            "allowed_auth_methods",
+            "can_resell",
+            "created_at",
+            "custom_pricing",
+            "db_backend",
+            "features",
+            "id",
+            "is_active",
+            "isolation",
+            "max_connections",
+            "name",
+            "parent_tenant_id",
+            "tenant_id",
+            "ui_config",
+            "updated_at"
+          ],
+          "required": [
+            "allowed_auth_methods",
+            "created_at",
+            "db_backend",
+            "id",
+            "isolation",
+            "max_connections",
+            "name",
+            "tenant_id",
+            "updated_at"
+          ],
+          "status": 200
+        }
+      },
       "PATCH": {
         "body": {
           "properties": [
@@ -4493,11 +5750,58 @@
             "name"
           ],
           "required": []
+        },
+        "response": {
+          "properties": [
+            "allowed_auth_methods",
+            "can_resell",
+            "created_at",
+            "custom_pricing",
+            "db_backend",
+            "features",
+            "id",
+            "is_active",
+            "isolation",
+            "max_connections",
+            "name",
+            "parent_tenant_id",
+            "tenant_id",
+            "ui_config",
+            "updated_at"
+          ],
+          "required": [
+            "allowed_auth_methods",
+            "created_at",
+            "db_backend",
+            "id",
+            "isolation",
+            "max_connections",
+            "name",
+            "tenant_id",
+            "updated_at"
+          ],
+          "status": 200
         }
       }
     },
     "/v1/tenants/{tenant_id}/health": {
-      "GET": {}
+      "GET": {
+        "response": {
+          "properties": [
+            "db_backend",
+            "healthy",
+            "message",
+            "tenant_id"
+          ],
+          "required": [
+            "db_backend",
+            "healthy",
+            "message",
+            "tenant_id"
+          ],
+          "status": 200
+        }
+      }
     },
     "/v1/users": {
       "GET": {
@@ -4525,6 +5829,79 @@
             "email",
             "password"
           ]
+        },
+        "response": {
+          "properties": [
+            "agency_id",
+            "attributes",
+            "auth_method",
+            "cases_user_id",
+            "created_at",
+            "email",
+            "id",
+            "imperal_id",
+            "is_active",
+            "last_login",
+            "nickname",
+            "org_id",
+            "role",
+            "scopes",
+            "scopes_in_force",
+            "tenant_id"
+          ],
+          "required": [
+            "attributes",
+            "auth_method",
+            "created_at",
+            "email",
+            "id",
+            "imperal_id",
+            "is_active",
+            "last_login",
+            "role",
+            "scopes",
+            "tenant_id"
+          ],
+          "status": 201
+        }
+      }
+    },
+    "/v1/users/me": {
+      "DELETE": {
+        "body": {
+          "properties": [
+            "confirm_phrase",
+            "email_code",
+            "password"
+          ],
+          "required": [
+            "confirm_phrase"
+          ]
+        },
+        "response": {
+          "properties": [
+            "deleted",
+            "imperal_id",
+            "permanent",
+            "report"
+          ],
+          "required": [
+            "imperal_id",
+            "report"
+          ],
+          "status": 200
+        }
+      }
+    },
+    "/v1/users/me/delete-code": {
+      "POST": {
+        "response": {
+          "properties": [
+            "expires_in_seconds",
+            "sent"
+          ],
+          "required": [],
+          "status": 200
         }
       }
     },
@@ -4534,7 +5911,42 @@
           "permanent"
         ]
       },
-      "GET": {},
+      "GET": {
+        "response": {
+          "properties": [
+            "agency_id",
+            "attributes",
+            "auth_method",
+            "cases_user_id",
+            "created_at",
+            "email",
+            "id",
+            "imperal_id",
+            "is_active",
+            "last_login",
+            "nickname",
+            "org_id",
+            "role",
+            "scopes",
+            "scopes_in_force",
+            "tenant_id"
+          ],
+          "required": [
+            "attributes",
+            "auth_method",
+            "created_at",
+            "email",
+            "id",
+            "imperal_id",
+            "is_active",
+            "last_login",
+            "role",
+            "scopes",
+            "tenant_id"
+          ],
+          "status": 200
+        }
+      },
       "PATCH": {
         "body": {
           "properties": [
@@ -4545,6 +5957,40 @@
             "scopes"
           ],
           "required": []
+        },
+        "response": {
+          "properties": [
+            "agency_id",
+            "attributes",
+            "auth_method",
+            "cases_user_id",
+            "created_at",
+            "email",
+            "id",
+            "imperal_id",
+            "is_active",
+            "last_login",
+            "nickname",
+            "org_id",
+            "role",
+            "scopes",
+            "scopes_in_force",
+            "tenant_id"
+          ],
+          "required": [
+            "attributes",
+            "auth_method",
+            "created_at",
+            "email",
+            "id",
+            "imperal_id",
+            "is_active",
+            "last_login",
+            "role",
+            "scopes",
+            "tenant_id"
+          ],
+          "status": 200
         }
       }
     },
@@ -4620,13 +6066,16 @@
     },
     "/v1/voice/stt": {
       "POST": {
-        "body": {
+        "response": {
           "properties": [
-            "audio"
+            "duration_s",
+            "lang",
+            "text"
           ],
           "required": [
-            "audio"
-          ]
+            "text"
+          ],
+          "status": 200
         }
       }
     },
@@ -4641,5 +6090,7 @@
     }
   },
   "source": "imperal-auth-gateway:/contracts/gateway-openapi.json",
-  "ws_routes": []
+  "ws_routes": [
+    "/v1/voice/live"
+  ]
 }

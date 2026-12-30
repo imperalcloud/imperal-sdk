@@ -16,9 +16,9 @@ from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, TypeVar
 
 import httpx
-
-from imperal_sdk._shared_http import shared_http
 from pydantic import BaseModel
+
+from imperal_sdk._gateway import GatewayClient
 
 logger = logging.getLogger("imperal_sdk.cache")
 
@@ -64,7 +64,7 @@ def _hash_key(key: str) -> str:
     return hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
 
 
-class CacheClient:
+class CacheClient(GatewayClient):
     """Pydantic-typed short-lived per-user cache.
 
     Values flow through a stable JSON envelope::
@@ -92,27 +92,25 @@ class CacheClient:
             raise ValueError("CacheClient requires app_id")
         if not user_id:
             raise ValueError("CacheClient requires user_id")
+        super().__init__(
+            gateway_url=gw_url,
+            service_token=service_token,
+            user_id=user_id,
+            extension_id=app_id,
+            call_token=call_token,
+        )
         self._app_id = app_id
-        self._user_id = user_id
-        self._gw_url = gw_url.rstrip("/")
-        self._service_token = service_token
-        self._call_token = call_token
+        self._gw_url = self._gateway_url
         self._extension = extension
         self._http = http_client  # optional injection for testing
 
     # ---- helpers ---------------------------------------------------------
 
-    def _headers(self) -> dict[str, str]:
-        h = {"X-Service-Token": self._service_token}
-        if self._call_token:
-            h["Authorization"] = f"ImperalCallToken {self._call_token}"
-        return h
+    def _path(self, model_name: str, key: str) -> str:
+        return f"/v1/internal/extcache/{self._app_id}/{self._user_id}/{model_name}/{_hash_key(key)}"
 
     def _url(self, model_name: str, key: str) -> str:
-        return (
-            f"{self._gw_url}/v1/internal/extcache/"
-            f"{self._app_id}/{self._user_id}/{model_name}/{_hash_key(key)}"
-        )
+        return f"{self._gw_url}{self._path(model_name, key)}"
 
     def _resolve_model_name(self, cls: type) -> str:
         if self._extension is None:
@@ -136,11 +134,16 @@ class CacheClient:
             )
         return name
 
-    async def _request(self, method: str, url: str, **kw) -> httpx.Response:
-        if self._http is not None:
-            return await self._http.request(method, url, **kw)
-        async with shared_http(timeout=_HTTP_TIMEOUT) as client:
-            return await client.request(method, url, **kw)
+    async def _request(self, method: str, path: str, *, extra_headers: dict[str, str] | None = None, content: bytes | None = None, idempotent: bool | None = None) -> httpx.Response:
+        return await self._request_raw(
+            method,
+            path,
+            content=content,
+            timeout=_HTTP_TIMEOUT,
+            extra_headers=extra_headers,
+            idempotent=idempotent,
+            http_client=self._http,
+        )
 
     # ---- public API ------------------------------------------------------
 
@@ -152,11 +155,7 @@ class CacheClient:
                 "(I-CACHE-PYDANTIC-ONLY)"
             )
         model_name = self._resolve_model_name(model)
-        resp = await self._request(
-            "GET",
-            self._url(model_name, key),
-            headers=self._headers(),
-        )
+        resp = await self._request("GET", self._path(model_name, key))
         if resp.status_code == 404:
             return None
         resp.raise_for_status()
@@ -209,8 +208,8 @@ class CacheClient:
             )
         resp = await self._request(
             "PUT",
-            self._url(model_name, key),
-            headers={**self._headers(), "Content-Type": "application/json"},
+            self._path(model_name, key),
+            extra_headers={"Content-Type": "application/json"},
             content=body_bytes,
         )
         resp.raise_for_status()
@@ -232,13 +231,8 @@ class CacheClient:
         else:
             models = []
         for model_name in models:
-            url = (
-                f"{self._gw_url}/v1/internal/extcache/"
-                f"{self._app_id}/{self._user_id}/{model_name}/{key_hash}"
-            )
-            resp = await self._request(
-                "DELETE", url, headers=self._headers()
-            )
+            path = f"/v1/internal/extcache/{self._app_id}/{self._user_id}/{model_name}/{key_hash}"
+            resp = await self._request("DELETE", path, idempotent=False)
             if resp.status_code in (200, 204, 404):
                 continue
             resp.raise_for_status()

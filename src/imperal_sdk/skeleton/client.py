@@ -17,12 +17,11 @@ v1.6.0 breaking changes:
 """
 from __future__ import annotations
 from typing import Any
-import httpx
 
-from imperal_sdk._shared_http import shared_http
+from imperal_sdk._gateway import GatewayClient
 
 
-class SkeletonClient:
+class SkeletonClient(GatewayClient):
     """Read-only HTTP client for kernel-persisted skeleton sections."""
 
     def __init__(
@@ -33,32 +32,31 @@ class SkeletonClient:
         user_id: str = "",
         service_token: str = "",
         call_token: str = "",
+        tenant_id: str = "default",
     ):
-        self._gateway_url = gateway_url.rstrip("/")
-        self._token = auth_token or service_token
-        self._extension_id = extension_id
-        self._user_id = user_id
-        self._call_token = call_token
+        eff_token = auth_token or service_token
+        super().__init__(
+            gateway_url=gateway_url,
+            service_token=eff_token,
+            user_id=user_id,
+            extension_id=extension_id,
+            tenant_id=tenant_id,
+            auth_token=eff_token,
+            call_token=call_token,
+        )
 
-    def _headers(self) -> dict:
-        h: dict[str, str] = {"X-Service-Token": self._token}
-        if self._call_token:
-            h["Authorization"] = f"ImperalCallToken {self._call_token}"
-        if self._user_id:
-            h["X-Acting-User"] = self._user_id
-        if self._extension_id:
-            h["X-Extension-ID"] = self._extension_id
-        return h
+    @property
+    def _token(self) -> str:
+        """Backward-compatible alias used by Context._rebuild_skeleton_for."""
+        return self._service_token
 
     async def get(self, section: str) -> Any:
-        async with shared_http() as client:
-            resp = await client.get(
-                f"{self._gateway_url}/v1/internal/skeleton/"
-                f"{self._extension_id}/{self._user_id}/{section}",
-                headers=self._headers(),
-                timeout=10,
-            )
-            if resp.status_code == 404:
-                return None
-            resp.raise_for_status()
-            return resp.json().get("data")
+        resp = await self._request_raw(
+            "GET",
+            f"/v1/internal/skeleton/{self._extension_id}/{self._user_id}/{section}",
+            timeout=10,
+        )
+        if resp.status_code == 404:
+            return None
+        resp.raise_for_status()
+        return resp.json().get("data")

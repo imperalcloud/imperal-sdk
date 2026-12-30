@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 
+import warnings
 from typing import Any, Dict, List, Optional, Union, Literal
 from dataclasses import dataclass, field
 from imperal_sdk.ui.base import UINode, _serialize
@@ -87,6 +88,12 @@ class MorphingState(UINode):
         confirm_label: Optional[str] = None,
         **kwargs: Any,
     ):
+        warnings.warn(
+            "imperal_sdk.ui.liquid.MorphingState is deprecated since 6.20.0; "
+            "use imperal_sdk.views.ViewSpec + @ext.command instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         norm_affordances: List[Dict[str, Any]] = []
         for aff in (affordances or []):
             if isinstance(aff, Affordance):

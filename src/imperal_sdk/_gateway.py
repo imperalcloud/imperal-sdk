@@ -24,6 +24,7 @@ honestly.
 """
 from __future__ import annotations
 
+import copy
 import json as _json
 import logging
 from dataclasses import dataclass
@@ -43,7 +44,31 @@ DEFAULT_TIMEOUT = 15.0
 # HTTP methods safe to retry automatically on transient transport failure.
 # Non-idempotent methods (POST, PATCH, DELETE) must NOT be retried by default
 # to prevent duplicate mutations, charges, or masked delete outcomes.
-_IDEMPOTENT_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "PUT"})
+IDEMPOTENT_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "PUT"})
+_IDEMPOTENT_METHODS = IDEMPOTENT_METHODS
+
+
+def is_idempotent_method(method: str, idempotent: bool | None = None) -> bool:
+    """Single source of truth for whether an HTTP call may be retried."""
+    if idempotent is not None:
+        return bool(idempotent)
+    return method.upper() in IDEMPOTENT_METHODS
+
+
+def raise_for_gateway_status(
+    resp: Any,
+    *,
+    op: str,
+    resource: str = "",
+    detail_ctx: str = "",
+) -> None:
+    """Translate non-2xx Auth Gateway responses into canonical SDK exceptions."""
+    if resp.status_code == 404:
+        raise NotFoundError(resource or op, detail_ctx)
+    if resp.status_code in (401, 403):
+        raise AuthError(_detail(resp) or f"Not permitted: {op}")
+    if resp.status_code >= 400:
+        raise APIError(_detail(resp) or f"{op} failed", resp.status_code)
 
 # Zero-Trust SSE termination event names emitted by Auth Gateway stream_guard.
 ZERO_TRUST_REVOCATION_EVENTS = frozenset({
@@ -148,17 +173,34 @@ class GatewayClient:
     to work around.
     """
 
-    __slots__ = ("_gateway_url", "_service_token", "_user_id",
-                 "_extension_id", "_tenant_id")
+    __slots__ = (
+        "_gateway_url",
+        "_service_token",
+        "_user_id",
+        "_extension_id",
+        "_tenant_id",
+        "_auth_token",
+        "_call_token",
+    )
 
-    def __init__(self, gateway_url: str, service_token: str = "",
-                 user_id: str = "", extension_id: str = "",
-                 tenant_id: str = "") -> None:
+    def __init__(
+        self,
+        gateway_url: str,
+        service_token: str = "",
+        user_id: str = "",
+        extension_id: str = "",
+        tenant_id: str = "",
+        *,
+        auth_token: str = "",
+        call_token: str = "",
+    ) -> None:
         self._gateway_url = (gateway_url or "").rstrip("/")
         self._service_token = service_token or ""
         self._user_id = user_id or ""
         self._extension_id = extension_id or ""
         self._tenant_id = tenant_id or ""
+        self._auth_token = auth_token or ""
+        self._call_token = call_token or ""
 
     # -- re-scoping -----------------------------------------------------
 
@@ -167,15 +209,14 @@ class GatewayClient:
 
         Mirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every
         per-user namespace re-scopes the same way. Returns the concrete
-        subclass, not the base, so chained calls keep their real type.
+        subclass, not the base, so chained calls keep their real type and
+        subclass attributes stay intact.
         """
-        if not user_id:
+        uid = (user_id or "").strip() if isinstance(user_id, str) else ""
+        if not uid:
             raise ValueError("for_user() needs a non-empty user_id")
-        clone = self.__class__.__new__(self.__class__)
-        GatewayClient.__init__(
-            clone, self._gateway_url, self._service_token, user_id,
-            self._extension_id, self._tenant_id,
-        )
+        clone = copy.copy(self)
+        clone._user_id = uid
         return clone
 
     @property
@@ -185,17 +226,95 @@ class GatewayClient:
 
     # -- the one call ---------------------------------------------------
 
-    def _headers(self) -> dict:
-        h = {"X-Service-Token": self._service_token}
-        # Only send what we actually know. An empty X-Acting-User is worse
-        # than none: it looks like an answered question.
-        if self._user_id:
-            h["X-Acting-User"] = self._user_id
+    def _headers(self, *, acting_user: str = "") -> dict[str, str]:
+        h: dict[str, str] = {}
+        if self._service_token:
+            h["X-Service-Token"] = self._service_token
+        if self._call_token:
+            h["Authorization"] = f"ImperalCallToken {self._call_token}"
+        elif not self._service_token and self._auth_token:
+            h["Authorization"] = f"Bearer {self._auth_token}"
+        # Only send what we actually know. An empty X-Acting-User or the
+        # pseudo-identity "__system__" is never forwarded as a real user.
+        eff_user = (acting_user or self._user_id or "").strip()
+        if eff_user and eff_user != "__system__":
+            h["X-Acting-User"] = eff_user
         if self._extension_id:
             h["X-Extension-ID"] = self._extension_id
         if self._tenant_id:
             h["X-Tenant-ID"] = self._tenant_id
         return h
+
+    async def _request_raw(
+        self,
+        method: str,
+        path: str,
+        *,
+        params: dict | None = None,
+        json: dict | list | None = None,
+        content: bytes | str | None = None,
+        data: dict | None = None,
+        files: Any | None = None,
+        timeout: float = DEFAULT_TIMEOUT,
+        extra_headers: dict[str, str] | None = None,
+        acting_user: str = "",
+        idempotent: bool | None = None,
+        http_client: Any | None = None,
+        http_factory: Any | None = None,
+    ) -> Any:
+        """Execute one authenticated HTTP request and return the raw httpx.Response.
+
+        Single source of truth for URL resolution, canonical headers,
+        idempotency-guarded transient retries, and shared pool access across
+        all SDK gateway clients.
+        """
+        if not self._gateway_url:
+            raise APIError(
+                "No gateway URL available in this context — the SDK client "
+                "was built without one (typically a mock context).", 0,
+                "no_gateway",
+            )
+
+        method_upper = method.upper()
+        url = f"{self._gateway_url}{path}"
+        op = f"{method_upper} {path}"
+        headers = self._headers(acting_user=acting_user)
+        if extra_headers:
+            headers.update(extra_headers)
+
+        req_kwargs: dict[str, Any] = {"headers": headers}
+        if params is not None:
+            req_kwargs["params"] = params
+        if json is not None:
+            req_kwargs["json"] = json
+        if content is not None:
+            req_kwargs["content"] = content
+        if data is not None:
+            req_kwargs["data"] = data
+        if files is not None:
+            req_kwargs["files"] = files
+
+        async def _dispatch(client: Any) -> Any:
+            if hasattr(client, "request"):
+                return await client.request(method_upper, url, **req_kwargs)
+            # Support minimal test doubles that only expose .get/.post/etc.
+            verb_fn = getattr(client, method_upper.lower())
+            return await verb_fn(url, **req_kwargs)
+
+        should_retry = is_idempotent_method(method_upper, idempotent)
+        pool_factory = http_factory or shared_http
+
+        async def _once():
+            if http_client is not None:
+                return await _dispatch(http_client)
+            async with pool_factory(timeout=timeout) as client:
+                return await _dispatch(client)
+
+        return (
+            await retry_transient(_once, op=op)
+            if should_retry
+            else await _once()
+        )
 
     async def _call(self, method: str, path: str, *,
                     params: dict | None = None,
@@ -230,33 +349,21 @@ class GatewayClient:
             return await transport.request(
                 method_upper, url, headers=headers,
                 params=params, json_data=json, timeout=timeout, op=op,
+                idempotent=idempotent,
             )
 
-        should_retry = (
-            method_upper in _IDEMPOTENT_METHODS
-            if idempotent is None
-            else bool(idempotent)
+        resp = await self._request_raw(
+            method_upper,
+            path,
+            params=params,
+            json=json,
+            timeout=timeout,
+            extra_headers=extra_headers,
+            idempotent=idempotent,
         )
-
-        async def _once():
-            async with shared_http(timeout=timeout) as client:
-                return await client.request(
-                    method_upper, url, params=params, json=json,
-                    headers=headers,
-                )
-
-        resp = (
-            await retry_transient(_once, op=op)
-            if should_retry
-            else await _once()
+        raise_for_gateway_status(
+            resp, op=op, resource=resource or path, detail_ctx=str(params or json or "")
         )
-
-        if resp.status_code == 404:
-            raise NotFoundError(resource or path, str(params or json or ""))
-        if resp.status_code in (401, 403):
-            raise AuthError(_detail(resp) or f"Not permitted: {op}")
-        if resp.status_code >= 400:
-            raise APIError(_detail(resp) or f"{op} failed", resp.status_code)
 
         if not resp.content:
             return {}

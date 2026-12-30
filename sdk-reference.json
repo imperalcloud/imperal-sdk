@@ -1,5 +1,5 @@
 {
-  "sdk_version": "6.21.0",
+  "sdk_version": "6.22.0",
   "symbols": {
     "ActionResult": {
       "action_vocab_safe": false,
@@ -1190,7 +1190,7 @@
     "TrayDef": {
       "action_vocab_safe": false,
       "declarative_capable": false,
-      "description": "System tray item \u2014 icon + badge + optional dropdown panel in the OS top bar.\n\n``zone`` is what makes the tray a structure instead of a row: see\n``ALLOWED_TRAY_ZONES``. ``order`` sorts within the zone (ascending); leave\nit at the default to land after the platform's own items, which reserve\n0-99.\n\nZero-worker declarative mode (v6.20.0): pass ``declarative=True`` with\n``source`` / ``badge_expr`` / ``view_id`` / ``command`` so the host renders\nthe tray directly from Gateway Store/Signals without calling a Python worker.",
+      "description": "System tray item - icon + badge + optional dropdown panel in the OS top bar.\n\n``zone`` is what makes the tray a structure instead of a row: see\n``ALLOWED_TRAY_ZONES``. ``order`` sorts within the zone (ascending); leave\nit at the default to land after the platform's own items, which reserve\n0-99.\n\nZero-worker declarative mode (v6.20.0): pass ``declarative=True`` with\n``source`` / ``badge_expr`` / ``view_id`` / ``command`` so the host renders\nthe tray directly from Gateway Store/Signals without calling a Python worker.",
       "enums": {},
       "kind": "dataclass",
       "params": [
@@ -1610,7 +1610,7 @@
     "ctx.ai.for_user": {
       "action_vocab_safe": false,
       "declarative_capable": false,
-      "description": "Return a copy of this client bound to a different acting-user.",
+      "description": "A copy of this client acting for a different user.\n\nMirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every\nper-user namespace re-scopes the same way. Returns the concrete\nsubclass, not the base, so chained calls keep their real type and\nsubclass attributes stay intact.",
       "enums": {},
       "kind": "client_method",
       "params": [
@@ -1624,7 +1624,7 @@
           }
         }
       ],
-      "returns": "'AIClient'"
+      "returns": null
     },
     "ctx.apps.approve": {
       "action_vocab_safe": false,
@@ -1648,7 +1648,7 @@
     "ctx.apps.for_user": {
       "action_vocab_safe": false,
       "declarative_capable": false,
-      "description": "A copy of this client acting for a different user.\n\nMirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every\nper-user namespace re-scopes the same way. Returns the concrete\nsubclass, not the base, so chained calls keep their real type.",
+      "description": "A copy of this client acting for a different user.\n\nMirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every\nper-user namespace re-scopes the same way. Returns the concrete\nsubclass, not the base, so chained calls keep their real type and\nsubclass attributes stay intact.",
       "enums": {},
       "kind": "client_method",
       "params": [
@@ -1953,6 +1953,25 @@
         }
       ],
       "returns": "SetupIntentResult"
+    },
+    "ctx.billing.for_user": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "A copy of this client acting for a different user.\n\nMirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every\nper-user namespace re-scopes the same way. Returns the concrete\nsubclass, not the base, so chained calls keep their real type and\nsubclass attributes stay intact.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "user_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        }
+      ],
+      "returns": null
     },
     "ctx.billing.get_auto_topup": {
       "action_vocab_safe": false,
@@ -2524,7 +2543,7 @@
     "ctx.collab.for_user": {
       "action_vocab_safe": false,
       "declarative_capable": false,
-      "description": "A copy of this client acting for a different user.\n\nMirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every\nper-user namespace re-scopes the same way. Returns the concrete\nsubclass, not the base, so chained calls keep their real type.",
+      "description": "A copy of this client acting for a different user.\n\nMirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every\nper-user namespace re-scopes the same way. Returns the concrete\nsubclass, not the base, so chained calls keep their real type and\nsubclass attributes stay intact.",
       "enums": {},
       "kind": "client_method",
       "params": [
@@ -3026,7 +3045,7 @@
     "ctx.conversations.for_user": {
       "action_vocab_safe": false,
       "declarative_capable": false,
-      "description": "A copy of this client acting for a different user.\n\nMirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every\nper-user namespace re-scopes the same way. Returns the concrete\nsubclass, not the base, so chained calls keep their real type.",
+      "description": "A copy of this client acting for a different user.\n\nMirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every\nper-user namespace re-scopes the same way. Returns the concrete\nsubclass, not the base, so chained calls keep their real type and\nsubclass attributes stay intact.",
       "enums": {},
       "kind": "client_method",
       "params": [
@@ -3571,7 +3590,7 @@
     "ctx.notify.for_user": {
       "action_vocab_safe": false,
       "declarative_capable": false,
-      "description": "Return a copy of this client bound to a different acting-user.\n\nMirrors ``SecretClient.for_user`` / ``StoreClient.for_user`` so every\nper-user client re-scopes the same way.\n\nWHY THIS EXISTS: ``ctx.as_user(uid)`` requires SYSTEM context\n(``imperal_id == \"__system__\"``) and raises ``RuntimeError`` otherwise.\nA WEBHOOK ctx is ``\"__webhook__\"``, so a webhook that has just resolved\nwhich user an event belongs to had no supported way to notify them \u2014\nextensions instead rebuilt this client from its private attributes.\n\n    # inside a webhook, once you know whose event this is\n    await ctx.notify.for_user(imperal_id)(\"Your payment went through.\")\n\nShallow copy: preserves kernel subclasses and bound state without\ncoupling to this constructor's signature.",
+      "description": "A copy of this client acting for a different user.\n\nMirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every\nper-user namespace re-scopes the same way. Returns the concrete\nsubclass, not the base, so chained calls keep their real type and\nsubclass attributes stay intact.",
       "enums": {},
       "kind": "client_method",
       "params": [
@@ -3585,7 +3604,7 @@
           }
         }
       ],
-      "returns": "'NotifyClient'"
+      "returns": null
     },
     "ctx.notify.send": {
       "action_vocab_safe": false,
@@ -3693,7 +3712,7 @@
     "ctx.rbac.for_user": {
       "action_vocab_safe": false,
       "declarative_capable": false,
-      "description": "A copy of this client acting for a different user.\n\nMirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every\nper-user namespace re-scopes the same way. Returns the concrete\nsubclass, not the base, so chained calls keep their real type.",
+      "description": "A copy of this client acting for a different user.\n\nMirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every\nper-user namespace re-scopes the same way. Returns the concrete\nsubclass, not the base, so chained calls keep their real type and\nsubclass attributes stay intact.",
       "enums": {},
       "kind": "client_method",
       "params": [
@@ -3777,7 +3796,7 @@
     "ctx.realtime.for_user": {
       "action_vocab_safe": false,
       "declarative_capable": false,
-      "description": "A copy of this client acting for a different user.\n\nMirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every\nper-user namespace re-scopes the same way. Returns the concrete\nsubclass, not the base, so chained calls keep their real type.",
+      "description": "A copy of this client acting for a different user.\n\nMirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every\nper-user namespace re-scopes the same way. Returns the concrete\nsubclass, not the base, so chained calls keep their real type and\nsubclass attributes stay intact.",
       "enums": {},
       "kind": "client_method",
       "params": [
@@ -3939,6 +3958,25 @@
       ],
       "returns": "AsyncIterator[SSEFrame]"
     },
+    "ctx.skeleton.for_user": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "A copy of this client acting for a different user.\n\nMirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every\nper-user namespace re-scopes the same way. Returns the concrete\nsubclass, not the base, so chained calls keep their real type and\nsubclass attributes stay intact.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "user_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        }
+      ],
+      "returns": null
+    },
     "ctx.skeleton.get": {
       "action_vocab_safe": false,
       "declarative_capable": false,
@@ -3999,7 +4037,7 @@
     "ctx.storage.for_user": {
       "action_vocab_safe": false,
       "declarative_capable": false,
-      "description": "Return a copy of this client bound to a different acting-user.",
+      "description": "A copy of this client acting for a different user.\n\nMirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every\nper-user namespace re-scopes the same way. Returns the concrete\nsubclass, not the base, so chained calls keep their real type and\nsubclass attributes stay intact.",
       "enums": {},
       "kind": "client_method",
       "params": [
@@ -4013,7 +4051,7 @@
           }
         }
       ],
-      "returns": "'StorageClient'"
+      "returns": null
     },
     "ctx.storage.list": {
       "action_vocab_safe": false,
@@ -4158,7 +4196,7 @@
     "ctx.store.for_user": {
       "action_vocab_safe": false,
       "declarative_capable": false,
-      "description": "Return a copy of this client bound to a different acting-user.\n\nMirrors ``SecretClient.for_user`` so every per-user client re-scopes the\nsame way.\n\nWHY THIS EXISTS: ``ctx.as_user(uid)`` is the normal way to act on\nanother user's data, but it requires SYSTEM context\n(``imperal_id == \"__system__\"``) and raises ``RuntimeError`` for any\nother identity. A WEBHOOK ctx is ``\"__webhook__\"`` \u2014 a different\npseudo-identity \u2014 so a webhook that has just resolved which user an\nevent belongs to could not re-scope at all through the supported API.\n\nExtensions worked around that by constructing a StoreClient by hand out\nof this client's private attributes (``_gateway_url``, ``_auth_token``,\n``_extension_id``, ``_tenant_id``) \u2014 github-connector, telegram-publisher\nand google-drive-connector all carry a copy of that helper. That is a\nprivate surface: it cannot be documented honestly (the docs accuracy\ngate rejects private attributes, correctly) and any change to the\nconstructor breaks every copy silently.\n\n    # inside a webhook, once you know whose event this is\n    user_store = ctx.store.for_user(imperal_id)\n    await user_store.create(\"my_records\", {...})\n\nShallow copy, matching SecretClient: kernel subclasses that override\n``_headers`` and any bound state are preserved without coupling to the\nconstructor's signature.",
+      "description": "A copy of this client acting for a different user.\n\nMirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every\nper-user namespace re-scopes the same way. Returns the concrete\nsubclass, not the base, so chained calls keep their real type and\nsubclass attributes stay intact.",
       "enums": {},
       "kind": "client_method",
       "params": [
@@ -4172,7 +4210,7 @@
           }
         }
       ],
-      "returns": "'StoreClient'"
+      "returns": null
     },
     "ctx.store.get": {
       "action_vocab_safe": true,
@@ -4456,7 +4494,7 @@
     "ctx.users.for_user": {
       "action_vocab_safe": false,
       "declarative_capable": false,
-      "description": "A copy of this client acting for a different user.\n\nMirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every\nper-user namespace re-scopes the same way. Returns the concrete\nsubclass, not the base, so chained calls keep their real type.",
+      "description": "A copy of this client acting for a different user.\n\nMirrors ``StoreClient.for_user`` / ``NotifyClient.for_user`` so every\nper-user namespace re-scopes the same way. Returns the concrete\nsubclass, not the base, so chained calls keep their real type and\nsubclass attributes stay intact.",
       "enums": {},
       "kind": "client_method",
       "params": [

@@ -2,6 +2,14 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.22.0 - 2026-12-30
+
+### Changed
+- **Gateway Client Consolidation (P2-1)**: Consolidated `SignalsClient`, `NotifyClient`, `StorageClient`, `StoreClient`, `BillingClient`, `SkeletonClient`, `CacheClient`, `AIClient`, and `Context.deliver_chat_message` onto the single `GatewayClient` base in `imperal_sdk._gateway`, eliminating duplicate header construction, retry loops, and error handling. All gateway clients enforce canonical `X-Service-Token`, `X-Acting-User` (never leaking `__system__`), `X-Extension-ID`, and `X-Tenant-ID` headers plus immutable `.for_user(...)` rebinding. Aligned `DefaultHttpTransport` retry behavior with the shared retry policy.
+- **Gateway OpenAPI Contract & Gate (P1-8)**: Synced `contracts/gateway-openapi-routes.json` to the live Auth Gateway OpenAPI snapshot (`454` paths, `546` routes, `sha256=f9659398db92`), including response schemas, progressive NDJSON streaming (`POST /v1/extensions/{app_id}/batch/stream`), and internal billing/chat routes. Strengthened `tests/contract/test_gateway_openapi_contract.py` to enforce canonical headers, `__system__` guard, and `.for_user(...)` immutability across all 14 gateway clients.
+- **Monolith Decomposition & Deprecations (P3-2 / P2-4)**: Decomposed `src/imperal_sdk/validator.py` (`1035 -> 269` LOC via `_validator_models.py`, `_validator_chat.py`, `_validator_contract.py`) and `src/imperal_sdk/extension.py` (`1373 -> 1100` LOC via `_extension_defs.py`, `_extension_views.py`) with 100% backward-compatible public re-exports. Added runtime `DeprecationWarning` emissions to legacy UI modules (`ui.liquid`, `ui.stage`, `auto_ui`) pointing to `imperal_sdk.views.ViewSpec` + `@ext.command`.
+- **Artifacts**: Regenerated `sdk-reference.json` and `sdk_claims.json` for `v6.22.0`.
+
 ## 6.21.0 - 2026-12-30
 
 ### Added

@@ -10,6 +10,7 @@
    compatibility and will be removed in SDK 8.0.0.
 """
 import sys
+import warnings
 from typing import Any, Dict, List, Optional, Union
 
 
@@ -22,6 +23,12 @@ def project_to_declarative_ir(data, title=None):
     - Dict with numeric/status values -> Metric Card / Metric Grid.
     - Plain text/markdown -> Markdown Card.
     """
+    warnings.warn(
+        "imperal_sdk.auto_ui.project_to_declarative_ir is deprecated since 6.20.0; "
+        "use imperal_sdk.views.ViewSpec + @ext.command instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     if data is None:
         return None
 

@@ -15,12 +15,13 @@ import abc
 from typing import Any, Dict, Optional, Protocol, runtime_checkable
 import httpx
 
+from imperal_sdk._gateway import (
+    IDEMPOTENT_METHODS as _IDEMPOTENT_METHODS,
+    is_idempotent_method,
+    raise_for_gateway_status,
+)
 from imperal_sdk._http_retry import retry_transient
 from imperal_sdk._shared_http import shared_http
-from imperal_sdk.errors import APIError, AuthError, NotFoundError
-
-
-_IDEMPOTENT_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "PUT"})
 
 
 @runtime_checkable
@@ -60,11 +61,7 @@ class DefaultHttpTransport:
     ) -> Any:
         op_name = op or f"{method} {url}"
         method_upper = method.upper()
-        should_retry = (
-            method_upper in _IDEMPOTENT_METHODS
-            if idempotent is None
-            else bool(idempotent)
-        )
+        should_retry = is_idempotent_method(method_upper, idempotent)
 
         async def _once():
             async with shared_http(timeout=timeout) as client:
@@ -82,12 +79,7 @@ class DefaultHttpTransport:
             else await _once()
         )
 
-        if resp.status_code == 404:
-            raise NotFoundError(f"Resource not found: {op_name}")
-        if resp.status_code in (401, 403):
-            raise AuthError(f"Authentication failed: {resp.status_code} {resp.text}")
-        if resp.status_code >= 400:
-            raise APIError(f"API request failed: {resp.status_code} {resp.text}", resp.status_code)
+        raise_for_gateway_status(resp, op=op_name, resource=op_name)
 
         if resp.content:
             return resp.json()
