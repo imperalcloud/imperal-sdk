@@ -18,7 +18,8 @@ from __future__ import annotations
 import json
 import httpx
 import pytest
-import respx
+
+respx = pytest.importorskip("respx")
 
 import imperal_sdk
 from imperal_sdk._gateway import (
