@@ -1,5 +1,5 @@
 {
-  "sdk_version": "6.23.0",
+  "sdk_version": "6.23.1",
   "symbols": {
     "ActionResult": {
       "action_vocab_safe": false,

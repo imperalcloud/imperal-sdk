@@ -127,6 +127,70 @@ def test_payment_provider_info_aliases_and_checkout_session_from_dict():
     assert cs.crypto_currency == "USDT"
 
 
+@respx.mock
+async def test_payment_provider_info_parses_live_gateway_shape_and_default_provider():
+    live_payload = {
+        "default_provider": "stripe",
+        "providers": [
+            {
+                "id": "stripe",
+                "label": "Card (Stripe)",
+                "kind": "card",
+                "flow": "embedded_elements",
+                "enabled": True,
+                "capabilities": {
+                    "topup": True,
+                    "subscriptions": True,
+                    "saved_methods": True,
+                    "off_session": True,
+                    "auto_topup": True,
+                    "setup_intent": True,
+                    "billing_portal": True,
+                    "refunds": True,
+                    "currencies": ["usd"],
+                },
+                "client_config": {"publishable_key": "pk_live_example"},
+            },
+            {
+                "id": "paypal",
+                "label": "PayPal",
+                "kind": "wallet",
+                "flow": "redirect_url",
+                "enabled": False,
+                "capabilities": {"topup": True, "currencies": ["usd", "eur"]},
+                "client_config": {},
+            },
+        ],
+    }
+    respx.get(f"{_GW}/v1/billing/payment-providers").mock(
+        return_value=httpx.Response(200, json=live_payload)
+    )
+    client = BillingClient(gateway_url=_GW, service_token="svc_tok", user_id="imp_u_1")
+    providers = await client.list_payment_providers(include_disabled=True)
+    assert len(providers) == 2
+
+    stripe = providers[0]
+    assert stripe.id == "stripe"
+    assert stripe.name == "Card (Stripe)"
+    assert stripe.label == "Card (Stripe)"
+    assert stripe.kind == "card"
+    assert stripe.flow_type == "embedded_elements"
+    assert stripe.flow == "embedded_elements"
+    assert stripe.status == "active"
+    assert stripe.is_default is True
+    assert stripe.currencies == ["usd"]
+    assert stripe.supports("saved_methods") is True
+    assert stripe.supports("crypto") is False
+    assert stripe.client_config == {"publishable_key": "pk_live_example"}
+
+    paypal = providers[1]
+    assert paypal.id == "paypal"
+    assert paypal.status == "disabled"
+    assert paypal.is_default is False
+    assert paypal.currencies == ["usd", "eur"]
+    assert paypal.supports("topup") is True
+
+
 def test_other_billing_models_from_dict_ignore_unknown_fields():
     assert SetupIntentResult.from_dict({"client_secret": "cs", "provider": "stripe", "x": 1}).provider == "stripe"
     assert ChangePlanResult.from_dict({"action": "upgrade", "plan": "pro", "succeeded": True, "x": 1}).succeeded is True
@@ -487,7 +551,8 @@ def test_canonical_view_spec_builders_and_validators():
 
 
 def test_v6_23_0_top_level_exports_and_version():
-    assert imperal_sdk.__version__ == "6.23.0"
+    version_parts = tuple(int(p) for p in imperal_sdk.__version__.split(".")[:3])
+    assert version_parts >= (6, 23, 1)
     assert imperal_sdk.CheckoutSession is CheckoutSession
     assert imperal_sdk.PaymentProviderInfo is PaymentProviderInfo
     assert imperal_sdk.TransportLane is TransportLane

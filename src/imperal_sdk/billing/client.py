@@ -219,10 +219,20 @@ class BillingClient(GatewayClient):
             )
             resp.raise_for_status()
             payload = resp.json()
+            default_provider = (
+                payload.get("default_provider") if isinstance(payload, dict) else None
+            )
             items = payload.get("providers", []) if isinstance(payload, dict) else payload
             if not isinstance(items, list):
                 return []
-            return [PaymentProviderInfo.from_dict(p) for p in items if isinstance(p, dict)]
+            providers: list[PaymentProviderInfo] = []
+            for p in items:
+                if not isinstance(p, dict):
+                    continue
+                if default_provider and "is_default" not in p:
+                    p = {**p, "is_default": (p.get("id") or p.get("code")) == default_provider}
+                providers.append(PaymentProviderInfo.from_dict(p))
+            return providers
         except Exception as e:
             log.warning("Billing list_payment_providers failed: %s", e)
             return []

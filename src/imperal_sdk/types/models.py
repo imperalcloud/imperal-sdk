@@ -186,15 +186,17 @@ class PaymentProviderInfo:
     """Result item from ctx.billing.list_payment_providers() (modular billing)."""
     id: str = ""
     name: str = ""
+    kind: str = ""
     enabled: bool = True
     status: str = "active"
     flow_type: str = "embedded_intent"
-    capabilities: list[str] = field(default_factory=list)
+    capabilities: list[str] | dict[str, Any] = field(default_factory=list)
     currencies: list[str] = field(default_factory=list)
     min_amount_cents: int | None = None
     icon: str | None = None
     badge: str | None = None
     is_default: bool = False
+    client_config: dict[str, Any] = field(default_factory=dict)
     metadata: dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -207,6 +209,22 @@ class PaymentProviderInfo:
         """Alias for ``id`` (gateway adapter compatibility)."""
         return self.id
 
+    @property
+    def label(self) -> str:
+        """Alias for ``name`` (live Gateway compatibility)."""
+        return self.name
+
+    @property
+    def flow(self) -> str:
+        """Alias for ``flow_type`` (live Gateway compatibility)."""
+        return self.flow_type
+
+    def supports(self, capability: str) -> bool:
+        """Return True if the provider advertises ``capability`` (list or dict form)."""
+        if isinstance(self.capabilities, Mapping):
+            return bool(self.capabilities.get(capability))
+        return capability in self.capabilities
+
     @classmethod
     def from_dict(cls, data: Mapping[str, Any] | None) -> "PaymentProviderInfo":
         if isinstance(data, Mapping):
@@ -215,6 +233,22 @@ class PaymentProviderInfo:
                 alias_id = normalized.get("code") or normalized.get("provider_id")
                 if alias_id:
                     normalized["id"] = str(alias_id)
+            if not normalized.get("name") and normalized.get("label"):
+                normalized["name"] = str(normalized["label"])
+            if not normalized.get("flow_type") and normalized.get("flow"):
+                normalized["flow_type"] = str(normalized["flow"])
+            if "status" not in normalized and "enabled" in normalized:
+                normalized["status"] = "active" if normalized["enabled"] else "disabled"
+            caps = normalized.get("capabilities")
+            if caps is None:
+                normalized["capabilities"] = []
+            if not normalized.get("currencies") and isinstance(caps, Mapping):
+                cap_currencies = caps.get("currencies")
+                if isinstance(cap_currencies, list):
+                    normalized["currencies"] = list(cap_currencies)
+            if normalized.get("client_config") is None:
+                normalized["client_config"] = {}
+            normalized["is_default"] = bool(normalized.get("is_default", False))
             return _from_dict_dataclass(cls, normalized)
         return _from_dict_dataclass(cls, data)
 

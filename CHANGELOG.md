@@ -2,6 +2,14 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.23.1 - 2027-01-01
+
+### Fixed
+- **Live Gateway `GET /v1/billing/payment-providers` Alignment**:
+  - Extended `PaymentProviderInfo` with `kind`, `client_config`, dict-or-list `capabilities`, `.label` / `.flow` aliases, and `.supports(capability)` helper.
+  - Updated `PaymentProviderInfo.from_dict()` to map live Gateway fields (`label` -> `name`, `flow` -> `flow_type`, nested `capabilities.currencies` -> `currencies`, `enabled` -> `status`) seamlessly alongside Phase 1 aliases.
+  - Updated `BillingClient.list_payment_providers()` to derive `is_default` from top-level `default_provider` when not repeated on individual provider objects.
+
 ## 6.23.0 - 2027-01-01
 
 ### Added
