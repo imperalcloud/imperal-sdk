@@ -1,7 +1,7 @@
 """Imperal Cloud SDK — build extensions for the Imperal platform."""
 from typing import TYPE_CHECKING
 
-__version__ = "6.22.0"
+__version__ = "6.23.0"
 
 # 5.2.2 (2026-06-11): the package root resolves its public surface lazily
 # (PEP 562). The eager imports pulled the HTTP transport (Context / client
@@ -63,13 +63,19 @@ _LAZY_ATTRS = {
     "OracleAuditResult": "imperal_sdk.adversarial_oracle",
     "CrossSurfaceLiveBus": "imperal_sdk.cross_surface_bus",
     "MarathonLiveEvent": "imperal_sdk.cross_surface_bus",
-    # Realtime Sync, Zero-Trust SSE & Coworking Sharing (6.19.6)
+    # Realtime Sync, Zero-Trust SSE, 4 Transport Lanes & Coworking Sharing (6.19.6 / 6.23.0)
     "CollabClient": "imperal_sdk.collab.client",
     "RealtimeClient": "imperal_sdk.realtime.client",
     "REALTIME_SCOPES": "imperal_sdk.realtime.client",
     "normalize_event_scopes": "imperal_sdk.realtime.client",
     "ConditionalResult": "imperal_sdk._gateway",
     "SSEFrame": "imperal_sdk._gateway",
+    "StreamFrameV1": "imperal_sdk._gateway",
+    "MutationReceipt": "imperal_sdk._gateway",
+    "TransportLane": "imperal_sdk._gateway",
+    "TransportLaneSpec": "imperal_sdk._gateway",
+    "TRANSPORT_LANE_SPECS": "imperal_sdk._gateway",
+    "normalize_transport_lane": "imperal_sdk._gateway",
     "ZERO_TRUST_REVOCATION_EVENTS": "imperal_sdk._gateway",
     "with_fresh_token": "imperal_sdk.oauth_tokens",
     "needs_refresh": "imperal_sdk.oauth_tokens",
@@ -107,6 +113,9 @@ _LAZY_ATTRS = {
     "LimitsResult": "imperal_sdk.types",
     "SubscriptionInfo": "imperal_sdk.types",
     "BalanceInfo": "imperal_sdk.types",
+    "PaymentMethod": "imperal_sdk.types",
+    "PaymentProviderInfo": "imperal_sdk.types",
+    "CheckoutSession": "imperal_sdk.types",
     "FileInfo": "imperal_sdk.types",
     "HTTPResponse": "imperal_sdk.types",
     "MeteredEvent": "imperal_sdk.types.metered_event",

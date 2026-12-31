@@ -94,8 +94,14 @@ class DeactivationGuard:
                 if not cursor or str(cursor) == "0":
                     break
             return found
-        # Fallback only for minimal test stubs that do not implement scan/scan_iter
-        return self.redis.keys(pattern) or []
+        # Never fall back to blocking Redis KEYS * — log and return empty if
+        # a client supports neither scan_iter nor scan.
+        logger.error(
+            "Redis client does not support non-blocking scan_iter/scan; "
+            "refusing to run blocking KEYS for pattern '%s'",
+            pattern,
+        )
+        return []
 
     def add_to_blacklist(self, imperal_id: str) -> None:
         """Add user to bounded local blacklist and persistent Redis blacklist if available."""

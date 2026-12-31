@@ -5,6 +5,8 @@ from imperal_sdk.types.chat_result import ChatResult, FunctionCall
 from imperal_sdk.types.models import (
     Document, CompletionResult, LimitsResult, SubscriptionInfo,
     BalanceInfo, FileInfo, HTTPResponse,
+    CheckoutSession, PaymentMethod, PaymentProviderInfo, SetupIntentResult,
+    ChangePlanResult, TopupResult, PaymentRecord, PlanInfo, AutoTopupSettings,
 )
 from imperal_sdk.types.pagination import Page
 from imperal_sdk.types.events import Event, WebhookRequest, WebhookResponse
@@ -45,6 +47,9 @@ __all__ = [
     "ActionResult", "ChatResult", "FunctionCall", "Page",
     "Document", "CompletionResult", "LimitsResult", "SubscriptionInfo",
     "BalanceInfo", "FileInfo", "HTTPResponse",
+    "PaymentMethod", "PaymentProviderInfo", "CheckoutSession",
+    "SetupIntentResult", "ChangePlanResult", "TopupResult",
+    "PaymentRecord", "PlanInfo", "AutoTopupSettings",
     "Event", "WebhookRequest", "WebhookResponse", "HealthStatus",
     "Panel", "Widget", "Command", "ContextMenu", "Setting", "Theme",
     # Cross-boundary platform payloads (v1.5.10+)

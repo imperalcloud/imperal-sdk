@@ -99,7 +99,9 @@ def test_skeleton_access_forbidden_reexported():
 
 def test_context_class_has_no_skeleton_data_attr_assignment():
     """AST-level check: no ``self.skeleton_data = ...`` anywhere in Context."""
-    source = Path("src/imperal_sdk/context.py").read_text()
+    source = (
+        Path(__file__).resolve().parents[1] / "src" / "imperal_sdk" / "context.py"
+    ).read_text(encoding="utf-8")
     tree = ast.parse(source)
     ctx_node = next(
         n for n in ast.walk(tree)

@@ -39,6 +39,7 @@ class GatewayTransport(Protocol):
         timeout: float = 15.0,
         op: str = "",
         idempotent: Optional[bool] = None,
+        lane: Optional[str] = None,
     ) -> Any:
         """Execute one gateway request and return parsed response JSON."""
         ...
@@ -58,13 +59,14 @@ class DefaultHttpTransport:
         timeout: float = 15.0,
         op: str = "",
         idempotent: Optional[bool] = None,
+        lane: Optional[str] = None,
     ) -> Any:
         op_name = op or f"{method} {url}"
         method_upper = method.upper()
-        should_retry = is_idempotent_method(method_upper, idempotent)
+        should_retry = is_idempotent_method(method_upper, idempotent, headers=headers)
 
         async def _once():
-            async with shared_http(timeout=timeout) as client:
+            async with shared_http(timeout=timeout, lane=lane) as client:
                 return await client.request(
                     method_upper,
                     url,
@@ -104,6 +106,7 @@ class OfflineTransport:
         timeout: float = 15.0,
         op: str = "",
         idempotent: Optional[bool] = None,
+        lane: Optional[str] = None,
     ) -> Any:
         self.recorded_requests.append({
             "method": method,
@@ -111,6 +114,7 @@ class OfflineTransport:
             "headers": headers,
             "params": params,
             "json": json_data,
+            "lane": lane,
         })
         for pattern, res in self.responses.items():
             if pattern in url:

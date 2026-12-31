@@ -198,6 +198,39 @@ class MockBilling:
     # by an incomplete mock. Money operations record their calls (rather
     # than silently succeeding) so a test can assert WHAT was attempted.
 
+    async def list_payment_providers(
+        self,
+        *,
+        capability: str | None = None,
+        include_disabled: bool = False,
+        user: Any = None,
+    ) -> list:
+        from imperal_sdk.types.models import PaymentProviderInfo
+
+        providers = getattr(self, "payment_providers", None)
+        if providers is None:
+            providers = [
+                PaymentProviderInfo(
+                    id="stripe",
+                    name="Stripe",
+                    enabled=True,
+                    status="active",
+                    flow_type="embedded_intent",
+                    capabilities=["saved_methods", "auto_topup", "hosted_checkout", "refunds"],
+                    currencies=["usd", "eur"],
+                    is_default=True,
+                )
+            ]
+        out = []
+        for p in providers:
+            item = PaymentProviderInfo.from_dict(p) if isinstance(p, dict) else p
+            if not include_disabled and not getattr(item, "enabled", True):
+                continue
+            if capability and capability not in (getattr(item, "capabilities", None) or []):
+                continue
+            out.append(item)
+        return out
+
     async def list_payment_methods(self, user: Any = None) -> list:
         return list(self.payment_methods)
 
@@ -206,10 +239,18 @@ class MockBilling:
     ) -> list:
         return list(self.payments)[offset : offset + limit]
 
-    async def create_setup_intent(self, user: Any = None) -> SetupIntentResult:
+    async def create_setup_intent(
+        self,
+        user: Any = None,
+        *,
+        provider: str | None = None,
+        plan: str | None = None,
+        period: str | None = None,
+    ) -> SetupIntentResult:
         return SetupIntentResult(
             client_secret="seti_mock_secret",
             publishable_key="pk_test_mock",
+            provider=provider or "stripe",
         )
 
     async def set_default_payment_method(self, pm_id: str, user: Any = None) -> bool:
@@ -225,6 +266,37 @@ class MockBilling:
         ]
         self.calls.append(("remove_payment_method", pm_id))
         return len(self.payment_methods) < before
+
+    async def checkout(
+        self,
+        plan: str,
+        period: str = "monthly",
+        *,
+        provider: str | None = None,
+        purchase_key: str | None = None,
+        idempotency_key: str | None = None,
+        user: Any = None,
+    ):
+        from imperal_sdk.types.models import CheckoutSession
+
+        eff_provider = provider or "stripe"
+        self.calls.append(("checkout", plan, period, eff_provider))
+        return CheckoutSession(
+            provider=eff_provider,
+            mode="embedded_intent" if eff_provider == "stripe" else "redirect_url",
+            client_secret="cs_mock_checkout" if eff_provider == "stripe" else "",
+            publishable_key="pk_test_mock" if eff_provider == "stripe" else "",
+            payment_intent_id="pi_mock_checkout",
+        )
+
+    async def confirm_checkout(
+        self,
+        payment_intent_id: str,
+        *,
+        user: Any = None,
+    ) -> dict:
+        self.calls.append(("confirm_checkout", payment_intent_id))
+        return {"ok": True, "payment_intent_id": payment_intent_id}
 
     async def change_plan(
         self, plan_id: str, period: str = "monthly", user: Any = None
@@ -244,17 +316,20 @@ class MockBilling:
         save_payment_method: bool = True,
         off_session: bool = True,
         user: Any = None,
+        *,
+        provider: str | None = None,
     ) -> TopupResult:
         self.balance += tokens
         self.calls.append(("topup", tokens, price_cents))
         self.payments.append(
             {"type": "topup", "tokens": tokens, "amount_cents": price_cents,
-             "status": "succeeded"}
+             "status": "succeeded", "provider": provider or "stripe"}
         )
         return TopupResult(
             payment_intent_id="pi_mock_topup",
             publishable_key="pk_test_mock",
             succeeded=True,
+            provider=provider or "stripe",
         )
 
     async def create_billing_portal_session(self, user: Any = None) -> str:

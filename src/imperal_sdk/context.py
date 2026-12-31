@@ -15,7 +15,8 @@ if TYPE_CHECKING:
     from imperal_sdk.types.models import (
         Document, CompletionResult, LimitsResult, SubscriptionInfo,
         BalanceInfo, FileInfo, HTTPResponse,
-        SetupIntentResult, ChangePlanResult, TopupResult, AutoTopupSettings,
+        CheckoutSession, PaymentProviderInfo, SetupIntentResult,
+        ChangePlanResult, TopupResult, AutoTopupSettings,
     )
     from imperal_sdk.types.pagination import Page
     from imperal_sdk.files import FilesProtocol
@@ -53,13 +54,52 @@ class BillingProtocol(Protocol):
     async def get_subscription(self) -> SubscriptionInfo: ...
     async def track_usage(self, meter: str, quantity: int = 1, user: Any = None) -> bool: ...
     async def get_balance(self) -> BalanceInfo: ...
+    async def list_payment_providers(
+        self,
+        *,
+        capability: str | None = None,
+        include_disabled: bool = False,
+        user: Any = None,
+    ) -> list[PaymentProviderInfo]: ...
     async def list_payment_methods(self, user: Any = None) -> list: ...
     async def list_payments(self, user: Any = None, limit: int = 50, offset: int = 0) -> list: ...
-    async def create_setup_intent(self, user: Any = None) -> SetupIntentResult: ...
+    async def create_setup_intent(
+        self,
+        user: Any = None,
+        *,
+        provider: str | None = None,
+        plan: str | None = None,
+        period: str | None = None,
+    ) -> SetupIntentResult: ...
     async def set_default_payment_method(self, pm_id: str, user: Any = None) -> bool: ...
     async def remove_payment_method(self, pm_id: str, user: Any = None) -> bool: ...
+    async def checkout(
+        self,
+        plan: str,
+        period: str = "monthly",
+        *,
+        provider: str | None = None,
+        purchase_key: str | None = None,
+        idempotency_key: str | None = None,
+        user: Any = None,
+    ) -> CheckoutSession: ...
+    async def confirm_checkout(
+        self,
+        payment_intent_id: str,
+        *,
+        user: Any = None,
+    ) -> dict: ...
     async def change_plan(self, plan_id: str, period: str = "monthly", user: Any = None) -> ChangePlanResult: ...
-    async def topup(self, tokens: int, price_cents: int, save_payment_method: bool = True, off_session: bool = True, user: Any = None) -> TopupResult: ...
+    async def topup(
+        self,
+        tokens: int,
+        price_cents: int,
+        save_payment_method: bool = True,
+        off_session: bool = True,
+        user: Any = None,
+        *,
+        provider: str | None = None,
+    ) -> TopupResult: ...
     async def create_billing_portal_session(self, user: Any = None) -> str: ...
     async def list_plans(self, user: Any = None) -> list: ...
     async def get_auto_topup(self, user: Any = None) -> AutoTopupSettings: ...

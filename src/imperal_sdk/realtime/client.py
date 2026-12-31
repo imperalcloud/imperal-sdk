@@ -18,7 +18,13 @@ from __future__ import annotations
 
 from typing import Any, AsyncIterator, Iterable
 
-from imperal_sdk._gateway import GatewayClient, SSEFrame, require
+from imperal_sdk._gateway import (
+    GatewayClient,
+    SSEFrame,
+    StreamFrameV1,
+    TransportLane,
+    require,
+)
 
 REALTIME_SCOPES: frozenset[str] = frozenset({
     "conversation",
@@ -29,6 +35,10 @@ REALTIME_SCOPES: frozenset[str] = frozenset({
     "files",
     "billing",
     "system",
+    "tray",
+    "room",
+    "consent",
+    "sync",
 })
 
 _SCOPE_ALIASES: dict[str, str] = {
@@ -100,6 +110,7 @@ class RealtimeClient(GatewayClient):
         last_event_id: str | None = None,
         timeout: float = 300.0,
         stop_on_revocation: bool = True,
+        lane: TransportLane | str | int | None = TransportLane.INTERACTIVE,
     ) -> AsyncIterator[SSEFrame]:
         """Channel A SSE stream (``GET /v1/events/stream``) with strict scope filtering.
 
@@ -129,8 +140,32 @@ class RealtimeClient(GatewayClient):
             timeout=timeout,
             resource="events_stream",
             stop_on_revocation=stop_on_revocation,
+            lane=lane,
         ):
             yield frame
+
+    async def stream_frames_v1(
+        self,
+        *,
+        scopes: Iterable[str] | str | None = None,
+        source_types: Iterable[str] | str | None = None,
+        tenant_id: str | None = None,
+        last_event_id: str | None = None,
+        timeout: float = 300.0,
+        stop_on_revocation: bool = True,
+        lane: TransportLane | str | int | None = TransportLane.INTERACTIVE,
+    ) -> AsyncIterator[StreamFrameV1]:
+        """Consume ``GET /v1/events/stream`` as canonical :class:`StreamFrameV1` envelopes."""
+        async for raw in self.stream_account_events(
+            scopes=scopes,
+            source_types=source_types,
+            tenant_id=tenant_id,
+            last_event_id=last_event_id,
+            timeout=timeout,
+            stop_on_revocation=stop_on_revocation,
+            lane=lane,
+        ):
+            yield raw.to_stream_frame_v1()
 
     async def stream_agent_session(
         self,
@@ -143,6 +178,7 @@ class RealtimeClient(GatewayClient):
         last_event_id: str | None = None,
         timeout: float = 300.0,
         stop_on_revocation: bool = True,
+        lane: TransportLane | str | int | None = TransportLane.INTERACTIVE,
     ) -> AsyncIterator[SSEFrame]:
         """Observe an own or shared agent session stream (``GET /v1/agent/sessions/{session_id}/stream``).
 
@@ -166,5 +202,6 @@ class RealtimeClient(GatewayClient):
             timeout=timeout,
             resource="agent_session_stream",
             stop_on_revocation=stop_on_revocation,
+            lane=lane,
         ):
             yield frame

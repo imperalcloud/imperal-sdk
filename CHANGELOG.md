@@ -2,6 +2,24 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.23.0 - 2027-01-01
+
+### Added
+- **Modular Billing Contract (`BillingClient`, `BillingProtocol`, `MockBilling`)**:
+  - Added `PaymentProviderInfo` (`id` with `code`/`provider_id` aliases, `enabled`, `status`, `flow_type`, `capabilities`, `currencies`, `min_amount_cents`, `icon`, `badge`, `is_default`, `metadata`) and `CheckoutSession` (`provider`, `mode`, `client_secret`, `publishable_key`, `redirect_url`, `crypto_address`, `crypto_amount`, `crypto_currency`, `payment_intent_id`, `expires_at`, `succeeded`, `requires_action`, `metadata`).
+  - Added `ctx.billing.list_payment_providers(capability=..., include_disabled=...)`, `ctx.billing.checkout(plan, period, provider=..., purchase_key=..., idempotency_key=...)`, and `ctx.billing.confirm_checkout(payment_intent_id)`, plus optional `provider` kwargs on `create_setup_intent` and `topup`.
+- **4 Transport Lanes, `StreamFrameV1` & Local-First Mutation Contract (`imperal_sdk._gateway`, `imperal_sdk.realtime`)**:
+  - Added `TransportLane` (`CONTROL=0`, `INTERACTIVE=1`, `DATA=2`, `BACKGROUND=3`), `TransportLaneSpec`, `TRANSPORT_LANE_SPECS`, `normalize_transport_lane`, canonical `X-Imperal-Lane` header emission (`control|interactive|data|background`), and per-lane `httpx.AsyncClient` connection pools in `shared_http`.
+  - Added `StreamFrameV1` (canonical multiplexed envelope with integer `lane` `0..3` and tolerant `from_dict` / `from_sse_frame`) and `RealtimeClient.stream_frames_v1(...)` with `Last-Event-ID` header forwarding and Zero-Trust revocation stop.
+  - Added `MutationReceipt` and `GatewayClient._mutate(...)` enforcing `client_mutation_id`, `Idempotency-Key`, and optimistic concurrency `If-Match` / `ETag`.
+- **Canonical Zero-Worker UI Module (`imperal_sdk.view_spec`)**:
+  - Added `imperal_sdk.view_spec` as the single-source Python builder & validator surface (`store_source`, `command_source`, `signal_source`, `static_source`, `table_view`, `list_view`, `form_view`, `dashboard_view`, `command_result`, `validate_view_spec`, `validate_command_result`) over the canonical `ViewSpec` / `CommandResult` JSON Schemas.
+
+### Fixed
+- **P0 Billing Forward-Compatibility**: Added `provider: str = "stripe"`, `status: str = "active"`, `metadata: dict[str, Any]` and forward-compatible `.from_dict()` constructors across `PaymentMethod`, `PaymentProviderInfo`, `CheckoutSession`, `SetupIntentResult`, `ChangePlanResult`, `TopupResult`, `PaymentRecord`, `PlanInfo`, and `AutoTopupSettings` so additive Gateway fields never crash SDK clients with `TypeError`. Enabled `ConfigDict(extra="ignore")` on Gateway response Pydantic models.
+- **Transport Safety & Lifecycle**: Tightened automatic retries in `GatewayClient` and `DefaultHttpTransport` to `GET`/`HEAD`/`OPTIONS` plus `PUT` only when an explicit `Idempotency-Key` header is present (never blindly retrying `POST`/`PATCH`/`DELETE`). Fixed `_shared_http` event-loop switching to schedule clean `aclose()` of superseded clients.
+- **Packaging & Test Hygiene**: Raised `requires-python = ">=3.10"` in `pyproject.toml` and removed CWD dependency in `tests/test_context_guards.py`.
+
 ## 6.22.0 - 2026-12-30
 
 ### Changed

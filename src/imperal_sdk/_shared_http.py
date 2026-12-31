@@ -41,6 +41,7 @@ log = logging.getLogger(__name__)
 
 _client: Optional[httpx.AsyncClient] = None
 _client_loop: Optional[asyncio.AbstractEventLoop] = None
+_lane_clients: dict[str, tuple[httpx.AsyncClient, Optional[asyncio.AbstractEventLoop]]] = {}
 
 # httpx's own default (5s everywhere) — bare ``AsyncClient()`` call sites
 # keep byte-identical latency budgets; explicit per-request timeouts at the
@@ -51,6 +52,15 @@ _LIMITS = httpx.Limits(
     max_keepalive_connections=10,
     keepalive_expiry=30.0,
 )
+
+# Per-lane connection budgets (Master Spec v1.1 §3.2) so background/data
+# transfers never starve control or interactive traffic.
+_LANE_LIMITS: dict[str, httpx.Limits] = {
+    "control": httpx.Limits(max_connections=32, max_keepalive_connections=12, keepalive_expiry=30.0),
+    "interactive": httpx.Limits(max_connections=32, max_keepalive_connections=12, keepalive_expiry=30.0),
+    "data": httpx.Limits(max_connections=20, max_keepalive_connections=8, keepalive_expiry=30.0),
+    "background": httpx.Limits(max_connections=8, max_keepalive_connections=4, keepalive_expiry=15.0),
+}
 
 
 def _retire_client(
@@ -98,8 +108,13 @@ def _retire_client(
         pass
 
 
-def get_shared_client() -> httpx.AsyncClient:
+def get_shared_client(lane: Optional[str] = None) -> httpx.AsyncClient:
     """Lazy per-process singleton ``httpx.AsyncClient`` (keepalive pool).
+
+    When ``lane`` is one of the 4 canonical transport lanes (``control``,
+    ``interactive``, ``data``, ``background``), returns an isolated pool with
+    that lane's dedicated connection budget so bulk/background traffic never
+    starves control/interactive traffic (Master Spec v1.1 §3.2).
 
     Runtime-agnostic transport guard:
     Pytest-asyncio, Celery workers, and one-off ``asyncio.run`` scripts spin
@@ -112,6 +127,25 @@ def get_shared_client() -> httpx.AsyncClient:
         loop: Optional[asyncio.AbstractEventLoop] = asyncio.get_running_loop()
     except RuntimeError:
         loop = None
+
+    if lane is not None:
+        lane_key = str(lane).strip().lower()
+        limits = _LANE_LIMITS.get(lane_key)
+        if limits is not None:
+            entry = _lane_clients.get(lane_key)
+            cur_client, cur_loop = entry if entry is not None else (None, None)
+            needs_rebuild = False
+            if cur_client is None or cur_client.is_closed:
+                needs_rebuild = True
+            elif loop is not None:
+                if cur_loop is None or cur_loop.is_closed() or loop is not cur_loop:
+                    needs_rebuild = True
+            if needs_rebuild:
+                new_client = httpx.AsyncClient(timeout=_DEFAULT_TIMEOUT, limits=limits)
+                _lane_clients[lane_key] = (new_client, loop)
+                _retire_client(cur_client, cur_loop)
+                return new_client
+            return cur_client  # type: ignore[return-value]
 
     needs_rebuild = False
     if _client is None or _client.is_closed:
@@ -167,23 +201,29 @@ class _TimeoutView:
 
 
 @asynccontextmanager
-async def shared_http(timeout=None) -> AsyncIterator[_TimeoutView]:
+async def shared_http(timeout=None, *, lane: Optional[str] = None) -> AsyncIterator[_TimeoutView]:
     """Drop-in replacement for ``async with httpx.AsyncClient(...)`` that
-    reuses the ONE process-wide keepalive pool. Exiting the block is a
-    no-op — the pool stays warm."""
+    reuses the process-wide (or per-lane) keepalive pool. Exiting the block is
+    a no-op — the pool stays warm."""
     yield _TimeoutView(
-        get_shared_client(),
+        get_shared_client(lane=lane),
         timeout if timeout is not None else _DEFAULT_TIMEOUT,
     )
 
 
 async def aclose() -> None:
-    """Graceful drain of keepalive sockets. Never raises."""
+    """Graceful drain of keepalive sockets (default + all lane pools). Never raises."""
     global _client, _client_loop
-    old_client = _client
+    clients_to_close: list[httpx.AsyncClient] = []
+    if _client is not None:
+        clients_to_close.append(_client)
     _client = None
     _client_loop = None
-    if old_client is not None:
+    for c, _ in _lane_clients.values():
+        if c is not None:
+            clients_to_close.append(c)
+    _lane_clients.clear()
+    for old_client in clients_to_close:
         try:
             await old_client.aclose()
         except Exception as exc:  # noqa: BLE001
@@ -191,9 +231,13 @@ async def aclose() -> None:
 
 
 def reset() -> None:
-    """Test hook: retire and drop the singleton so the next call rebuilds it."""
+    """Test hook: retire and drop the singletons so the next call rebuilds them."""
     global _client, _client_loop
     old_client, old_loop = _client, _client_loop
     _client = None
     _client_loop = None
     _retire_client(old_client, old_loop)
+    lane_snapshot = list(_lane_clients.values())
+    _lane_clients.clear()
+    for lc, ll in lane_snapshot:
+        _retire_client(lc, ll)

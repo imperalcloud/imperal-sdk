@@ -6,13 +6,15 @@ from __future__ import annotations
 
 from typing import Generic, TypeVar
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 T = TypeVar("T")
 
 
 class Page(BaseModel, Generic[T]):
     """Standard paginated response. Used by ALL list operations."""
+
+    model_config = ConfigDict(extra="ignore")
 
     data: list[T]
     cursor: str | None = None

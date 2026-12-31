@@ -13,11 +13,13 @@ equivalent drift-proofing.)
 """
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ListUsersRequest(BaseModel):
     """Shape of SDK's query-param-based GET /v1/internal/store/{coll}/list_users."""
+    model_config = ConfigDict(extra="ignore")
+
     collection: str
     extension_id: str
     tenant_id: str
@@ -26,6 +28,8 @@ class ListUsersRequest(BaseModel):
 
 
 class ListUsersResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
     user_ids: list[str]
     next_cursor: str | None = None
     truncated: bool = False  # reserved; always False for cursor-paginated endpoint

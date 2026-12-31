@@ -5,7 +5,38 @@ BillingProtocol, StorageProtocol, and HTTPProtocol.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import MISSING, dataclass, field, fields
+from typing import Any, Mapping, TypeVar
+
+_ModelT = TypeVar("_ModelT")
+
+
+def _from_dict_dataclass(cls: type[_ModelT], data: Mapping[str, Any] | None) -> _ModelT:
+    """Forward-compatible dataclass constructor that ignores unknown gateway fields.
+
+    Gateway responses evolve additively (new provider fields, metadata, cursors).
+    Unpacking raw JSON via ``cls(**payload)`` crashes older SDK clients with
+    ``TypeError`` the moment the gateway adds any field (e.g. ``PaymentMethod.provider``).
+    This helper keeps only declared dataclass fields and omits ``None`` values
+    for fields that declare a non-``None`` default, preserving defaults safely.
+    """
+    if not isinstance(data, Mapping):
+        return cls()  # type: ignore[call-arg]
+    known = {f.name: f for f in fields(cls)}  # type: ignore[arg-type]
+    cleaned: dict[str, Any] = {}
+    for key, val in data.items():
+        fdef = known.get(key)
+        if fdef is None:
+            continue
+        if val is None:
+            has_non_none_default = (
+                (fdef.default is not MISSING and fdef.default is not None)
+                or (fdef.default_factory is not MISSING)
+            )
+            if has_non_none_default:
+                continue
+        cleaned[key] = val
+    return cls(**cleaned)  # type: ignore[call-arg]
 
 
 @dataclass
@@ -141,13 +172,86 @@ class PaymentMethod:
     exp_month: int = 0
     exp_year: int = 0
     is_default: bool = False
+    provider: str = "stripe"
+    status: str = "active"
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> "PaymentMethod":
+        return _from_dict_dataclass(cls, data)
+
+
+@dataclass
+class PaymentProviderInfo:
+    """Result item from ctx.billing.list_payment_providers() (modular billing)."""
+    id: str = ""
+    name: str = ""
+    enabled: bool = True
+    status: str = "active"
+    flow_type: str = "embedded_intent"
+    capabilities: list[str] = field(default_factory=list)
+    currencies: list[str] = field(default_factory=list)
+    min_amount_cents: int | None = None
+    icon: str | None = None
+    badge: str | None = None
+    is_default: bool = False
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def code(self) -> str:
+        """Alias for ``id`` (gateway/UI compatibility)."""
+        return self.id
+
+    @property
+    def provider_id(self) -> str:
+        """Alias for ``id`` (gateway adapter compatibility)."""
+        return self.id
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> "PaymentProviderInfo":
+        if isinstance(data, Mapping):
+            normalized = dict(data)
+            if not normalized.get("id"):
+                alias_id = normalized.get("code") or normalized.get("provider_id")
+                if alias_id:
+                    normalized["id"] = str(alias_id)
+            return _from_dict_dataclass(cls, normalized)
+        return _from_dict_dataclass(cls, data)
+
+
+@dataclass
+class CheckoutSession:
+    """Unified checkout result from ctx.billing.checkout() across modular payment providers."""
+    provider: str = "stripe"
+    mode: str = "embedded_intent"
+    client_secret: str = ""
+    publishable_key: str = ""
+    redirect_url: str = ""
+    crypto_address: str = ""
+    crypto_amount: str = ""
+    crypto_currency: str = ""
+    payment_intent_id: str = ""
+    expires_at: str | None = None
+    succeeded: bool = False
+    requires_action: bool = False
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> "CheckoutSession":
+        return _from_dict_dataclass(cls, data)
 
 
 @dataclass
 class SetupIntentResult:
-    """Result from ctx.billing.create_setup_intent() — drives a Stripe add-card flow."""
+    """Result from ctx.billing.create_setup_intent() — drives an add-payment-method flow."""
     client_secret: str = ""
     publishable_key: str = ""
+    provider: str = "stripe"
+    redirect_url: str = ""
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> "SetupIntentResult":
+        return _from_dict_dataclass(cls, data)
 
 
 @dataclass
@@ -160,16 +264,28 @@ class ChangePlanResult:
     client_secret: str = ""
     effective_at: str = ""
     pending: bool = False
+    provider: str = ""
+    redirect_url: str = ""
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> "ChangePlanResult":
+        return _from_dict_dataclass(cls, data)
 
 
 @dataclass
 class TopupResult:
-    """Result from ctx.billing.topup() — drives a Stripe Payment Element."""
+    """Result from ctx.billing.topup() — drives a Payment Element or provider redirect."""
     client_secret: str = ""
     payment_intent_id: str = ""
     publishable_key: str = ""
     succeeded: bool = False
     requires_action: bool = False
+    provider: str = "stripe"
+    redirect_url: str = ""
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> "TopupResult":
+        return _from_dict_dataclass(cls, data)
 
 
 @dataclass
@@ -184,6 +300,12 @@ class PaymentRecord:
     created_at: str | None = None
     completed_at: str | None = None
     receipt_url: str = ""
+    provider: str = "stripe"
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> "PaymentRecord":
+        return _from_dict_dataclass(cls, data)
 
 
 @dataclass
@@ -196,6 +318,10 @@ class PlanInfo:
     features: dict = field(default_factory=dict)
     limits: dict = field(default_factory=dict)
 
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> "PlanInfo":
+        return _from_dict_dataclass(cls, data)
+
 
 @dataclass
 class AutoTopupSettings:
@@ -205,3 +331,7 @@ class AutoTopupSettings:
     recharge_tokens: int = 20000
     recharge_cents: int = 2000
     payment_method_id: str = ""
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> "AutoTopupSettings":
+        return _from_dict_dataclass(cls, data)

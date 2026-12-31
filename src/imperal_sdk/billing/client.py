@@ -7,8 +7,9 @@ from typing import Any
 from imperal_sdk._gateway import GatewayClient
 
 from imperal_sdk.types.models import (
-    BalanceInfo, PaymentMethod, SetupIntentResult, ChangePlanResult,
-    TopupResult, PaymentRecord, PlanInfo, AutoTopupSettings,
+    BalanceInfo, CheckoutSession, PaymentMethod, PaymentProviderInfo,
+    SetupIntentResult, ChangePlanResult, TopupResult, PaymentRecord,
+    PlanInfo, AutoTopupSettings,
 )
 
 log = logging.getLogger(__name__)
@@ -191,6 +192,41 @@ class BillingClient(GatewayClient):
 
     # ─── Payment methods + plan changes + top-up + payment history ──────── #
 
+    async def list_payment_providers(
+        self,
+        *,
+        capability: str | None = None,
+        include_disabled: bool = False,
+        user: Any = None,
+    ) -> list[PaymentProviderInfo]:
+        """List configured modular payment providers (Stripe, PayPal, Cryptomus, ...).
+
+        Calls ``GET /v1/billing/payment-providers``. Safe-degrades to ``[]`` on
+        older gateways or transient errors.
+        """
+        try:
+            params: dict[str, Any] = {}
+            if capability:
+                params["capability"] = capability
+            if include_disabled:
+                params["include_disabled"] = True
+            resp = await self._request_raw(
+                "GET",
+                "/v1/billing/payment-providers",
+                params=params or None,
+                timeout=10,
+                acting_user=self._uid(user),
+            )
+            resp.raise_for_status()
+            payload = resp.json()
+            items = payload.get("providers", []) if isinstance(payload, dict) else payload
+            if not isinstance(items, list):
+                return []
+            return [PaymentProviderInfo.from_dict(p) for p in items if isinstance(p, dict)]
+        except Exception as e:
+            log.warning("Billing list_payment_providers failed: %s", e)
+            return []
+
     async def list_payment_methods(self, user: Any = None) -> list[PaymentMethod]:
         uid = self._uid(user)
         try:
@@ -201,7 +237,11 @@ class BillingClient(GatewayClient):
             )
             resp = await self._request_raw("GET", path, timeout=10, acting_user=uid)
             resp.raise_for_status()
-            return [PaymentMethod(**m) for m in resp.json()]
+            payload = resp.json()
+            items = payload.get("payment_methods", []) if isinstance(payload, dict) else payload
+            if not isinstance(items, list):
+                return []
+            return [PaymentMethod.from_dict(m) for m in items if isinstance(m, dict)]
         except Exception as e:
             log.warning("Billing list_payment_methods failed: %s", e)
             return []
@@ -222,26 +262,41 @@ class BillingClient(GatewayClient):
                 acting_user=uid,
             )
             resp.raise_for_status()
-            return [PaymentRecord(**p) for p in resp.json()]
+            payload = resp.json()
+            items = payload.get("payments", []) if isinstance(payload, dict) else payload
+            if not isinstance(items, list):
+                return []
+            return [PaymentRecord.from_dict(p) for p in items if isinstance(p, dict)]
         except Exception as e:
             log.warning("Billing list_payments failed: %s", e)
             return []
 
-    async def create_setup_intent(self, user: Any = None) -> SetupIntentResult:
-        """Add-card SetupIntent. Surfaces errors (the ext needs the client secret)."""
+    async def create_setup_intent(
+        self,
+        user: Any = None,
+        *,
+        provider: str | None = None,
+        plan: str | None = None,
+        period: str | None = None,
+    ) -> SetupIntentResult:
+        """Add-payment-method SetupIntent. Surfaces errors (the ext needs the client secret)."""
+        params: dict[str, Any] = {}
+        if provider:
+            params["provider"] = provider
+        if plan:
+            params["plan"] = plan
+        if period:
+            params["period"] = period
         resp = await self._request_raw(
             "POST",
             "/v1/billing/payment-methods/setup",
+            params=params or None,
             timeout=10,
             acting_user=self._uid(user),
             idempotent=False,
         )
         resp.raise_for_status()
-        d = resp.json()
-        return SetupIntentResult(
-            client_secret=d.get("client_secret", ""),
-            publishable_key=d.get("publishable_key", ""),
-        )
+        return SetupIntentResult.from_dict(resp.json())
 
     async def set_default_payment_method(self, pm_id: str, user: Any = None) -> bool:
         resp = await self._request_raw(
@@ -264,6 +319,58 @@ class BillingClient(GatewayClient):
         resp.raise_for_status()
         return True
 
+    async def checkout(
+        self,
+        plan: str,
+        period: str = "monthly",
+        *,
+        provider: str | None = None,
+        purchase_key: str | None = None,
+        idempotency_key: str | None = None,
+        user: Any = None,
+    ) -> CheckoutSession:
+        """Start a modular checkout session across configured payment providers.
+
+        Calls ``POST /v1/billing/checkout`` and returns a unified
+        :class:`CheckoutSession` (``mode`` = ``embedded_intent`` |
+        ``redirect_url`` | ``crypto_address``). Surfaces errors.
+        """
+        body: dict[str, Any] = {"plan": plan, "period": period}
+        if provider:
+            body["provider"] = provider
+        if purchase_key:
+            body["purchase_key"] = purchase_key
+        extra_headers = {"Idempotency-Key": idempotency_key} if idempotency_key else None
+        resp = await self._request_raw(
+            "POST",
+            "/v1/billing/checkout",
+            json=body,
+            timeout=15,
+            extra_headers=extra_headers,
+            acting_user=self._uid(user),
+            idempotent=False,
+        )
+        resp.raise_for_status()
+        return CheckoutSession.from_dict(resp.json())
+
+    async def confirm_checkout(
+        self,
+        payment_intent_id: str,
+        *,
+        user: Any = None,
+    ) -> dict[str, Any]:
+        """Confirm a completed checkout payment intent via ``POST /v1/billing/checkout/confirm``."""
+        resp = await self._request_raw(
+            "POST",
+            "/v1/billing/checkout/confirm",
+            json={"payment_intent_id": payment_intent_id},
+            timeout=15,
+            acting_user=self._uid(user),
+            idempotent=False,
+        )
+        resp.raise_for_status()
+        return resp.json() if resp.content else {}
+
     async def change_plan(self, plan_id: str, period: str = "monthly", user: Any = None) -> ChangePlanResult:
         """Upgrade (prorated, immediate) / downgrade (scheduled). Surfaces errors."""
         resp = await self._request_raw(
@@ -275,18 +382,18 @@ class BillingClient(GatewayClient):
             idempotent=False,
         )
         resp.raise_for_status()
-        d = resp.json()
-        return ChangePlanResult(
-            action=d.get("action", ""), plan=d.get("plan", ""),
-            succeeded=bool(d.get("succeeded", False)),
-            requires_action=bool(d.get("requires_action", False)),
-            client_secret=d.get("client_secret", ""),
-            effective_at=d.get("effective_at", "") or "",
-            pending=bool(d.get("pending", False)),
-        )
+        return ChangePlanResult.from_dict(resp.json())
 
-    async def topup(self, tokens: int, price_cents: int, save_payment_method: bool = True,
-                    off_session: bool = True, user: Any = None) -> TopupResult:
+    async def topup(
+        self,
+        tokens: int,
+        price_cents: int,
+        save_payment_method: bool = True,
+        off_session: bool = True,
+        user: Any = None,
+        *,
+        provider: str | None = None,
+    ) -> TopupResult:
         """Token top-up PaymentIntent. Surfaces errors.
 
         With ``off_session=True`` (default) the gateway attempts an immediate
@@ -294,28 +401,24 @@ class BillingClient(GatewayClient):
         ``requires_action``. The Element path (``off_session=False``) returns
         the ``client_secret`` instead.
         """
+        body: dict[str, Any] = {
+            "tokens": tokens,
+            "price_cents": price_cents,
+            "save_payment_method": save_payment_method,
+            "off_session": off_session,
+        }
+        if provider:
+            body["provider"] = provider
         resp = await self._request_raw(
             "POST",
             "/v1/billing/topup",
-            json={
-                "tokens": tokens,
-                "price_cents": price_cents,
-                "save_payment_method": save_payment_method,
-                "off_session": off_session,
-            },
+            json=body,
             timeout=15,
             acting_user=self._uid(user),
             idempotent=False,
         )
         resp.raise_for_status()
-        d = resp.json()
-        return TopupResult(
-            client_secret=d.get("client_secret", ""),
-            payment_intent_id=d.get("payment_intent_id", ""),
-            publishable_key=d.get("publishable_key", ""),
-            succeeded=bool(d.get("succeeded", False)),
-            requires_action=bool(d.get("requires_action", False)),
-        )
+        return TopupResult.from_dict(resp.json())
 
     async def create_billing_portal_session(self, user: Any = None) -> str:
         """Create a Stripe Customer Portal session and return its hosted URL.
@@ -337,7 +440,11 @@ class BillingClient(GatewayClient):
                 "GET", "/v1/billing/plans", timeout=10, acting_user=self._uid(user),
             )
             resp.raise_for_status()
-            return [PlanInfo(**p) for p in resp.json()]
+            payload = resp.json()
+            items = payload.get("plans", []) if isinstance(payload, dict) else payload
+            if not isinstance(items, list):
+                return []
+            return [PlanInfo.from_dict(p) for p in items if isinstance(p, dict)]
         except Exception as e:
             log.warning("Billing list_plans failed: %s", e)
             return []
@@ -349,7 +456,7 @@ class BillingClient(GatewayClient):
                 "GET", "/v1/billing/auto-topup", timeout=10, acting_user=self._uid(user),
             )
             resp.raise_for_status()
-            return AutoTopupSettings(**resp.json())
+            return AutoTopupSettings.from_dict(resp.json())
         except Exception as e:
             log.warning("Billing get_auto_topup failed: %s", e)
             return AutoTopupSettings()

@@ -1,5 +1,5 @@
 {
-  "sdk_version": "6.22.0",
+  "sdk_version": "6.23.0",
   "symbols": {
     "ActionResult": {
       "action_vocab_safe": false,
@@ -1916,6 +1916,98 @@
       ],
       "returns": "LimitsResult"
     },
+    "ctx.billing.checkout": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Start a modular checkout session across configured payment providers.\n\nCalls ``POST /v1/billing/checkout`` and returns a unified\n:class:`CheckoutSession` (``mode`` = ``embedded_intent`` |\n``redirect_url`` | ``crypto_address``). Surfaces errors.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "plan",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str",
+          "default": "monthly",
+          "name": "period",
+          "required": false,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "provider",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "purchase_key",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "idempotency_key",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "Any",
+          "default": null,
+          "name": "user",
+          "required": false,
+          "type": {
+            "ref": "Any"
+          }
+        }
+      ],
+      "returns": "CheckoutSession"
+    },
+    "ctx.billing.confirm_checkout": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Confirm a completed checkout payment intent via ``POST /v1/billing/checkout/confirm``.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "payment_intent_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "Any",
+          "default": null,
+          "name": "user",
+          "required": false,
+          "type": {
+            "ref": "Any"
+          }
+        }
+      ],
+      "returns": "dict[str, Any]"
+    },
     "ctx.billing.create_billing_portal_session": {
       "action_vocab_safe": false,
       "declarative_capable": false,
@@ -1938,7 +2030,7 @@
     "ctx.billing.create_setup_intent": {
       "action_vocab_safe": false,
       "declarative_capable": false,
-      "description": "Add-card SetupIntent. Surfaces errors (the ext needs the client secret).",
+      "description": "Add-payment-method SetupIntent. Surfaces errors (the ext needs the client secret).",
       "enums": {},
       "kind": "client_method",
       "params": [
@@ -1949,6 +2041,33 @@
           "required": false,
           "type": {
             "ref": "Any"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "provider",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "plan",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "period",
+          "required": false,
+          "type": {
+            "ref": "str | None"
           }
         }
       ],
@@ -2048,6 +2167,43 @@
         }
       ],
       "returns": "list[PaymentMethod]"
+    },
+    "ctx.billing.list_payment_providers": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "List configured modular payment providers (Stripe, PayPal, Cryptomus, ...).\n\nCalls ``GET /v1/billing/payment-providers``. Safe-degrades to ``[]`` on\nolder gateways or transient errors.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "capability",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "bool",
+          "default": false,
+          "name": "include_disabled",
+          "required": false,
+          "type": {
+            "ref": "bool"
+          }
+        },
+        {
+          "annotation": "Any",
+          "default": null,
+          "name": "user",
+          "required": false,
+          "type": {
+            "ref": "Any"
+          }
+        }
+      ],
+      "returns": "list[PaymentProviderInfo]"
     },
     "ctx.billing.list_payments": {
       "action_vocab_safe": false,
@@ -2304,6 +2460,15 @@
           "required": false,
           "type": {
             "ref": "Any"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "provider",
+          "required": false,
+          "type": {
+            "ref": "str | None"
           }
         }
       ],
@@ -3872,6 +4037,15 @@
           "type": {
             "ref": "bool"
           }
+        },
+        {
+          "annotation": "TransportLane | str | int | None",
+          "default": 1,
+          "name": "lane",
+          "required": false,
+          "type": {
+            "ref": "TransportLane | str | int | None"
+          }
         }
       ],
       "returns": "AsyncIterator[SSEFrame]"
@@ -3954,9 +4128,91 @@
           "type": {
             "ref": "bool"
           }
+        },
+        {
+          "annotation": "TransportLane | str | int | None",
+          "default": 1,
+          "name": "lane",
+          "required": false,
+          "type": {
+            "ref": "TransportLane | str | int | None"
+          }
         }
       ],
       "returns": "AsyncIterator[SSEFrame]"
+    },
+    "ctx.realtime.stream_frames_v1": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Consume ``GET /v1/events/stream`` as canonical :class:`StreamFrameV1` envelopes.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "Iterable[str] | str | None",
+          "default": null,
+          "name": "scopes",
+          "required": false,
+          "type": {
+            "ref": "Iterable[str] | str | None"
+          }
+        },
+        {
+          "annotation": "Iterable[str] | str | None",
+          "default": null,
+          "name": "source_types",
+          "required": false,
+          "type": {
+            "ref": "Iterable[str] | str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "tenant_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "last_event_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "float",
+          "default": 300.0,
+          "name": "timeout",
+          "required": false,
+          "type": {
+            "ref": "float"
+          }
+        },
+        {
+          "annotation": "bool",
+          "default": true,
+          "name": "stop_on_revocation",
+          "required": false,
+          "type": {
+            "ref": "bool"
+          }
+        },
+        {
+          "annotation": "TransportLane | str | int | None",
+          "default": 1,
+          "name": "lane",
+          "required": false,
+          "type": {
+            "ref": "TransportLane | str | int | None"
+          }
+        }
+      ],
+      "returns": "AsyncIterator[StreamFrameV1]"
     },
     "ctx.skeleton.for_user": {
       "action_vocab_safe": false,
