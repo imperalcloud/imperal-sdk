@@ -2,6 +2,24 @@
 
 All notable changes to `imperal-sdk` are documented here.
 
+## 6.24.0 - 2027-01-02
+
+### Added
+- **Auth Gateway `748b43fe` OpenAPI Contract Sync (480 paths)**:
+  - Synced `contracts/gateway-openapi-routes.json` to the canonical Auth Gateway OpenAPI snapshot (`480` HTTP paths, `sha256=948458249b18`), including Zero-Worker ViewSpec, two-phase credit holds, image/voice generation, panel sessions, and conversation pins.
+- **Zero-Worker ViewSpec Conditional Helper (`AppsClient.get_view_spec`)**:
+  - Added `AppsClient.get_view_spec(app_id, *, slot=None, if_none_match="") -> ConditionalResult` over `GET /v1/extensions/{ext_id}/view-spec` with full `ETag` / `If-None-Match` / HTTP `304 Not Modified` support.
+- **Two-Phase Wallet Credit Hold Helpers (`BillingClient`, `BillingProtocol`, `MockBilling`)**:
+  - Added `reserve_hold(...)`, `settle_hold(...)`, `release_hold(...)`, and `expire_holds(...)` over `POST /v1/internal/billing/wallet/hold/{reserve,settle,release,expire}` with full protocol and mock parity.
+
+### Changed
+- **UI Consolidation & Legacy UINode Hardening**:
+  - Removed 3 unused legacy UI layers (`ui.liquid`, `ui.stage`, `auto_ui.py`), leaving `ViewSpec` as the single modern UI path alongside the hardened transitional `UINode` adapter (`MAX_UI_DEPTH=16`, `MAX_UI_NODES=1500`, `MAX_UI_BYTES=256KB`, strict `ui.Html(sandbox=False)` rejection, `https://` / `/v1/files/...` URL allowlist, and strict Imperal design-token `className` allowlist).
+  - Retained `imperal_sdk.sdl` as a deprecated compatibility shim (emitting `DeprecationWarning`, scheduled for removal in `7.0.0`) so existing `<7` extensions migrate smoothly without import breakage.
+  - Verified `@ext.widget()` metadata registration in `self._widgets` and strengthened `tests/contract/test_gateway_openapi_contract.py` to cover headers, query params, request/response schemas, and error codes (`400/401/403/404/409/429`).
+- **CI Matrix Hygiene**:
+  - Aligned `.github/workflows/test.yml` code-graph matrix with `requires-python >= 3.10` and `macos-15` arm64 runners.
+
 ## 6.23.1 - 2027-01-01
 
 ### Fixed

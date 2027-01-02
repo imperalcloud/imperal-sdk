@@ -1,5 +1,5 @@
 {
-  "sdk_version": "6.23.1",
+  "sdk_version": "6.24.0",
   "symbols": {
     "ActionResult": {
       "action_vocab_safe": false,
@@ -1683,6 +1683,43 @@
       ],
       "returns": "dict"
     },
+    "ctx.apps.get_view_spec": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Fetch an extension's Zero-Worker ViewSpec with ETag / HTTP 304 support.\n\nCalls ``GET /v1/extensions/{ext_id}/view-spec`` with optional ``slot``\nfilter and ``If-None-Match`` header. Returns a :class:`ConditionalResult`\nwhose ``not_modified`` flag is ``True`` on HTTP 304.",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "app_id",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "slot",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str",
+          "default": "",
+          "name": "if_none_match",
+          "required": false,
+          "type": {
+            "ref": "str"
+          }
+        }
+      ],
+      "returns": "ConditionalResult"
+    },
     "ctx.apps.list_all": {
       "action_vocab_safe": false,
       "declarative_capable": false,
@@ -2073,6 +2110,25 @@
       ],
       "returns": "SetupIntentResult"
     },
+    "ctx.billing.expire_holds": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Expire stale wallet credit holds past their TTL (``POST /v1/internal/billing/wallet/hold/expire``).",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "int | None",
+          "default": null,
+          "name": "limit",
+          "required": false,
+          "type": {
+            "ref": "int | None"
+          }
+        }
+      ],
+      "returns": "dict"
+    },
     "ctx.billing.for_user": {
       "action_vocab_safe": false,
       "declarative_capable": false,
@@ -2261,6 +2317,34 @@
       ],
       "returns": "list[PlanInfo]"
     },
+    "ctx.billing.release_hold": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Release/refund an unsettled wallet credit hold (``POST /v1/internal/billing/wallet/hold/release``).",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "hold_key",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str",
+          "default": "refund",
+          "name": "reason",
+          "required": false,
+          "type": {
+            "ref": "str"
+          }
+        }
+      ],
+      "returns": "dict"
+    },
     "ctx.billing.remove_payment_method": {
       "action_vocab_safe": false,
       "declarative_capable": false,
@@ -2296,6 +2380,88 @@
       "enums": {},
       "kind": "client_method",
       "params": [
+        {
+          "annotation": "Any",
+          "default": null,
+          "name": "user",
+          "required": false,
+          "type": {
+            "ref": "Any"
+          }
+        }
+      ],
+      "returns": "dict"
+    },
+    "ctx.billing.reserve_hold": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Reserve a credit hold on the user's wallet (``POST /v1/internal/billing/wallet/hold/reserve``).",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "int",
+          "default": null,
+          "name": "amount",
+          "required": true,
+          "type": {
+            "ref": "int"
+          }
+        },
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "hold_key",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "str",
+          "default": "llm",
+          "name": "reason",
+          "required": false,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "int",
+          "default": 300,
+          "name": "ttl_seconds",
+          "required": false,
+          "type": {
+            "ref": "int"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "app_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "turn_id",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "dict[str, Any] | None",
+          "default": null,
+          "name": "metadata",
+          "required": false,
+          "type": {
+            "ref": "dict[str, Any] | None"
+          }
+        },
         {
           "annotation": "Any",
           "default": null,
@@ -2409,6 +2575,52 @@
         }
       ],
       "returns": "bool"
+    },
+    "ctx.billing.settle_hold": {
+      "action_vocab_safe": false,
+      "declarative_capable": false,
+      "description": "Settle a previously reserved wallet credit hold (``POST /v1/internal/billing/wallet/hold/settle``).",
+      "enums": {},
+      "kind": "client_method",
+      "params": [
+        {
+          "annotation": "str",
+          "default": null,
+          "name": "hold_key",
+          "required": true,
+          "type": {
+            "ref": "str"
+          }
+        },
+        {
+          "annotation": "int",
+          "default": null,
+          "name": "actual_amount",
+          "required": true,
+          "type": {
+            "ref": "int"
+          }
+        },
+        {
+          "annotation": "str | None",
+          "default": null,
+          "name": "reason",
+          "required": false,
+          "type": {
+            "ref": "str | None"
+          }
+        },
+        {
+          "annotation": "dict[str, Any] | None",
+          "default": null,
+          "name": "metadata",
+          "required": false,
+          "type": {
+            "ref": "dict[str, Any] | None"
+          }
+        }
+      ],
+      "returns": "dict"
     },
     "ctx.billing.topup": {
       "action_vocab_safe": false,

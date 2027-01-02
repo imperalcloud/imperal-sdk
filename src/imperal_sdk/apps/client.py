@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from imperal_sdk._gateway import GatewayClient, require
+from imperal_sdk._gateway import ConditionalResult, GatewayClient, require
 from imperal_sdk.errors import NotFoundError
 
 
@@ -85,6 +85,33 @@ class AppsClient(GatewayClient):
         app_id = require(app_id, "app_id")
         return await self._call("GET", f"/v1/extensions/{app_id}/users",
                                 resource="app users")
+
+    # -- Zero-Worker ViewSpec --------------------------------------------
+
+    async def get_view_spec(
+        self,
+        app_id: str,
+        *,
+        slot: str | None = None,
+        if_none_match: str = "",
+    ) -> ConditionalResult:
+        """Fetch an extension's Zero-Worker ViewSpec with ETag / HTTP 304 support.
+
+        Calls ``GET /v1/extensions/{ext_id}/view-spec`` with optional ``slot``
+        filter and ``If-None-Match`` header. Returns a :class:`ConditionalResult`
+        whose ``not_modified`` flag is ``True`` on HTTP 304.
+        """
+        app_id = require(app_id, "app_id")
+        params: dict[str, Any] = {}
+        if slot is not None and str(slot).strip():
+            params["slot"] = str(slot).strip()
+        return await self._call_conditional(
+            "GET",
+            f"/v1/extensions/{app_id}/view-spec",
+            params=params or None,
+            if_none_match=if_none_match,
+            resource="extension view-spec",
+        )
 
     # -- moderation ------------------------------------------------------
 

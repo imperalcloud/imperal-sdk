@@ -108,6 +108,33 @@ class BillingProtocol(Protocol):
     async def resume_subscription(self, user: Any = None) -> dict: ...
     async def renew_subscription(self, user: Any = None) -> dict: ...
     async def update_billing_profile(self, profile: dict, user: Any = None) -> bool: ...
+    async def reserve_hold(
+        self,
+        amount: int,
+        hold_key: str,
+        *,
+        reason: str = "llm",
+        ttl_seconds: int = 300,
+        app_id: str | None = None,
+        turn_id: str | None = None,
+        metadata: dict[str, Any] | None = None,
+        user: Any = None,
+    ) -> dict: ...
+    async def settle_hold(
+        self,
+        hold_key: str,
+        actual_amount: int,
+        *,
+        reason: str | None = None,
+        metadata: dict[str, Any] | None = None,
+    ) -> dict: ...
+    async def release_hold(
+        self,
+        hold_key: str,
+        *,
+        reason: str = "refund",
+    ) -> dict: ...
+    async def expire_holds(self, *, limit: int | None = None) -> dict: ...
 
 
 @runtime_checkable

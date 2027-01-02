@@ -161,6 +161,9 @@ def test_gateway_openapi_snapshot_includes_v621_and_response_schemas():
         ("/v1/extensions/{app_id}/batch/stream", "POST", {"calls", "user_id"}),
         ("/v1/internal/billing/plans", "POST", {"name", "price", "interval"}),
         ("/v1/internal/billing/policy", "PUT", {"requires_plan", "starter_grant_tokens"}),
+        ("/v1/internal/billing/wallet/hold/reserve", "POST", {"user_id", "amount", "hold_key", "reason", "ttl_seconds"}),
+        ("/v1/internal/billing/wallet/hold/settle", "POST", {"hold_key", "actual_amount", "reason", "metadata"}),
+        ("/v1/internal/billing/wallet/hold/release", "POST", {"hold_key", "reason"}),
         ("/v1/internal/chat/inject", "POST", {"ext_id", "user_id", "text", "msg_type"}),
     ]:
         assert path in routes, f"Missing route {path} in gateway OpenAPI snapshot"
@@ -175,6 +178,7 @@ def test_gateway_openapi_snapshot_includes_v621_and_response_schemas():
         ("/v1/auth/token", "POST", {"access_token", "refresh_token", "token_type"}),
         ("/v1/auth/handoff/redeem", "POST", {"access_token", "imperal_id", "email"}),
         ("/v1/agencies/{agency_id}", "GET", {"agency_id", "display_name"}),
+        ("/v1/extensions/{ext_id}/view-spec", "GET", {"app_id", "etag", "has_view_spec", "ui_mode", "slots", "views"}),
     ]
     for path, method, resp_fields in expected_responses:
         if path not in routes or method not in routes[path]:
@@ -291,6 +295,8 @@ def test_sdk_query_parameters_match_gateway_openapi_snapshot():
         ("/v1/files", "GET", {"conversation_id", "limit", "owner_id", "project_id"}),
         ("/v1/users", "GET", {"limit", "offset", "role", "scope", "search"}),
         ("/v1/shares", "GET", {"direction", "include_revoked", "resource_type", "resource_id"}),
+        ("/v1/extensions/{ext_id}/view-spec", "GET", {"slot"}),
+        ("/v1/internal/billing/wallet/hold/expire", "POST", {"limit"}),
     ]
     for path, method, expected_params in expected_queries:
         assert path in routes, f"Missing route {path} in gateway OpenAPI snapshot"

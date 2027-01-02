@@ -378,6 +378,59 @@ class MockBilling:
         self.calls.append(("update_billing_profile", dict(profile)))
         return True
 
+    async def reserve_hold(
+        self,
+        amount: int,
+        hold_key: str,
+        *,
+        reason: str = "llm",
+        ttl_seconds: int = 300,
+        app_id: str | None = None,
+        turn_id: str | None = None,
+        metadata: dict[str, Any] | None = None,
+        user: Any = None,
+    ) -> dict:
+        self.calls.append(("reserve_hold", hold_key, int(amount), reason))
+        return {
+            "status": "reserved",
+            "hold_key": hold_key,
+            "amount": int(amount),
+            "reason": reason,
+            "ttl_seconds": int(ttl_seconds),
+        }
+
+    async def settle_hold(
+        self,
+        hold_key: str,
+        actual_amount: int,
+        *,
+        reason: str | None = None,
+        metadata: dict[str, Any] | None = None,
+    ) -> dict:
+        self.calls.append(("settle_hold", hold_key, int(actual_amount), reason))
+        return {
+            "status": "settled",
+            "hold_key": hold_key,
+            "actual_amount": int(actual_amount),
+        }
+
+    async def release_hold(
+        self,
+        hold_key: str,
+        *,
+        reason: str = "refund",
+    ) -> dict:
+        self.calls.append(("release_hold", hold_key, reason))
+        return {
+            "status": "released",
+            "hold_key": hold_key,
+            "reason": reason,
+        }
+
+    async def expire_holds(self, *, limit: int | None = None) -> dict:
+        self.calls.append(("expire_holds", limit))
+        return {"status": "ok", "expired": 0}
+
 
 class MockSkeleton:
     """Mock skeleton client. In-memory sections."""

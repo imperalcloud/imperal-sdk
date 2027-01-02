@@ -84,6 +84,8 @@ class BillingClient(GatewayClient):
             return self._user_id
         if user is None:
             return ""
+        if isinstance(user, str):
+            return user.strip()
         return str(getattr(user, "imperal_id", "") or getattr(user, "id", "") or "")
 
     async def check_limits(self, user: Any = None) -> LimitsResult:
@@ -541,3 +543,111 @@ class BillingClient(GatewayClient):
         )
         resp.raise_for_status()
         return True
+
+    # -- Credit holds (two-phase wallet reserve / settle / release / expire) --
+
+    async def reserve_hold(
+        self,
+        amount: int,
+        hold_key: str,
+        *,
+        reason: str = "llm",
+        ttl_seconds: int = 300,
+        app_id: str | None = None,
+        turn_id: str | None = None,
+        metadata: dict[str, Any] | None = None,
+        user: Any = None,
+    ) -> dict:
+        """Reserve a credit hold on the user's wallet (``POST /v1/internal/billing/wallet/hold/reserve``)."""
+        uid = self._uid(user)
+        if not uid:
+            raise ValueError("reserve_hold() requires a user_id (pass user=... or bind user_id on BillingClient)")
+        key = (hold_key or "").strip()
+        if not key:
+            raise ValueError("reserve_hold() requires a non-empty hold_key")
+        payload: dict[str, Any] = {
+            "user_id": uid,
+            "amount": int(amount),
+            "hold_key": key,
+            "reason": reason,
+            "ttl_seconds": int(ttl_seconds),
+        }
+        if app_id is not None:
+            payload["app_id"] = app_id
+        if turn_id is not None:
+            payload["turn_id"] = turn_id
+        if metadata is not None:
+            payload["metadata"] = metadata
+        resp = await self._request_raw(
+            "POST",
+            "/v1/internal/billing/wallet/hold/reserve",
+            json=payload,
+            timeout=15,
+            acting_user=uid,
+            idempotent=False,
+        )
+        resp.raise_for_status()
+        return resp.json() if resp.content else {}
+
+    async def settle_hold(
+        self,
+        hold_key: str,
+        actual_amount: int,
+        *,
+        reason: str | None = None,
+        metadata: dict[str, Any] | None = None,
+    ) -> dict:
+        """Settle a previously reserved wallet credit hold (``POST /v1/internal/billing/wallet/hold/settle``)."""
+        key = (hold_key or "").strip()
+        if not key:
+            raise ValueError("settle_hold() requires a non-empty hold_key")
+        payload: dict[str, Any] = {
+            "hold_key": key,
+            "actual_amount": int(actual_amount),
+        }
+        if reason is not None:
+            payload["reason"] = reason
+        if metadata is not None:
+            payload["metadata"] = metadata
+        resp = await self._request_raw(
+            "POST",
+            "/v1/internal/billing/wallet/hold/settle",
+            json=payload,
+            timeout=15,
+            idempotent=False,
+        )
+        resp.raise_for_status()
+        return resp.json() if resp.content else {}
+
+    async def release_hold(
+        self,
+        hold_key: str,
+        *,
+        reason: str = "refund",
+    ) -> dict:
+        """Release/refund an unsettled wallet credit hold (``POST /v1/internal/billing/wallet/hold/release``)."""
+        key = (hold_key or "").strip()
+        if not key:
+            raise ValueError("release_hold() requires a non-empty hold_key")
+        resp = await self._request_raw(
+            "POST",
+            "/v1/internal/billing/wallet/hold/release",
+            json={"hold_key": key, "reason": reason},
+            timeout=15,
+            idempotent=False,
+        )
+        resp.raise_for_status()
+        return resp.json() if resp.content else {}
+
+    async def expire_holds(self, *, limit: int | None = None) -> dict:
+        """Expire stale wallet credit holds past their TTL (``POST /v1/internal/billing/wallet/hold/expire``)."""
+        params = {"limit": int(limit)} if limit is not None else None
+        resp = await self._request_raw(
+            "POST",
+            "/v1/internal/billing/wallet/hold/expire",
+            params=params,
+            timeout=15,
+            idempotent=False,
+        )
+        resp.raise_for_status()
+        return resp.json() if resp.content else {}
