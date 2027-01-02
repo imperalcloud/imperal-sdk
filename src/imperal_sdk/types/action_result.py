@@ -91,10 +91,10 @@ class ActionResult(Generic[T]):
         diff: dict[str, Any] | None = None,
         action_receipt: str | None = None,
     ) -> ActionResult:
-        """Create an ActionResult carrying a Liquid Intent MorphingState.
+        """Create an ActionResult carrying a structured surface state payload.
 
-        The ICNLI surface projector adapts the MorphingState to the active surface
-        (terminal TUI, panel interactive cards, or mobile Telegram action cards).
+        Prefer :class:`imperal_sdk.views.ViewSpec` + ``@ext.command`` for new
+        extensions; kept for backward compatibility with structured ``ui`` payloads.
         """
         summ = summary or getattr(state, "summary", "") or "Intent state updated."
         return ActionResult(

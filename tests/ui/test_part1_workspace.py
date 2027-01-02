@@ -200,9 +200,6 @@ def test_canvas_v2_timeline_ops_agent_presence_and_morphing_state():
     assert ap["props"]["need"] == "Подтверди релиз"
     assert ap["props"]["needs"] == 2
 
-    ms = ui.MorphingState(context="ctx", summary="Sum", confirm_label="Подтвердить").to_dict()
-    assert ms["props"]["confirm_label"] == "Подтвердить"
-
     # Contract v2.1 §1.4.2: Button author constructor MUST NOT expose requires_panel_release
     btn_params = inspect.signature(ui.Button).parameters
     assert "requires_panel_release" not in btn_params

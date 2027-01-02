@@ -57,8 +57,8 @@ def test_arbitrary_method_not_action_safe() -> None:
 
 
 def test_non_vocab_symbols_not_action_safe() -> None:
-    """Spot-check: sdl roles, decorators, dataclasses — all False."""
+    """Spot-check: decorators, dataclasses, billing methods — all False."""
     syms = generate_reference()["symbols"]
-    for name in ("sdl.Entity", "chat.function", "ActionResult", "ctx.billing.get_balance"):
+    for name in ("chat.function", "ActionResult", "ctx.billing.get_balance"):
         assert syms[name]["action_vocab_safe"] is False, name
         assert syms[name]["declarative_capable"] is False, name

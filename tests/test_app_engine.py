@@ -9,7 +9,6 @@ from typing import List, Optional
 import pytest
 
 from imperal_sdk import App, Context, Extension
-from imperal_sdk.auto_ui import project_to_declarative_ir
 
 
 def test_quantum_app_initialization():
@@ -71,29 +70,6 @@ def test_ambient_context_hidden_from_schema():
     assert res["user_role"] == "admin"
 
 
-def test_auto_ir_projection():
-    # Metric Card auto-projection
-    metric_data = {"status": "healthy", "metric": "99.98%", "nodes": 12}
-    ir_card = project_to_declarative_ir(metric_data, title="Cluster Health")
-    assert ir_card is not None
-    assert ir_card["type"] == "metric_card"
-    assert ir_card["title"] == "Cluster Health"
-    assert ir_card["badge"] == "healthy"
-    assert ir_card["metric"] == "99.98%"
-    assert ir_card["details"] == {"nodes": 12}
-
-    # Table auto-projection
-    table_data = [
-        {"id": 1, "name": "alpha", "ip": "10.0.0.1"},
-        {"id": 2, "name": "beta", "ip": "10.0.0.2"},
-    ]
-    ir_table = project_to_declarative_ir(table_data, title="Nodes")
-    assert ir_table is not None
-    assert ir_table["type"] == "table"
-    assert ir_table["columns"] == ["id", "name", "ip"]
-    assert len(ir_table["rows"]) == 2
-
-
 @pytest.mark.asyncio
 async def test_async_quantum_tool():
     app = App("async-test")
@@ -107,5 +83,4 @@ async def test_async_quantum_tool():
     res = await fetch_telemetry(metric_name="cpu_usage")
     assert res["status"] == "ok"
     assert res["value"] == 42
-    assert "_ui" in res
-    assert res["_ui"]["type"] == "metric_card"
+    assert res["metric"] == "cpu_usage"

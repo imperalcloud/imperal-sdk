@@ -272,3 +272,123 @@ def test_all_gateway_clients_share_canonical_headers_and_system_user_guard():
     assert cache_hdrs["X-Acting-User"] == "imp_u_alice"
     assert cache_hdrs["X-Extension-ID"] == "ext-demo"
 
+
+def test_sdk_query_parameters_match_gateway_openapi_snapshot():
+    """Verify query-parameter contracts used by key SDK routes exist in gateway OpenAPI."""
+    snap = _load_snapshot()
+    routes = snap["routes"]
+
+    expected_queries = [
+        ("/v1/actions", "GET", {"app_id", "status", "page", "per_page"}),
+        ("/v1/conversations", "GET", {"limit", "include_archived", "project_id", "owner_id"}),
+        ("/v1/conversations/{conversation_id}/messages", "GET", {"limit", "before_seq", "after_seq", "owner_id"}),
+        ("/v1/internal/store/{collection}/all", "GET", {"extension_id", "tenant_id", "limit"}),
+        ("/v1/internal/store/{collection}/list_users", "GET", {"extension_id", "tenant_id", "cursor", "limit"}),
+        ("/v1/internal/store/{collection}/{doc_id}", "GET", {"extension_id", "tenant_id"}),
+        ("/v1/internal/store/{collection}/{doc_id}", "DELETE", {"extension_id", "tenant_id", "user_id", "if_match"}),
+        ("/v1/internal/storage/list", "GET", {"extension_id", "tenant_id", "prefix"}),
+        ("/v1/internal/storage/download", "GET", {"extension_id", "tenant_id", "path"}),
+        ("/v1/files", "GET", {"conversation_id", "limit", "owner_id", "project_id"}),
+        ("/v1/users", "GET", {"limit", "offset", "role", "scope", "search"}),
+        ("/v1/shares", "GET", {"direction", "include_revoked", "resource_type", "resource_id"}),
+    ]
+    for path, method, expected_params in expected_queries:
+        assert path in routes, f"Missing route {path} in gateway OpenAPI snapshot"
+        assert method in routes[path], f"Missing method {method} on {path}"
+        actual = set(routes[path][method].get("query") or [])
+        missing = expected_params - actual
+        assert not missing, (
+            f"{method} {path} missing expected query params in gateway OpenAPI: "
+            f"{sorted(missing)} (gateway has {sorted(actual)})"
+        )
+
+
+def test_gateway_required_headers_idempotency_key_and_retry_policy():
+    """Verify Idempotency-Key / If-Match / X-Service-Token / X-Acting-User / X-Imperal-Lane headers
+    and strict retry policy (PUT only retried with Idempotency-Key; POST/PATCH/DELETE never retried)."""
+    from imperal_sdk._gateway import GatewayClient, TransportLane, is_idempotent_method
+
+    gw = GatewayClient(
+        gateway_url="http://gw.internal",
+        service_token="svc-secret",
+        user_id="imp_u_alice",
+        extension_id="ext-demo",
+        tenant_id="t-1",
+    )
+    hdrs = gw._headers(
+        lane=TransportLane.INTERACTIVE,
+        idempotency_key="idem-123",
+        if_match='"etag-v1"',
+    )
+    assert hdrs["X-Service-Token"] == "svc-secret"
+    assert hdrs["X-Acting-User"] == "imp_u_alice"
+    assert hdrs["X-Extension-ID"] == "ext-demo"
+    assert hdrs["X-Tenant-ID"] == "t-1"
+    assert hdrs["X-Imperal-Lane"] == "interactive"
+    assert hdrs["Idempotency-Key"] == "idem-123"
+    assert hdrs["If-Match"] == '"etag-v1"'
+
+    # Idempotency retry rules (§5.2)
+    assert is_idempotent_method("GET") is True
+    assert is_idempotent_method("HEAD") is True
+    assert is_idempotent_method("OPTIONS") is True
+    assert is_idempotent_method("PUT") is False
+    assert is_idempotent_method("PUT", headers={"Idempotency-Key": "k-1"}) is True
+    assert is_idempotent_method("POST", headers={"Idempotency-Key": "k-1"}) is False
+    assert is_idempotent_method("PATCH", headers={"Idempotency-Key": "k-1"}) is False
+    assert is_idempotent_method("DELETE", headers={"Idempotency-Key": "k-1"}) is False
+
+
+def test_gateway_error_code_contract_400_401_403_404_409_429():
+    """Verify canonical SDK exception mapping for gateway HTTP error codes 400/401/403/404/409/429."""
+    import httpx
+    import pytest
+
+    from imperal_sdk._gateway import raise_for_gateway_status
+    from imperal_sdk.errors import APIError, AuthError, NotFoundError, RateLimitError
+
+    def _resp(code: int, detail: str, headers: dict[str, str] | None = None) -> httpx.Response:
+        return httpx.Response(
+            status_code=code,
+            json={"detail": detail},
+            headers=headers or {},
+        )
+
+    # 400 Bad Request -> APIError(status_code=400)
+    with pytest.raises(APIError) as exc_400:
+        raise_for_gateway_status(_resp(400, "X-Acting-User is required"), op="POST /api/v1/signals/emit")
+    assert exc_400.value.status_code == 400
+    assert "X-Acting-User" in exc_400.value.message
+
+    # 401 Unauthorized -> AuthError
+    with pytest.raises(AuthError, match="Invalid token"):
+        raise_for_gateway_status(_resp(401, "Invalid token"), op="GET /v1/actions")
+
+    # 403 Forbidden -> AuthError
+    with pytest.raises(AuthError, match="Scope denied"):
+        raise_for_gateway_status(_resp(403, "Scope denied"), op="DELETE /v1/shares/1")
+
+    # 404 Not Found -> NotFoundError(APIError, status_code=404)
+    with pytest.raises(NotFoundError) as exc_404:
+        raise_for_gateway_status(
+            _resp(404, "Not found"), op="GET /v1/internal/store/ext/col/doc1", resource="doc1"
+        )
+    assert exc_404.value.status_code == 404
+
+    # 409 Conflict (ETag / optimistic lock / duplicate) -> APIError(status_code=409)
+    with pytest.raises(APIError) as exc_409:
+        raise_for_gateway_status(_resp(409, "ETag mismatch"), op="PUT /v1/internal/store/ext/col/doc1")
+    assert exc_409.value.status_code == 409
+    assert "ETag mismatch" in exc_409.value.message
+
+    # 429 Too Many Requests -> RateLimitError(APIError, status_code=429, retry_after=...)
+    with pytest.raises(RateLimitError) as exc_429:
+        raise_for_gateway_status(
+            _resp(429, "Rate limit exceeded", headers={"Retry-After": "17"}),
+            op="POST /v1/billing/topup",
+        )
+    assert isinstance(exc_429.value, APIError)
+    assert exc_429.value.status_code == 429
+    assert exc_429.value.retry_after == 17
+
+

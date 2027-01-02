@@ -280,39 +280,80 @@ async def test_verify_call_token_multi_use_enforces_budget_and_ttl():
 
 
 def test_ui_url_classname_fileupload_and_bounds_hardening():
+    from imperal_sdk.ui.base import MAX_UI_BYTES, MAX_UI_DEPTH, MAX_UI_NODES
+
+    assert MAX_UI_DEPTH == 16
+    assert MAX_UI_NODES == 1_500
+    assert MAX_UI_BYTES == 256 * 1024
+
     assert validate_safe_url("https://imperal.io/docs") == "https://imperal.io/docs"
-    assert validate_safe_url("/ext/notes") == "/ext/notes"
+    assert validate_safe_url("/v1/files/doc_1/img.png") == "/v1/files/doc_1/img.png"
+    assert validate_safe_url("/ext/notes", allow_internal_path=True) == "/ext/notes"
     assert validate_safe_url("mailto:admin@imperal.io", allow_mailto=True) == "mailto:admin@imperal.io"
 
-    for bad in ("javascript:alert(1)", "data:text/html,<script>", "//evil.com/x", "java\nscript:1"):
+    for bad in (
+        "http://imperal.io/insecure",
+        "/ext/notes",
+        "/v1/files/../etc/passwd",
+        "javascript:alert(1)",
+        "data:text/html,<script>",
+        "//evil.com/x",
+        "java\nscript:1",
+    ):
         with pytest.raises(ValueError):
             validate_safe_url(bad)
 
     with pytest.raises(ValueError):
-        validate_safe_classname("foo; color: red")
-    assert validate_safe_classname("flex items-center gap-2") == "flex items-center gap-2"
+        validate_safe_url("/ext/../admin", allow_internal_path=True)
 
+    # Strict design-token allowlist for className (blocks arbitrary & spoofing classes)
+    assert validate_safe_classname("flex items-center gap-2 imp-card text-primary") == (
+        "flex items-center gap-2 imp-card text-primary"
+    )
+    for bad_cls in ("foo; color: red", "fixed inset-0 z-50", "bg-[url(https://evil.example)]", "arbitrary-class"):
+        with pytest.raises(ValueError):
+            validate_safe_classname(bad_cls)
+
+    with pytest.raises(ValueError):
+        ui.Stack([], className="fixed inset-0")
+    with pytest.raises(ValueError):
+        ui.Grid([], className="arbitrary-grid")
+    with pytest.raises(ValueError):
+        ui.Html("<script>alert(1)</script>", sandbox=False)
     with pytest.raises(ValueError):
         ui.Link("click", href="javascript:alert(1)")
     with pytest.raises(ValueError):
         ui.Image(src="data:image/svg+xml,<svg/>")
+    with pytest.raises(ValueError):
+        ui.Image(src="http://insecure.example/a.png")
+    with pytest.raises(ValueError):
+        ui.Avatar(fallback="Ada", src="javascript:alert(1)")
 
-    # FileUpload defaults to file_ref; base64 remains opt-in
+    # FileUpload defaults to file_ref; base64 remains opt-in with DeprecationWarning
     fu_default = ui.FileUpload().to_dict()
     assert fu_default["props"]["upload_mode"] == "file_ref"
-    fu_legacy = ui.FileUpload(upload_mode="base64").to_dict()
+    with pytest.warns(DeprecationWarning, match="base64"):
+        fu_legacy = ui.FileUpload(upload_mode="base64").to_dict()
     assert fu_legacy["props"]["upload_mode"] == "base64"
     with pytest.raises(ValueError):
         ui.FileUpload(upload_mode="inline_raw")
 
-    # UINode depth & node caps
+    # UINode depth, node-count & 256 KiB payload caps
     deep = UINode(type="Box", props={})
     cur = deep
-    for _ in range(10):
+    for _ in range(18):
         child = UINode(type="Box", props={})
         cur.props["children"] = [child]
         cur = child
     with pytest.raises(ValueError, match="nesting depth"):
-        deep.to_dict(max_depth=4)
+        deep.to_dict()
     with pytest.raises(ValueError, match="node count"):
-        deep.to_dict(max_nodes=3)
+        deep.to_dict(max_depth=32, max_nodes=3)
+
+    wide = UINode(type="Box", props={"children": [UINode(type="Text", props={"content": "x"}) for _ in range(1_501)]})
+    with pytest.raises(ValueError, match="node count"):
+        wide.to_dict()
+
+    huge = UINode(type="Text", props={"content": "A" * (MAX_UI_BYTES + 1024)})
+    with pytest.raises(ValueError, match="payload too large"):
+        huge.to_dict()

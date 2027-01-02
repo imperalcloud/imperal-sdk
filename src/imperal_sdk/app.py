@@ -23,7 +23,6 @@ except ImportError:
 from imperal_sdk.extension import Extension, ToolDef
 from imperal_sdk.context import Context
 from imperal_sdk.types.identity import UserContext, TenantContext
-from imperal_sdk.auto_ui import project_to_declarative_ir
 
 DEFAULT_APP_ICON = (
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
@@ -200,10 +199,6 @@ class App(Extension):
                             kwargs[context_param_name] = None
 
             def _postprocess_res(res):
-                if isinstance(res, dict) and "_ui" not in res and "declarative_ui" not in res:
-                    ui_proj = project_to_declarative_ir(res, title=tool_name.replace("_", " ").title())
-                    if ui_proj:
-                        res["_ui"] = ui_proj
                 return res
 
             if is_async:

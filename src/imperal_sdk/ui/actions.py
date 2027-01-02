@@ -11,7 +11,9 @@ def Call(function: str, **params) -> UIAction:
 
 def Navigate(path: str) -> UIAction:
     """Client-side navigation."""
-    safe_path = validate_safe_url(path, field="Navigate.path")
+    safe_path = validate_safe_url(
+        path, field="Navigate.path", allow_internal_path=True
+    )
     return UIAction(action="navigate", params={"path": safe_path})
 
 

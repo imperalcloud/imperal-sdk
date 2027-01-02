@@ -31,7 +31,6 @@ from .input_components import (
 from .graph import Graph
 from .canvas import Canvas, CanvasNode, CanvasEdge
 from .workspace import WorkspaceShell, MessageFeed, MessageComposer, GateCard, DiffView
-from .liquid import MorphingState, Affordance, CognitiveContext
 from .actions import Call, Navigate, Send, Open, TrayResponse
 from .signals import Signal, UISignal
 from .theme import theme, AgencyTheme, ColorPair
@@ -58,14 +57,9 @@ __all__ = [
     "Graph", "Canvas", "CanvasNode", "CanvasEdge",
     # Workspace & Room UI (Part 1 Contract v2.1)
     "WorkspaceShell", "MessageFeed", "MessageComposer", "GateCard", "DiffView",
-    # Liquid & Morphing Intent UI
-    "MorphingState", "Affordance", "CognitiveContext",
     # Actions
     "Call", "Navigate", "Send", "Open", "TrayResponse",
     "Signal", "UISignal",
     # Theme
     "theme", "AgencyTheme", "ColorPair",
 ]
-
-from imperal_sdk.ui.stage import Stage
-__all__.append("Stage")

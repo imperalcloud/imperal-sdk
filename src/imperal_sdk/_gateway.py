@@ -27,7 +27,7 @@ from __future__ import annotations
 import copy
 import json as _json
 import logging
-from dataclasses import dataclass, field, field
+from dataclasses import dataclass, field
 from enum import IntEnum
 from typing import Any, AsyncIterator, Mapping
 import uuid
@@ -36,7 +36,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from imperal_sdk._http_retry import retry_transient
 from imperal_sdk._shared_http import shared_http
-from imperal_sdk.errors import APIError, AuthError, NotFoundError
+from imperal_sdk.errors import APIError, AuthError, NotFoundError, RateLimitError
 
 log = logging.getLogger("imperal_sdk.gateway")
 
@@ -185,6 +185,16 @@ def raise_for_gateway_status(
         raise NotFoundError(resource or op, detail_ctx)
     if resp.status_code in (401, 403):
         raise AuthError(_detail(resp) or f"Not permitted: {op}")
+    if resp.status_code == 429:
+        headers = getattr(resp, "headers", None) or {}
+        raw_retry = headers.get("retry-after") or headers.get("Retry-After")
+        retry_after = 60
+        if raw_retry is not None:
+            try:
+                retry_after = max(0, int(float(str(raw_retry).strip())))
+            except (TypeError, ValueError):
+                retry_after = 60
+        raise RateLimitError(retry_after=retry_after)
     if resp.status_code >= 400:
         raise APIError(_detail(resp) or f"{op} failed", resp.status_code)
 

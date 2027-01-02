@@ -109,11 +109,6 @@ _EXT_NON_DECORATOR_FNS: frozenset[str] = frozenset({
     "signal",
 })
 
-# Capitalized sdl exports that are constants, not facet-role classes.
-_SDL_ROLE_NON_ROLE_CAPS: frozenset[str] = frozenset({
-    "CORE_ROLES", "RESERVED_NAMESPACES", "ROLE_KEY",
-})
-
 
 # ---------------------------------------------------------------------------
 # Independent expected-set derivers (one per kind)
@@ -128,41 +123,6 @@ def _expected_ui_components() -> set[str]:
         if not inspect.isfunction(obj):
             continue  # AgencyTheme, ColorPair are data types not factories
         result.add(f"ui.{name}")
-    return result
-
-
-def _expected_sdl_roles() -> set[str]:
-    """sdl.* roles: capitalized classes in dir(sdl), minus exceptions/constants."""
-    import imperal_sdk.sdl as sdl
-    result: set[str] = set()
-    for name in dir(sdl):
-        if not name[:1].isupper() or name in _SDL_ROLE_NON_ROLE_CAPS:
-            continue
-        obj = getattr(sdl, name)
-        if not inspect.isclass(obj):
-            continue
-        if issubclass(obj, Exception):
-            continue
-        result.add(f"sdl.{name}")
-    return result
-
-
-def _expected_sdl_funcs() -> set[str]:
-    """sdl.* functions: public lowercase callables in dir(sdl).
-
-    Submodules (entity, roles, facets) are in dir(sdl) as modules — the
-    reference carries them as degraded placeholders (still present as keys),
-    so no exclusion is needed for them.
-    """
-    import imperal_sdk.sdl as sdl
-    result: set[str] = set()
-    for name in dir(sdl):
-        if name.startswith("_") or not name[:1].islower():
-            continue
-        obj = getattr(sdl, name)
-        # Accept callables and modules; the reference must have a key for both.
-        if callable(obj) or inspect.ismodule(obj):
-            result.add(f"sdl.{name}")
     return result
 
 
@@ -243,21 +203,7 @@ def test_sdk_reference_is_complete() -> None:
         {k for k in REFERENCE_COVERAGE_EXCLUSIONS if k.startswith("ui.")},
     )
 
-    # 2. sdl roles
-    _check(
-        "sdl_role",
-        _expected_sdl_roles(),
-        {k for k in REFERENCE_COVERAGE_EXCLUSIONS if k.startswith("sdl.")},
-    )
-
-    # 3. sdl funcs / modules
-    _check(
-        "sdl_func",
-        _expected_sdl_funcs(),
-        {k for k in REFERENCE_COVERAGE_EXCLUSIONS if k.startswith("sdl.")},
-    )
-
-    # 4. ctx client methods
+    # 2. ctx client methods
     _check(
         "client_method",
         _expected_client_methods(),

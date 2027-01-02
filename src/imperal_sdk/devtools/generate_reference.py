@@ -40,8 +40,6 @@ from imperal_sdk.devtools.reference import (
     client_methods,
     dataclasses_kind,
     decorators,
-    sdl_funcs,
-    sdl_roles,
     ui_components,
 )
 
@@ -50,8 +48,6 @@ _COLLECTORS = (
     client_methods.collect,
     ui_components.collect,
     decorators.collect,
-    sdl_roles.collect,
-    sdl_funcs.collect,
     dataclasses_kind.collect,
 )
 

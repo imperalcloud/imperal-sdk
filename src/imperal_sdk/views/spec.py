@@ -153,7 +153,12 @@ class ViewAction(BaseModel):
         if not self.command and not self.navigate:
             raise ValueError("ViewAction requires at least one of 'command' or 'navigate'")
         if self.navigate and ("://" in self.navigate or ":" in self.navigate or self.navigate.startswith("/")):
-            validate_safe_url(self.navigate, field="ViewAction.navigate", allow_mailto=True)
+            validate_safe_url(
+                self.navigate,
+                field="ViewAction.navigate",
+                allow_mailto=True,
+                allow_internal_path=True,
+            )
         return self
 
 
@@ -267,7 +272,10 @@ class CommandResult(BaseModel):
             or self.navigate_to.startswith("/")
         ):
             validate_safe_url(
-                self.navigate_to, field="CommandResult.navigate_to", allow_mailto=True
+                self.navigate_to,
+                field="CommandResult.navigate_to",
+                allow_mailto=True,
+                allow_internal_path=True,
             )
         return self
 

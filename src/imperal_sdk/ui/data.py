@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from typing import Any
-from .base import UINode, UIAction
+from .base import UINode, UIAction, validate_safe_url
 
 # The single source of truth for Stat trend arrows. "up" is NOT always good —
 # rising spend is bad, rising revenue is good — so direction is stated
@@ -28,7 +28,8 @@ def Badge(label: str = "", value: Any = None, color: str = "gray",
 
 def Avatar(fallback: str = "?", src: str = "", size: str = "md") -> UINode:
     """Avatar with image or fallback initial."""
-    return UINode(type="Avatar", props={"fallback": fallback, "src": src, "size": size})
+    safe_src = validate_safe_url(src, field="ui.Avatar.src") if src else ""
+    return UINode(type="Avatar", props={"fallback": fallback, "src": safe_src, "size": size})
 
 
 def Stat(

@@ -13,8 +13,6 @@ from imperal_sdk.devtools.reference import (
     client_methods,
     dataclasses_kind,
     decorators,
-    sdl_funcs,
-    sdl_roles,
     ui_components,
 )
 
@@ -22,7 +20,5 @@ __all__ = [
     "client_methods",
     "dataclasses_kind",
     "decorators",
-    "sdl_funcs",
-    "sdl_roles",
     "ui_components",
 ]

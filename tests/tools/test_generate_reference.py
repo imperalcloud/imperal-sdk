@@ -18,8 +18,6 @@ ALL_KINDS = {
     "client_method",
     "ui_component",
     "decorator",
-    "sdl_role",
-    "sdl_func",
     "dataclass",
 }
 
@@ -103,20 +101,6 @@ def test_decorator_ext_webhook_params() -> None:
     assert path["required"] is True
 
 
-def test_sdl_role_present() -> None:
-    sym = generate_reference()["symbols"]["sdl.Entity"]
-    assert sym["kind"] == "sdl_role"
-    # at minimum the namespace fact is captured
-    assert "namespace" in sym["enums"]
-
-
-def test_sdl_func_present() -> None:
-    sym = generate_reference()["symbols"]["sdl.field"]
-    assert sym["kind"] == "sdl_func"
-    pnames = [p["name"] for p in sym["params"]]
-    assert "role" in pnames
-
-
 def test_dataclass_present() -> None:
     sym = generate_reference()["symbols"]["ActionResult"]
     assert sym["kind"] == "dataclass"
@@ -125,7 +109,7 @@ def test_dataclass_present() -> None:
     assert "status" in pnames and "summary" in pnames
 
 
-def test_all_six_kinds_represented() -> None:
+def test_all_kinds_represented() -> None:
     kinds = {s["kind"] for s in generate_reference()["symbols"].values()}
     assert kinds == ALL_KINDS, kinds
 

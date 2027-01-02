@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from typing import Any, Literal
-from .base import UIAction, UINode
+from .base import UIAction, UINode, validate_safe_classname
 
 
 #: Accepted ``direction`` spellings for :func:`Stack`, mapped to what the
@@ -51,7 +51,8 @@ def Stack(
     if align: props["align"] = align
     if justify: props["justify"] = justify
     if sticky: props["sticky"] = True
-    if className: props["className"] = className
+    if className:
+        props["className"] = validate_safe_classname(className, field="ui.Stack.className")
     return UINode(type="Stack", props=props)
 
 
@@ -66,7 +67,7 @@ def Grid(children: list[UINode], columns: int = 2, gap: int = 3,
     """
     props: dict[str, Any] = {"children": children, "columns": columns, "gap": gap}
     if className:
-        props["className"] = className
+        props["className"] = validate_safe_classname(className, field="ui.Grid.className")
     return UINode(type="Grid", props=props)
 
 

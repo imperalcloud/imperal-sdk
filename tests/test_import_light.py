@@ -79,7 +79,7 @@ def test_every_public_name_resolves_to_the_defining_object():
 
     for name in list(imperal_sdk.__all__) + _SECRETS_NAMES:
         obj = getattr(imperal_sdk, name)
-        if name in ("ui", "sdl"):
+        if name == "ui":
             assert obj is importlib.import_module(f"imperal_sdk.{name}")
             continue
         src = _LAZY_ATTRS[name]
@@ -87,7 +87,7 @@ def test_every_public_name_resolves_to_the_defining_object():
 
 
 def test_submodules_reachable_as_root_attributes():
-    for sub in ("chat", "context", "errors", "types", "ui", "sdl", "manifest"):
+    for sub in ("chat", "context", "errors", "types", "ui", "manifest"):
         mod = getattr(imperal_sdk, sub)
         assert mod.__name__ == f"imperal_sdk.{sub}"
 
@@ -110,5 +110,5 @@ def test_unknown_attribute_raises_attribute_error():
 
 def test_dir_lists_the_surface():
     d = dir(imperal_sdk)
-    for name in ("ChatExtension", "Context", "ui", "sdl", "SecretClient"):
+    for name in ("ChatExtension", "Context", "ui", "SecretClient"):
         assert name in d
