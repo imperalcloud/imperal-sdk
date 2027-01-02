@@ -39,13 +39,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
-        exclude:
-          - os: ubuntu-latest          # its image carries no 3.9 (end of life): the same Linux on 22.04 below
-            python-version: "3.9"
-        include:
-          - os: ubuntu-22.04
-            python-version: "3.9"
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
 
     steps:
       - uses: actions/checkout@v4
@@ -57,26 +51,21 @@ jobs:
           allow-prereleases: true
 
       - name: Install the code index with every grammar
-        run: pip install -e ".[code-index,universal-index]" pytest
+        run: pip install --prefer-binary -e ".[code-index,universal-index]" pytest
 
       - name: Run the code graph tests
         run: pytest -q --noconftest tests/test_code_links.py tests/test_code_langs.py tests/test_code_web.py tests/test_code_index_configs.py
 
-  # macOS arm64 (macos-latest) hosted runners suffer from GitHub capacity constraints and time out
-  # after 15m ("not acquired by Runner of type hosted"). Running all 6 Python versions sequentially on the
-  # separate Intel x86_64 macOS pool (macos-15-intel) keeps full macOS py3.9-3.14 coverage reliably.
+  # Running all 5 supported Python versions (3.10-3.14, matching pyproject.toml requires-python >=3.10)
+  # sequentially on a single Apple Silicon macos-15 runner avoids 5-way runner queue contention while
+  # using prebuilt arm64 wheels (cryptography >=51 and tree-sitter-language-pack >=2 dropped x86_64
+  # macOS wheels, which previously forced Rust/cargo builds and 20m timeouts on macos-15-intel).
   code-graph-macos:
-    name: code graph (macos-15-intel, py3.9-3.14)
-    runs-on: macos-15-intel
+    name: code graph (macos-15, py3.10-3.14)
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-
-      - id: py39
-        name: Set up Python 3.9
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.9"
 
       - id: py310
         name: Set up Python 3.10
@@ -109,14 +98,13 @@ jobs:
           python-version: "3.14"
           allow-prereleases: true
 
-      - name: Install and run code graph tests (py3.9-3.14)
+      - name: Install and run code graph tests (py3.10-3.14)
         shell: bash
         run: |
           set -uo pipefail
           failed=0
           BASE_PATH="$PATH"
           for PY in \
-            "${{ steps.py39.outputs.python-path }}" \
             "${{ steps.py310.outputs.python-path }}" \
             "${{ steps.py311.outputs.python-path }}" \
             "${{ steps.py312.outputs.python-path }}" \
@@ -125,7 +113,7 @@ jobs:
             export PATH="$(dirname "$PY"):$BASE_PATH"
             ver="$("$PY" --version 2>&1)"
             echo "::group::code graph on $ver"
-            if ! ("$PY" -m pip install -q -e ".[code-index,universal-index]" pytest && \
+            if ! ("$PY" -m pip install -q --prefer-binary -e ".[code-index,universal-index]" pytest && \
                   "$PY" -m pytest -q --noconftest tests/test_code_links.py tests/test_code_langs.py tests/test_code_web.py tests/test_code_index_configs.py); then
               echo "::error::code graph tests failed on $ver"
               failed=1
